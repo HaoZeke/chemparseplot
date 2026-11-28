@@ -387,35 +387,38 @@ def _find_atom_types(cell: Path, band: BandHistory) -> None:
         return
 
 
-def _band_from_h5(h5_path: Path, events) -> BandHistory:
-    import h5py
+def _band_history(band, obs, events) -> BandHistory:
+    """BandHistory from a band and its training set (``band_h5`` records).
 
-    with h5py.File(h5_path, "r") as f:
-        keys = sorted(f["converged"].keys(), key=int)
-        energy = np.array([f["converged"][k]["energy"][0] for k in keys])
-        pos = np.array([f["converged"][k]["positions"][:] for k in keys])
-        ci = (
-            int(f["summary/max_energy_image"][0])
-            if "summary/max_energy_image" in f
-            else None
-        )
-        pts = None
-        if "training" in f:
-            nr = int(f["training/n_rows"][0])
-            dof = int(f["training/dof"][0])
-            train_pos = f["training/positions"][:].reshape(-1, dof)[:nr]
-            train_energy = f["training/energies"][:nr]
-            train_grad = f["training/gradients"][:].reshape(-1, dof)[:nr]
-            pts = (train_pos, train_energy, train_grad, dof)
+    A band read from ``band.con`` holds every atom while the training rows hold
+    the moving atoms only (frozen atoms are not GP coordinates); the band is
+    then cut to its moving atoms so both share one coordinate space.
+    """
+    positions = band.positions
+    numbers = band.atomic_numbers
+    if (
+        obs is not None
+        and obs.positions.shape[1] != positions.shape[1]
+        and band.moving is not None
+        and int(band.moving.sum()) == obs.positions.shape[1]
+    ):
+        positions = positions[:, band.moving]
+        numbers = None if numbers is None else numbers[band.moving]
+    n = positions.shape[0]
+    pos = positions.reshape(n, -1)
+    energy = np.asarray(band.energies, dtype=float)
+    ci = band.summary.get("max_energy_image")
+    ci = None if ci is None or not np.isfinite(ci) else int(ci)
     step = np.linalg.norm(np.diff(pos, axis=0), axis=1)
     coord = np.concatenate([[0.0], np.cumsum(step)])
-    true_e = np.full(len(keys), np.nan)
-    true_f = np.full(len(keys), np.nan)
+    true_e = np.full(n, np.nan)
+    true_f = np.full(n, np.nan)
     points = None
-    if pts is not None:
-        train_pos, train_energy, train_grad, dof = pts
-        atoms = dof // 3
-        fmax = np.linalg.norm(train_grad.reshape(-1, atoms, 3), axis=2).max(axis=1)
+    if obs is not None and len(obs) and obs.positions.shape[1] * 3 == pos.shape[1]:
+        train_pos = obs.positions.reshape(len(obs), -1)
+        train_energy = obs.energies
+        train_grad = obs.gradients.reshape(len(obs), -1)
+        fmax = np.linalg.norm(obs.gradients, axis=2).max(axis=1)
         d = np.linalg.norm(train_pos[:, None, :] - pos[None], axis=2)
         nearest = d.argmin(axis=0)
         hit = d.min(axis=0) < MATCH_TOLERANCE
@@ -438,7 +441,36 @@ def _band_from_h5(h5_path: Path, events) -> BandHistory:
         climbing=ci,
         positions=pos,
     )
-    return BandHistory(final=final, points=points, events=events)
+    history = BandHistory(final=final, points=points, events=events)
+    if band.layout == "readcon" and numbers is not None:
+        history.numbers = np.asarray(numbers)
+    return history
+
+
+def _band_from_readcon(band_dir: Path, events) -> BandHistory:
+    """Band from gpridge's readcon output: ``band.con`` (or its corpus) and
+    the training set in ``obs-archive/training``."""
+    from chemparseplot.parse.trajectory.band_h5 import read_band, read_observations
+
+    con = band_dir / "band.con"
+    band = read_band(con if con.is_file() else band_dir / "band.con.corpus")
+    obs = None
+    training = band_dir / "obs-archive" / "training"
+    if (training / "observations.rdb" / "data.mdb").is_file():
+        obs = read_observations(training)
+    return _band_history(band, obs, events)
+
+
+def _band_from_h5(h5_path: Path, events) -> BandHistory:
+    """Band from an HDF5 file: older gpridge ``band.h5`` or ``--full-h5``."""
+    from chemparseplot.parse.trajectory.band_h5 import read_band, read_observations
+
+    band = read_band(h5_path)
+    try:
+        obs = read_observations(h5_path, atomic_numbers=band.atomic_numbers)
+    except ValueError:
+        obs = None
+    return _band_history(band, obs, events)
 
 
 def _dimer_from_mlflow(run: Path, tol, converged) -> SingleEndedHistory | None:
@@ -513,11 +545,22 @@ def parse_gpr_optim_cell(
         if search is not None:
             search.meta["kernel"] = _kernel(cell / "band" / "obs-archive" / "kernel.txt")
             search.meta["total_calls"] = rec.search_calls
-        h5 = cell / "band" / "band.h5"
-        if h5.is_file():
-            band = _band_from_h5(h5, search.events if search else [])
+        band_dir = cell / "band"
+        con = band_dir / "band.con"
+        h5 = band_dir / "band.h5"
+        events = search.events if search else []
+        if con.is_file() or (band_dir / "band.con.corpus" / "data.mdb").is_file():
+            band = _band_from_readcon(band_dir, events)
+            if con.is_file():
+                prov["band/band.con"] = sha256_file(con)
+                band.numbers_source = "band/band.con"
+        elif h5.is_file():
+            # Older runs kept the band only in band.h5.
+            band = _band_from_h5(h5, events)
             prov["band/band.h5"] = sha256_file(h5)
+        if band is not None and band.numbers is None:
             _find_atom_types(cell, band)
+        if band is not None:
             pos_con = cell / "saddle" / "pos.con"
             saddle = _read_saddle(pos_con)
             if saddle is not None:

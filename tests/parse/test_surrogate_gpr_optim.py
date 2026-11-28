@@ -193,3 +193,41 @@ def test_components_csv(tmp_path):
     f.write_text("cell,component\na,x\n")
     with pytest.raises(ValueError, match="lacks column"):
         parse_components_csv(f)
+
+
+def test_band_from_readcon_output_matches_the_h5(tmp_path):
+    """A current run keeps its band in band.con and its training set in
+    obs-archive/training; the reader gives the band the old band.h5 gave."""
+    pytest.importorskip("readcon")
+    readcon_db = pytest.importorskip("readcon_db")
+    if not hasattr(readcon_db, "ObservationArchive"):
+        pytest.skip("readcon-db without the Python archive writer")
+    import shutil
+
+    from chemparseplot.parse.surrogate.gpr_optim import read_atom_types
+    from chemparseplot.parse.trajectory.band_h5 import (
+        read_band,
+        read_observations,
+        write_band_con,
+        write_observation_archive,
+    )
+
+    cell = tmp_path / "baker" / "25_hcnh2"
+    shutil.copytree(BAKER, cell)
+    h5 = cell / "band" / "band.h5"
+    numbers = read_atom_types(cell / "saddle" / "pos.con", 5)
+    band = read_band(h5, atomic_numbers=numbers, cell=[30.0, 30.0, 30.0])
+    obs = read_observations(h5, atomic_numbers=numbers, cell=[30.0, 30.0, 30.0])
+    write_band_con(band, cell / "band" / "band.con")
+    write_observation_archive(obs, cell / "band" / "obs-archive" / "training")
+    old = parse_gpr_optim_cell(BAKER).band
+    h5.unlink()
+    s = parse_gpr_optim_cell(cell)
+    new = s.band
+    assert "band/band.con" in s.provenance and "band/band.h5" not in s.provenance
+    np.testing.assert_allclose(new.final.energy, old.final.energy)
+    np.testing.assert_allclose(new.final.coordinate, old.final.coordinate, atol=1e-8)
+    assert new.final.climbing == old.final.climbing == 3
+    assert len(new.points) == len(old.points) == 13
+    assert new.final.evaluated.sum() == old.final.evaluated.sum()
+    np.testing.assert_array_equal(new.numbers, numbers)
