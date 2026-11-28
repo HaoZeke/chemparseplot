@@ -1543,6 +1543,7 @@ How-to guides are goal-oriented. Use them to solve specific problems.
 | [Create Publication-quality Figures](https://chemparseplot.rgoswami.me/howto/create_neb_figures) | NEB, dimer, and minimization plotting tips |
 | [Make Journal Figures](https://chemparseplot.rgoswami.me/howto/journal_figures) | Column widths and text sizes of five journals, labels, legends and saving |
 | [Draw Surrogate-assisted Searches](https://chemparseplot.rgoswami.me/howto/surrogate_search_figures) | Band, convergence, dimer and campaign figures from gpr_optim or ML-NEB output |
+| [Read gpridge NEB Bands and HDF5 Band Files](https://chemparseplot.rgoswami.me/howto/neb_band_h5) | gpridge band.con, observation archives and HDF5 band files as arrays, readcon frames and plt-neb figures |
 
 #### Structure
 
@@ -6589,6 +6590,113 @@ with open(config_file, "rb") as f:
 - [Contributing Guidelines](https://chemparseplot.rgoswami.me/dev/contributing)
 - [How-to Guides](https://chemparseplot.rgoswami.me/howto/)
 - [Reference](https://chemparseplot.rgoswami.me/reference/)
+
+## How-to: Read gpridge NEB Bands and HDF5 Band Files
+
+Source: https://chemparseplot.rgoswami.me/howto/neb_band_h5
+
+### Problem
+
+You have a nudged elastic band (NEB) from gpridge (`gprn`) or ChemGP and want
+the band, the run summary and the oracle evaluations as arrays, readcon
+frames or a `plt-neb` figure.
+
+### Solution
+
+#### Read a gpridge run
+
+A gpridge run keeps its band in readcon files:
+
+| File | Holds |
+|---|---|
+| `band.con` | one frame per image: energy, forces, `neb_bead`, `role`; the run summary on the first frame under `neb_summary` |
+| `band.con.corpus/` | the same frames as a readcon-db corpus |
+| `obs-archive/` | every oracle evaluation, a readcon-db observation archive |
+| `obs-archive/training/` | the final training set of the surrogate |
+| `band.h5` | the GP trace only (schema `gprn-gp-trace/1`), unless `--full-h5` |
+
+```python
+from chemparseplot.parse.trajectory.band_h5 import read_band, read_observations
+
+band = read_band("out/band.con")            # or "out/band.con.corpus"
+band.positions, band.energies, band.forces  # (n_images, natoms, 3), atoms in file order
+band.summary["barrier_eV"], band.summary["oracle_calls"]
+obs = read_observations("out/obs-archive")  # positions, energies, gradients per evaluation
+```
+
+Atoms come back in the order of the input CON (their `atom_id`), with atomic
+numbers, cell and the fixed-atom mask (`band.moving`). `band.con` files
+written before gpridge wrote `neb_summary` hold gradients in their forces
+section; `read_band` recognises them and returns forces.
+
+#### Plot it
+
+```bash
+rgpycrumbs eon plt-neb --source traj --input-traj out/band.con -o profile.png
+rgpycrumbs eon plt-neb --source traj --input-traj out/band.con \
+    --plot-type landscape --augment-observations out/obs-archive -o landscape.png
+```
+
+`--augment-observations` adds the oracle evaluations to the landscape surface:
+`r` and `p` are their RMSDs from the band's endpoints and the Cartesian
+gradient is projected onto those two directions by least squares
+(`observations_to_landscape_df`). They carry step -1, so `--landscape-path
+last` leaves them out.
+
+#### HDF5 band files
+
+`read_band` and `read_observations` also take HDF5 files that hold a band:
+
+- ChemGP `neb_result.h5` / `neb_history.h5`: `/path`, `/metadata`,
+  `/convergence`, `/steps/<NNN>/` in a history file.
+- gpridge `--full-h5` output (root attribute `schema` = `neb-band/1`): the
+  ChemGP layout with integer `/metadata`, 2-D `/training`, `/summary` and
+  `/trace`. For users who prefer HDF5, and for runs without readcon-db.
+- `band.h5` of older gpridge runs: `/converged/<i>/`, `/summary`, flat
+  `/training`, no atomic numbers or cell. `read_band` finds them in the
+  observation archive or `band.con` beside the file, or takes
+  `atomic_numbers=` and `cell=`.
+
+The default gpridge `band.h5` (schema `gprn-gp-trace/1`) holds no band and
+`read_band` says where the band is. The readers of
+`chemparseplot.parse.trajectory.hdf5` take the same files, so
+`plt-neb --source hdf5 --input-h5` plots ChemGP files, `--full-h5` output and
+older `band.h5` files.
+
+```python
+from chemparseplot.parse.trajectory.band_h5 import (
+    band_frames,
+    convert_layout,
+    write_band_con,
+    write_observation_archive,
+)
+
+old = read_band("old/band.h5")               # atomic numbers from beside it
+write_band_con(old, "old/band.con")           # readcon output, summary on frame 0
+write_observation_archive(read_observations("old/band.h5"), "old/obs-archive/training")
+convert_layout("old/band.h5", "neb_result.h5", "chemgp")
+frames = band_frames(old)                     # readcon.ConFrame per image
+```
+
+`convert_layout` writes one HDF5 layout from another; going to ChemGP it
+computes `rxn_coord` (cumulative distance) and `f_para` (force on the improved
+tangent) and keeps `/training`. `write_observation_archive` writes the archive
+gpridge writes during a run; it holds an orthorhombic box only.
+
+### Data format
+
+| Content | gpridge readcon output | gpridge `--full-h5` / ChemGP | older gpridge `band.h5` |
+|---|---|---|---|
+| band | `band.con` frames | `/path/{images,gradients}` `(n, 3N)` | `/converged/<i>/` |
+| path coordinates | computed | `/path/{f_para,rxn_coord}` | computed |
+| atomic numbers, cell | in every frame | `/metadata/{atomic_numbers,cell}` | not stored |
+| run summary | `neb_summary` on frame 0 | `/summary/` (gpridge), `/metadata` | `/summary/` |
+| oracle evaluations | `obs-archive/`, `obs-archive/training/` | `/training/` `(n_rows, 3N)` (gpridge) | flat `/training/` |
+| GP trace | `band.h5` `/trace/` | `/trace/` (gpridge) | `/trace/` |
+
+### See also
+
+- [Draw Surrogate-assisted Searches](https://chemparseplot.rgoswami.me/howto/surrogate_search_figures)
 
 ## Plot a general readcon CON trajectory
 
