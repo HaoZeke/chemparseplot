@@ -48,12 +48,51 @@ def _get_forces(atoms: Atoms) -> np.ndarray:
     return np.zeros_like(atoms.positions)
 
 
+def _band_atoms(band) -> list[Atoms]:
+    """ASE Atoms with energy and forces from a band read by ``band_h5``."""
+    from ase.calculators.singlepoint import SinglePointCalculator
+
+    atoms_list = []
+    numbers = band.atomic_numbers
+    if numbers is None:
+        numbers = [1] * band.natoms
+    forces = band.forces
+    for i in range(band.n_images):
+        atoms = Atoms(
+            numbers=numbers,
+            positions=band.positions[i],
+            cell=band.cell,
+            pbc=band.cell is not None,
+        )
+        atoms.info["energy"] = float(band.energies[i])
+        atoms.calc = SinglePointCalculator(
+            atoms,
+            energy=float(band.energies[i]),
+            forces=None if forces is None else forces[i],
+        )
+        atoms_list.append(atoms)
+    return atoms_list
+
+
 def load_trajectory(traj_file: str) -> list[Atoms]:
-    """Load an extxyz trajectory file, returning all frames.
+    """Load a trajectory file, returning all frames.
 
     ```{versionadded} 1.2.0
     ```
+
+    ```{versionchanged} 1.15.0
+    A CON file or a readcon-db corpus directory (gpridge ``band.con`` /
+    ``band.con.corpus``) is read through readcon, with the energy and forces
+    of every frame and the atoms in the writer's order. Other formats go
+    through ASE.
+    ```
     """
+    from chemparseplot.parse.trajectory.band_h5 import _is_readcon_path, read_band
+
+    if _is_readcon_path(traj_file):
+        atoms_list = _band_atoms(read_band(traj_file))
+        log.info(f"Loaded {len(atoms_list)} frames from {traj_file}")
+        return atoms_list
     atoms_list = ase_read(traj_file, index=":")
     if isinstance(atoms_list, Atoms):
         atoms_list = [atoms_list]
