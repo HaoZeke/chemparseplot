@@ -481,6 +481,8 @@ def test_band_con_keeps_fixed_atoms(gpridge_file, tmp_path):
 def test_band_from_corpus_and_trajectory_metadata(gpridge_file, tmp_path):
     readcon = pytest.importorskip("readcon")
     readcon_db = pytest.importorskip("readcon_db")
+    if not hasattr(readcon_db, "ArchiveReader"):
+        pytest.skip("readcon-db without ArchiveReader (0.2.5)")
     band = _band_with_summary(gpridge_file)
     con = write_band_con(band, tmp_path / "band.con")
     corpus = tmp_path / "band.con.corpus"
