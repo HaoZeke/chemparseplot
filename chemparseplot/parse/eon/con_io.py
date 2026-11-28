@@ -31,10 +31,14 @@ __all__ = [
     "is_con_path",
     "iter_con_frames",
     "iter_corpus_frames",
+    "observation_archive_writer",
     "read_con_as_ase",
     "read_con_frames",
+    "read_corpus_trajectory",
     "read_first_atoms",
     "read_first_frame",
+    "read_observation_frame",
+    "read_observation_rows",
     "write_atoms_as_con",
     "write_con_frames",
 ]
@@ -111,6 +115,132 @@ def iter_corpus_frames(
     )
     for trajectory_id, frame_index in sorted(keys):
         yield corpus.get_frame(trajectory_id, frame_index)
+
+
+def observation_archive_writer(
+    directory: str | Path, atomic_numbers: Sequence[int], cell: Sequence[float]
+) -> Any:
+    """Open (or create) a readcon-db observation archive for writing.
+
+    Returns ``readcon_db.ObservationArchive`` for one fixed composition:
+    *atomic_numbers* in caller order and *cell* the three orthorhombic box
+    lengths. Rows are appended with ``append(positions, forces, energy)``.
+
+    ```{versionadded} 1.15.0
+    ```
+    """
+    from readcon_db import ObservationArchive
+
+    return ObservationArchive(
+        str(directory),
+        atomic_numbers=[int(z) for z in atomic_numbers],
+        cell=[float(x) for x in cell],
+    )
+
+
+def read_observation_frame(directory: str | Path, index: int = 0) -> Any | None:
+    """Stored frame *index* of an observation archive, or ``None`` past the end.
+
+    *directory* is the archive directory or its ``observations.rdb``. The
+    frame is in stored (type-grouped) order; its atom ids are the writer's
+    atom order. The archive is opened read-only and closed again.
+
+    ```{versionadded} 1.15.0
+    ```
+    """
+    from readcon_db import ArchiveReader
+
+    with ArchiveReader(str(directory)) as reader:
+        if index >= len(reader):
+            return None
+        return reader[index].frame
+
+
+def read_corpus_trajectory(
+    path: str | Path, trajectory: int | None = None
+) -> tuple[list[Any], dict[str, Any] | None]:
+    """Frames of one trajectory of a corpus and its trajectory metadata.
+
+    *trajectory* defaults to the lowest trajectory id, which is the band in
+    gpridge's ``band.con.corpus``. The metadata is the dict
+    ``set_trajectory_metadata`` stored, or ``None`` when none was stored or the
+    installed readcon-db predates trajectory metadata.
+
+    ```{versionadded} 1.15.0
+    ```
+    """
+    from readcon_db import ArchiveReader
+
+    with ArchiveReader(str(path)) as reader:
+        ids = reader.trajectory_ids()
+        if not ids:
+            return [], None
+        traj = min(ids) if trajectory is None else int(trajectory)
+        frames = [reader.frame(traj, i) for i in range(reader.n_frames(traj))]
+        getter = getattr(reader, "trajectory_metadata", None)
+        meta = getter(traj) if callable(getter) else None
+    return frames, meta
+
+
+def read_observation_rows(directory: str | Path) -> dict[str, Any]:
+    """Every observation of an archive as arrays in the writer's atom order.
+
+    Returns ``positions`` and ``forces`` of shape ``(n, natoms, 3)``,
+    ``energies`` (NaN where a row has none), ``atomic_numbers`` and ``cell``
+    (``(3, 3)`` from the first row). *directory* is the archive directory or
+    its ``observations.rdb``.
+
+    ```{versionadded} 1.15.0
+    ```
+    """
+    import readcon
+    from readcon_db import ArchiveReader
+
+    positions, forces, energies = [], [], []
+    z = cell = None
+    with ArchiveReader(str(directory)) as reader:
+        for obs in reader:
+            order = obs.caller_order
+            frame = obs.frame
+            positions.append(np.asarray(frame.coords_array())[order])
+            frc = frame.forces_array()
+            forces.append(
+                np.zeros_like(positions[-1]) if frc is None else np.asarray(frc)[order]
+            )
+            energies.append(np.nan if obs.energy is None else float(obs.energy))
+            if z is None:
+                atoms = list(frame.atoms)
+                z = np.array(
+                    [readcon.symbol_to_atomic_number(atoms[i].symbol) for i in order],
+                    dtype=int,
+                )
+                cell = _lattice(frame.cell, frame.angles)
+    if not positions:
+        msg = f"observation archive {directory} is empty"
+        raise ValueError(msg)
+    return {
+        "positions": np.stack(positions),
+        "forces": np.stack(forces),
+        "energies": np.array(energies),
+        "atomic_numbers": z,
+        "cell": cell,
+    }
+
+
+def _lattice(lengths: Sequence[float], angles: Sequence[float]) -> np.ndarray:
+    import math
+
+    a, b, c = (float(x) for x in lengths)
+    al, be, ga = (math.radians(float(x)) for x in angles)
+    cx = c * math.cos(be)
+    cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / math.sin(ga)
+    return np.array(
+        [
+            [a, 0.0, 0.0],
+            [b * math.cos(ga), b * math.sin(ga), 0.0],
+            [cx, cy, math.sqrt(max(c * c - cx * cx - cy * cy, 0.0))],
+        ]
+    )
 
 
 def _energy_unit(frame: Any) -> str:
