@@ -1,9 +1,15 @@
 # SPDX-FileCopyrightText: 2023-present Rohit Goswami <rog32@hi.is>
 #
 # SPDX-License-Identifier: MIT
-"""HDF5 NEB reader for ChemGP output.
+"""HDF5 NEB reader for ChemGP and gpridge output.
 
 ```{versionadded} 1.2.0
+```
+
+```{versionchanged} 1.15.0
+Every reader also takes a gpridge ``band.h5`` and detects the layout from the
+groups present (:func:`chemparseplot.parse.trajectory.band_h5.detect_layout`).
+The readers take ``atomic_numbers`` and ``cell`` for files that store neither.
 ```
 
 Reads ``neb_result.h5`` (final converged path) and ``neb_history.h5``
@@ -11,6 +17,11 @@ Reads ``neb_result.h5`` (final converged path) and ``neb_history.h5``
 
 These files contain pre-computed ``f_para`` and ``rxn_coord``, so profile
 data can be read directly without recomputing the Henkelman-Jonsson tangent.
+
+A gpridge ``band.h5`` holds the converged band and every oracle evaluation of
+the run, but no per-step bands. Its ``f_para`` and ``rxn_coord`` are computed
+from the band, and its history is that one band. Its oracle evaluations can
+join a landscape (:func:`observations_to_landscape_df`).
 """
 
 import logging
@@ -33,6 +44,9 @@ from chemparseplot.parse.types import (
 )
 
 log = logging.getLogger(__name__)
+
+# Step label of oracle evaluations in a landscape frame, below every band step.
+OBSERVATION_STEP = -1
 
 
 def _read_path_group(grp: h5py.Group) -> TrajectoryNebPath:
@@ -149,16 +163,76 @@ def _path_to_atoms_list(
     )
 
 
-def load_neb_result(h5_file: str) -> TrajectoryNebResult:
-    """Read a ChemGP ``neb_result.h5`` file.
+def _gpridge_result(h5_file: str, atomic_numbers, cell) -> TrajectoryNebResult:
+    """A gpridge band as a ChemGP-shaped result, with computed path coordinates."""
+    from chemparseplot.parse.trajectory.band_h5 import path_coordinates, read_band
+
+    band = read_band(h5_file, atomic_numbers=atomic_numbers, cell=cell)
+    rxn_coord, f_para = path_coordinates(band)
+    n = band.n_images
+    gradients = (
+        band.gradients.reshape(n, -1)
+        if band.gradients is not None
+        else np.zeros((n, 3 * band.natoms))
+    )
+    metadata: dict[str, object] = dict(band.summary)
+    if band.atomic_numbers is not None:
+        metadata["atomic_numbers"] = band.atomic_numbers
+    else:
+        log.warning(
+            "%s stores no atomic numbers and none were found beside it; "
+            "pass atomic_numbers= for chemically labelled structures",
+            h5_file,
+        )
+    if band.cell is not None:
+        metadata["cell"] = band.cell.reshape(9)
+    path = TrajectoryNebPath(
+        images=band.positions.reshape(n, -1),
+        energies=band.energies,
+        gradients=gradients,
+        f_para=f_para,
+        rxn_coord=rxn_coord,
+    )
+    return TrajectoryNebResult(
+        path=path, convergence=ArrayGroup(), metadata=ParserAttrs(data=metadata)
+    )
+
+
+def _is_gpridge(h5_file: str) -> bool:
+    from chemparseplot.parse.trajectory.band_h5 import GPRIDGE, detect_layout
+
+    return detect_layout(h5_file) == GPRIDGE
+
+
+def _with_structure(metadata: ParserAttrs, atomic_numbers, cell) -> ParserAttrs:
+    data = dict(metadata)
+    if atomic_numbers is not None:
+        data["atomic_numbers"] = np.asarray(atomic_numbers, dtype=int)
+    if cell is not None:
+        data["cell"] = np.asarray(cell, dtype=float).reshape(-1)
+    return ParserAttrs(data=data)
+
+
+def load_neb_result(
+    h5_file: str, *, atomic_numbers=None, cell=None
+) -> TrajectoryNebResult:
+    """Read a ChemGP ``neb_result.h5`` file or a gpridge ``band.h5``.
 
     ```{versionadded} 1.2.0
     ```
 
+    ```{versionchanged} 1.15.0
+    Reads gpridge band files. *atomic_numbers* and *cell* override the file.
+    ```
+
     :param h5_file: Path to the HDF5 result file.
+    :param atomic_numbers: Atomic numbers in file order, for files without them.
+    :param cell: ``(3, 3)`` lattice vectors (or 9 values) for periodic systems.
     :return: Structured result with keys ``path`` (from :func:`_read_path_group`),
         ``convergence`` (array mapping), and ``metadata`` (metadata mapping).
     """
+    if _is_gpridge(h5_file):
+        return _gpridge_result(h5_file, atomic_numbers, cell)
     with h5py.File(h5_file, "r") as f:
         path_data = _read_path_group(f["path"])
 
@@ -169,6 +243,7 @@ def load_neb_result(h5_file: str) -> TrajectoryNebResult:
                 convergence[key] = np.asarray(conv_grp[key])
 
         metadata = _read_metadata_group(f.get("metadata"))
+    metadata = _with_structure(metadata, atomic_numbers, cell)
 
     log.info(
         "Loaded NEB result: %d images from %s",
@@ -188,11 +263,18 @@ def load_neb_history(h5_file: str) -> list[TrajectoryNebPath]:
     ```{versionadded} 1.2.0
     ```
 
+    ```{versionchanged} 1.15.0
+    A gpridge band file stores no per-step bands: its history is the
+    converged band alone.
+    ```
+
     :param h5_file: Path to the HDF5 history file.
     :return: List of typed path payloads (one per optimization step), sorted by
         step number. Each entry has the same structure as
         :func:`_read_path_group`.
     """
+    if _is_gpridge(h5_file):
+        return [_gpridge_result(h5_file, None, None).path]
     steps = []
     with h5py.File(h5_file, "r") as f:
         steps_grp = f["steps"]
@@ -215,23 +297,27 @@ def result_to_profile_dat(h5_file: str) -> np.ndarray:
 
     Reads directly from pre-computed HDF5 fields -- no tangent recomputation.
 
-    :param h5_file: Path to ``neb_result.h5``.
+    :param h5_file: Path to ``neb_result.h5`` or a gpridge ``band.h5``.
     :return: Array of shape ``(5, n_images)``.
     """
     result = load_neb_result(h5_file)
     return _path_to_profile_dat(result.path)
 
 
-def result_to_atoms_list(h5_file: str) -> list[Atoms]:
+def result_to_atoms_list(h5_file: str, *, atomic_numbers=None, cell=None) -> list[Atoms]:
     """Reconstruct ASE Atoms from a result HDF5 file.
 
     ```{versionadded} 1.2.0
     ```
 
-    :param h5_file: Path to ``neb_result.h5``.
+    ```{versionchanged} 1.15.0
+    Takes *atomic_numbers* and *cell*, and gpridge band files.
+    ```
+
+    :param h5_file: Path to ``neb_result.h5`` or a gpridge ``band.h5``.
     :return: List of Atoms with SinglePointCalculators attached.
     """
-    result = load_neb_result(h5_file)
+    result = load_neb_result(h5_file, atomic_numbers=atomic_numbers, cell=cell)
     return _path_to_atoms_list(result.path, metadata=result.metadata)
 
 
@@ -250,38 +336,149 @@ def history_to_profile_dats(h5_file: str) -> list[np.ndarray]:
     return [_path_to_profile_dat(step_data) for step_data in steps]
 
 
-def history_to_landscape_df(h5_file: str, ira_kmax: float = 1.8):
+def _ira_instance():
+    try:
+        from rgpycrumbs._aux import _import_from_parent_env
+
+        ira_mod = _import_from_parent_env("ira_mod")
+        return ira_mod.IRA()
+    except (ImportError, AttributeError):
+        return None
+
+
+def _rmsd_gradient_projection(
+    positions: np.ndarray,
+    gradients: np.ndarray,
+    *,
+    ref: np.ndarray,
+    prod: np.ndarray,
+    rmsd_r: np.ndarray,
+    rmsd_p: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Least-squares ``(dE/dr, dE/dp)`` from Cartesian gradients.
+
+    With ``r = RMSD(x, ref)`` the Jacobian row is ``(x - ref) / (N r)``, taken
+    in the frame the file stores (a band and its evaluations share it). The
+    pair solves ``J^T g2 = g`` in the least-squares sense; a row on an
+    endpoint (``r`` or ``p`` zero) uses the other coordinate alone.
+    """
+    n_rows, natoms = positions.shape[:2]
+    grad_r = np.zeros(n_rows)
+    grad_p = np.zeros(n_rows)
+    for i in range(n_rows):
+        x = positions[i].reshape(-1)
+        cols = []
+        for refpos, rmsd in ((ref, rmsd_r[i]), (prod, rmsd_p[i])):
+            cols.append(
+                (x - refpos.reshape(-1)) / (natoms * rmsd)
+                if rmsd > 0
+                else np.zeros_like(x)
+            )
+        jac_t = np.column_stack(cols)
+        sol, *_ = np.linalg.lstsq(jac_t, gradients[i].reshape(-1), rcond=None)
+        grad_r[i], grad_p[i] = sol
+    return grad_r, grad_p
+
+
+def observations_to_landscape_df(
+    observations,
+    ref_atoms: Atoms,
+    prod_atoms: Atoms,
+    ira_kmax: float = 1.8,
+    *,
+    ira_instance=None,
+    step: int = OBSERVATION_STEP,
+):
+    """Place oracle evaluations on the RMSD landscape of a band.
+
+    ```{versionadded} 1.15.0
+    ```
+
+    ``r`` and ``p`` are the RMSDs from *ref_atoms* and *prod_atoms* (IRA),
+    ``z`` is the evaluated energy, and ``grad_r``, ``grad_p`` project each
+    Cartesian gradient onto the two RMSD directions by least squares. Rows
+    without an energy are dropped. *step* defaults to
+    :data:`OBSERVATION_STEP`, below every band step, so a ``last`` landscape
+    path still picks the band.
+
+    :param observations: :class:`~chemparseplot.parse.trajectory.band_h5.Observations`.
+    :return: Polars DataFrame with columns ``[r, p, grad_r, grad_p, z, step]``.
+    """
+    keep = np.isfinite(observations.energies)
+    positions = observations.positions[keep]
+    gradients = observations.gradients[keep]
+    energies = observations.energies[keep]
+    atoms_list = _reconstruct_atoms(
+        positions.reshape(len(energies), -1),
+        observations.atomic_numbers,
+        observations.cell,
+        gradients.reshape(len(energies), -1),
+        energies,
+    )
+    if ira_instance is None:
+        ira_instance = _ira_instance()
+    rmsd_r, rmsd_p = calculate_landscape_coords(
+        atoms_list, ira_instance, ira_kmax, ref_a=ref_atoms, ref_b=prod_atoms
+    )
+    rmsd_r = np.asarray(rmsd_r, dtype=float)
+    rmsd_p = np.asarray(rmsd_p, dtype=float)
+    grad_r, grad_p = _rmsd_gradient_projection(
+        positions,
+        gradients,
+        ref=ref_atoms.positions,
+        prod=prod_atoms.positions,
+        rmsd_r=rmsd_r,
+        rmsd_p=rmsd_p,
+    )
+    return create_landscape_dataframe(rmsd_r, rmsd_p, grad_r, grad_p, energies, step)
+
+
+def history_to_landscape_df(
+    h5_file: str,
+    ira_kmax: float = 1.8,
+    *,
+    atomic_numbers=None,
+    cell=None,
+    observations: bool = False,
+):
     """Convert a history HDF5 to a landscape DataFrame.
 
     ```{versionadded} 1.2.0
     ```
 
+    ```{versionchanged} 1.15.0
+    Reads gpridge band files. ``observations=True`` adds the oracle
+    evaluations of a gpridge file (:func:`observations_to_landscape_df`) as
+    rows with step :data:`OBSERVATION_STEP`.
+    ```
+
     Reconstructs Atoms per step for RMSD coordinates, uses pre-computed
     ``f_para`` for synthetic gradients.
 
-    :param h5_file: Path to ``neb_history.h5``.
+    :param h5_file: Path to ``neb_history.h5`` or a gpridge ``band.h5``.
     :param ira_kmax: Factor on the IRA basis cutoff.
+    :param atomic_numbers: Atomic numbers in file order, for files without them.
+    :param cell: ``(3, 3)`` lattice vectors (or 9 values) for periodic systems.
+    :param observations: Add the file's oracle evaluations to the surface.
     :return: Polars DataFrame with columns
         ``[r, p, grad_r, grad_p, z, step]``.
     """
     import polars as pl
 
-    try:
-        from rgpycrumbs._aux import _import_from_parent_env
+    ira_instance = _ira_instance()
 
-        ira_mod = _import_from_parent_env("ira_mod")
-        ira_instance = ira_mod.IRA()
-    except (ImportError, AttributeError):
-        ira_instance = None
+    if _is_gpridge(h5_file):
+        result = _gpridge_result(h5_file, atomic_numbers, cell)
+        metadata = result.metadata
+        steps = [result.path]
+    else:
+        with h5py.File(h5_file, "r") as f:
+            metadata = _read_metadata_group(f.get("metadata"))
+        metadata = _with_structure(metadata, atomic_numbers, cell)
+        steps = load_neb_history(h5_file)
+    atomic_numbers = metadata["atomic_numbers"] if "atomic_numbers" in metadata else None
+    cell = metadata["cell"] if "cell" in metadata else None
 
-    with h5py.File(h5_file, "r") as f:
-        metadata = _read_metadata_group(f.get("metadata"))
-        atomic_numbers = (
-            metadata["atomic_numbers"] if "atomic_numbers" in metadata else None
-        )
-        cell = metadata["cell"] if "cell" in metadata else None
-
-    steps = load_neb_history(h5_file)
     frames = []
 
     for step_idx, step_data in enumerate(steps):
@@ -304,5 +501,27 @@ def history_to_landscape_df(h5_file: str, ira_kmax: float = 1.8):
             step_idx,
         )
         frames.append(df)
+
+    if observations:
+        from chemparseplot.parse.trajectory.band_h5 import read_observations
+
+        try:
+            obs = read_observations(h5_file, atomic_numbers=atomic_numbers, cell=cell)
+        except ValueError as exc:
+            log.warning("No oracle evaluations to add: %s", exc)
+        else:
+            band = _reconstruct_atoms(
+                steps[-1].images,
+                atomic_numbers,
+                cell,
+                steps[-1].gradients,
+                steps[-1].energies,
+            )
+            frames.insert(
+                0,
+                observations_to_landscape_df(
+                    obs, band[0], band[-1], ira_kmax, ira_instance=ira_instance
+                ),
+            )
 
     return pl.concat(frames)
