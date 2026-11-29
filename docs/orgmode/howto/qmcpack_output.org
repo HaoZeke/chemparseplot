@@ -86,6 +86,43 @@ for s in scaling_series(runs, kind="strong"):       # or kind="weak"
 timer_series(runs, "DMCBatched")                    # layout -> walkers, mean, sd
 #+end_src
 
+** Figures
+
+=chemparseplot.plot.qmcpack= needs matplotlib (the =plot= extra). Every
+function returns a =matplotlib.figure.Figure=.
+
+#+begin_src python
+from chemparseplot.plot import qmcpack as qp
+
+qp.plot_timer_icicle(root, highlight=["NonLocalECP"])        # one tree
+qp.plot_timer_diff(before, after, labels=("develop", "branch"), top=20)
+qp.plot_energy_trace(steps.index, steps.energy, equil=200)   # trace and plateau
+qp.plot_population(steps, equil=200)                         # dmc.dat only
+qp.plot_scaling_panels(scaling_series(runs, kind="strong"))
+qp.plot_timers_by_walkers(runs, timers=["DMCBatched", "Startup"])
+qp.plot_timestep_extrapolation(
+    tau, energy, energy_err,
+    fit_tau=grid, fit_mean=mean, fit_std=std,                # your fit, as arrays
+    next_tau=[0.0025],
+)
+#+end_src
+
+| Function                      | Draws                                                                 |
+|-------------------------------+-----------------------------------------------------------------------|
+| =plot_timer_icicle=           | one row per stack level, box width the inclusive seconds              |
+| =plot_timer_diff=             | bars of =after - before= inclusive seconds per path; one-sided paths hatched |
+| =plot_energy_trace=           | trace, equilibration cut, block means; standard error against block size |
+| =plot_population=             | =NumOfWalkers= and =TrialEnergy= against step                         |
+| =plot_scaling_panels=         | speedup and efficiency against nodes, bars from repeats               |
+| =plot_timestep_extrapolation= | energy against time step, the fit line with its band, proposed points |
+| =plot_timers_by_walkers=      | one panel per timer, seconds against walkers, one line per layout     |
+
+=plot_timestep_extrapolation= fits nothing. It draws the mean and standard
+deviation the caller computed on a grid of time steps.
+
+The =rgpycrumbs qmcpack= commands (=plt-timers=, =plt-energy=, =plt-scaling=,
+=plt-walkers=, =plt-timestep=) draw the same figures from files.
+
 * Data format
 
 | File                 | Reader             | Result                                                        |

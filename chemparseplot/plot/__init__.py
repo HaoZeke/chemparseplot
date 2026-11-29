@@ -34,6 +34,7 @@ def __getattr__(name):
         "disconnectivity",
         "rings",
         "surrogate",
+        "qmcpack",
     }
     if name in lazy_submodules:
         return importlib.import_module(f".{name}", __name__)
