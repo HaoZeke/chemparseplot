@@ -14,6 +14,7 @@ How-to guides are goal-oriented. Use them to solve specific problems.
 | [[file:create_neb_figures.org][Create Publication-quality Figures]] | NEB, dimer, and minimization plotting tips |
 | [[file:journal_figures.org][Make Journal Figures]] | Column widths and text sizes of five journals, labels, legends and saving |
 | [[file:surrogate_search_figures.org][Draw Surrogate-assisted Searches]] | Band, convergence, dimer and campaign figures from gpr_optim or ML-NEB output |
+| [[file:qmcpack_output.org][Read and Plot QMCPACK Output]] | Timer trees, scalar.dat and dmc.dat, blocking errors, run records and their figures |
 | [[file:neb_band_h5.org][Read gpridge NEB Bands and HDF5 Band Files]] | gpridge band.con, observation archives and HDF5 band files as arrays, readcon frames and plt-neb figures |
 
 ** Structure

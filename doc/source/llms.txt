@@ -41,6 +41,7 @@ eOn configuration options are not listed here. The option schema is published wi
 - [Create publication NEB figures](https://chemparseplot.rgoswami.me/howto/create_neb_figures): NEB, dimer, and minimization figures
 - [Draw surrogate-assisted searches](https://chemparseplot.rgoswami.me/howto/surrogate_search_figures): figures from gpr_optim or ML-NEB output
 - [Read gpridge NEB bands and HDF5 band files](https://chemparseplot.rgoswami.me/howto/neb_band_h5): band.con, observation archives and HDF5 band files
+- [Read and plot QMCPACK output](https://chemparseplot.rgoswami.me/howto/qmcpack_output): timer trees, scalar.dat and dmc.dat, blocking errors and run records
 - [FAQ](https://chemparseplot.rgoswami.me/howto/faq): frequent questions
 - [Troubleshooting](https://chemparseplot.rgoswami.me/howto/troubleshooting): common failures
 - [Run tests and check coverage](https://chemparseplot.rgoswami.me/howto/dev_testing): test and coverage commands

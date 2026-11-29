@@ -1,0 +1,103 @@
+#+TITLE: How-to: Read and Plot QMCPACK Output
+#+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
+#+EMAIL: rgoswami@ieee.org
+#+OPTIONS: toc:nil num:nil
+
+* Problem
+
+You have a QMCPACK run and want its timer profile as a tree, its energies as
+arrays with an error bar that accounts for serial correlation, and the runs
+of a scaling campaign as records.
+
+* Solution
+
+** Timers
+
+QMCPACK prints a stack timer profile at the end of its output and writes the
+same tree to =<timing>= in =<project>.info.xml=. =read_timers= takes either:
+
+#+begin_src python
+from chemparseplot.parse.qmcpack import diff_timers, read_timers
+
+root = read_timers("qmc.out")        # or "qmc.info.xml"
+root.name, root.inclusive_s, root.exclusive_s, root.calls
+for path, depth, node in root.walk():
+    print("  " * depth + node.name, node.inclusive_s)
+root.find("Total/QMCLinearOptimizeBatched/VMCBatched").calls
+#+end_src
+
+A node is addressed by its path from the root, joined with =/=, because one
+timer name recurs under several parents. A file without a profile raises
+=ValueError=.
+
+To compare two runs:
+
+#+begin_src python
+for d in diff_timers(read_timers("before.out"), read_timers("after.out")):
+    print(d.path, d.before_s, d.after_s, d.delta_s, d.matched)
+#+end_src
+
+=diff_timers= matches nodes by path and compares inclusive seconds. It does
+not offer exclusive time. A timer added inside a region takes its seconds out
+of the exclusive column of the parent. The parent then reads faster in the run
+with the finer tree while the region costs the same. A path one run lacks has
+=None= on that side.
+
+** Energies
+
+#+begin_src python
+from chemparseplot.parse.qmcpack import parse_dmc_dat, parse_scalar_dat, reblock
+
+blocks = parse_scalar_dat("qmc.s001.scalar.dat")   # one row per block
+steps = parse_dmc_dat("qmc.s001.dmc.dat")          # one row per DMC step
+blocks.names                                        # the columns the run wrote
+blocks.index, blocks["LocalEnergy"], blocks["AcceptRatio"]
+steps["NumOfWalkers"], steps["TrialEnergy"], steps.variance
+blocks.quantity("LocalEnergy").to("eV")             # pint, hartree as written
+#+end_src
+
+=reblock= gives the mean and its error by Flyvbjerg-Petersen blocking. Cut
+the equilibration first:
+
+#+begin_src python
+r = reblock(blocks.energy[20:])
+r.mean, r.error, r.converged
+r.tau_int, r.statistical_inefficiency, r.n_effective
+r.block_sizes, r.errors, r.error_errors              # the plateau curve
+#+end_src
+
+=converged= is False when the error still rises at the largest block size;
+the error is then a lower bound and the run is too short.
+
+** Run records
+
+One JSON object per line, one line per run, repeats included:
+
+#+begin_src json
+{"case": "nio-s16", "layout": "24x8", "walkers": 1536, "crowds": 8, "nodes": 2, "wall_s": 211.4, "energy": -5936.1, "energy_err": 0.4, "timers": {"DMCBatched": 190.2}}
+#+end_src
+
+#+begin_src python
+from chemparseplot.parse.qmcpack import read_run_records, scaling_series, timer_series
+
+runs = read_run_records("runs.jsonl")
+for s in scaling_series(runs, kind="strong"):       # or kind="weak"
+    print(s.label, s.nodes, s.speedup, s.speedup_sd, s.efficiency)
+timer_series(runs, "DMCBatched")                    # layout -> walkers, mean, sd
+#+end_src
+
+* Data format
+
+| File                 | Reader             | Result                                                        |
+|----------------------+--------------------+---------------------------------------------------------------|
+| standard output      | =read_timers=      | =TimerNode= tree: inclusive and exclusive seconds, calls      |
+| =*.info.xml=         | =read_timers=      | the same tree, from =<timing>=                                |
+| =*.scalar.dat=       | =parse_scalar_dat= | =ScalarSeries=: integer =index=, one float array per column   |
+| =*.dmc.dat=          | =parse_dmc_dat=    | =ScalarSeries= with =Variance=, =Weight=, =NumOfWalkers=, =TrialEnergy= |
+| run records (=.jsonl=) | =read_run_records= | list of =RunRecord=                                           |
+
+Energies are in hartree and =BlockCPU= in seconds, as QMCPACK writes them.
+
+* See also
+
+- [[file:surrogate_search_figures.org][Draw Surrogate-assisted Searches]]

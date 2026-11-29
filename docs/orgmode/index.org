@@ -126,6 +126,7 @@ This documentation follows the [[https://diataxis.fr/][Diataxis]] framework.
    howto/create_neb_figures
    howto/journal_figures
    howto/surrogate_search_figures
+   howto/qmcpack_output
    howto/faq
    howto/troubleshooting
    howto/dev_testing
