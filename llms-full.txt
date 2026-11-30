@@ -1543,6 +1543,7 @@ How-to guides are goal-oriented. Use them to solve specific problems.
 | [Create Publication-quality Figures](https://chemparseplot.rgoswami.me/howto/create_neb_figures) | NEB, dimer, and minimization plotting tips |
 | [Make Journal Figures](https://chemparseplot.rgoswami.me/howto/journal_figures) | Column widths and text sizes of five journals, labels, legends and saving |
 | [Draw Surrogate-assisted Searches](https://chemparseplot.rgoswami.me/howto/surrogate_search_figures) | Band, convergence, dimer and campaign figures from gpr_optim or ML-NEB output |
+| [Read and Plot QMCPACK Output](https://chemparseplot.rgoswami.me/howto/qmcpack_output) | Timer trees, scalar.dat and dmc.dat, blocking errors, run records and their figures |
 | [Read gpridge NEB Bands and HDF5 Band Files](https://chemparseplot.rgoswami.me/howto/neb_band_h5) | gpridge band.con, observation archives and HDF5 band files as arrays, readcon frames and plt-neb figures |
 
 #### Structure
@@ -2832,6 +2833,146 @@ the model gives one), a `SearchHistory` with the standard series names, or a
 ### See also
 
 - [Create Publication-quality Figures](https://chemparseplot.rgoswami.me/howto/create_neb_figures)
+
+## How-to: Read and Plot QMCPACK Output
+
+Source: https://chemparseplot.rgoswami.me/howto/qmcpack_output
+
+### Problem
+
+You have a QMCPACK run and want its timer profile as a tree, its energies as
+arrays with an error bar that accounts for serial correlation, and the runs
+of a scaling campaign as records.
+
+### Solution
+
+#### Timers
+
+QMCPACK prints a stack timer profile at the end of its output and writes the
+same tree to `<timing>` in `<project>.info.xml`. `read_timers` takes either:
+
+```python
+from chemparseplot.parse.qmcpack import diff_timers, read_timers
+
+root = read_timers("qmc.out")        # or "qmc.info.xml"
+root.name, root.inclusive_s, root.exclusive_s, root.calls
+for path, depth, node in root.walk():
+    print("  " * depth + node.name, node.inclusive_s)
+root.find("Total/QMCLinearOptimizeBatched/VMCBatched").calls
+```
+
+A node is addressed by its path from the root, joined with `/`, because one
+timer name recurs under several parents. A file without a profile raises
+`ValueError`.
+
+To compare two runs:
+
+```python
+for d in diff_timers(read_timers("before.out"), read_timers("after.out")):
+    print(d.path, d.before_s, d.after_s, d.delta_s, d.matched)
+```
+
+`diff_timers` matches nodes by path and compares inclusive seconds. It does
+not offer exclusive time. A timer added inside a region takes its seconds out
+of the exclusive column of the parent. The parent then reads faster in the run
+with the finer tree while the region costs the same. A path one run lacks has
+`None` on that side.
+
+#### Energies
+
+```python
+from chemparseplot.parse.qmcpack import parse_dmc_dat, parse_scalar_dat, reblock
+
+blocks = parse_scalar_dat("qmc.s001.scalar.dat")   # one row per block
+steps = parse_dmc_dat("qmc.s001.dmc.dat")          # one row per DMC step
+blocks.names                                        # the columns the run wrote
+blocks.index, blocks["LocalEnergy"], blocks["AcceptRatio"]
+steps["NumOfWalkers"], steps["TrialEnergy"], steps.variance
+blocks.quantity("LocalEnergy").to("eV")             # pint, hartree as written
+```
+
+`reblock` gives the mean and its error by Flyvbjerg-Petersen blocking. Cut
+the equilibration first:
+
+```python
+r = reblock(blocks.energy[20:])
+r.mean, r.error, r.converged
+r.tau_int, r.statistical_inefficiency, r.n_effective
+r.block_sizes, r.errors, r.error_errors              # the plateau curve
+```
+
+`converged` is False when the error still rises at the largest block size;
+the error is then a lower bound and the run is too short.
+
+#### Run records
+
+One JSON object per line, one line per run, repeats included:
+
+```json
+{"case": "nio-s16", "layout": "24x8", "walkers": 1536, "crowds": 8, "nodes": 2, "wall_s": 211.4, "energy": -5936.1, "energy_err": 0.4, "timers": {"DMCBatched": 190.2}}
+```
+
+```python
+from chemparseplot.parse.qmcpack import read_run_records, scaling_series, timer_series
+
+runs = read_run_records("runs.jsonl")
+for s in scaling_series(runs, kind="strong"):       # or kind="weak"
+    print(s.label, s.nodes, s.speedup, s.speedup_sd, s.efficiency)
+timer_series(runs, "DMCBatched")                    # layout -> walkers, mean, sd
+```
+
+#### Figures
+
+`chemparseplot.plot.qmcpack` needs matplotlib (the `plot` extra). Every
+function returns a `matplotlib.figure.Figure`.
+
+```python
+from chemparseplot.plot import qmcpack as qp
+
+qp.plot_timer_icicle(root, highlight=["NonLocalECP"])        # one tree
+qp.plot_timer_diff(before, after, labels=("develop", "branch"), top=20)
+qp.plot_energy_trace(steps.index, steps.energy, equil=200)   # trace and plateau
+qp.plot_population(steps, equil=200)                         # dmc.dat only
+qp.plot_scaling_panels(scaling_series(runs, kind="strong"))
+qp.plot_timers_by_walkers(runs, timers=["DMCBatched", "Startup"])
+qp.plot_timestep_extrapolation(
+    tau, energy, energy_err,
+    fit_tau=grid, fit_mean=mean, fit_std=std,                # your fit, as arrays
+    next_tau=[0.0025],
+)
+```
+
+| Function | Draws |
+|---|---|
+| `plot_timer_icicle` | one row per stack level, box width the inclusive seconds |
+| `plot_timer_diff` | bars of `after - before` inclusive seconds per path; one-sided paths hatched |
+| `plot_energy_trace` | trace, equilibration cut, block means; standard error against block size |
+| `plot_population` | `NumOfWalkers` and `TrialEnergy` against step |
+| `plot_scaling_panels` | speedup and efficiency against nodes, bars from repeats |
+| `plot_timestep_extrapolation` | energy against time step, the fit line with its band, proposed points |
+| `plot_timers_by_walkers` | one panel per timer, seconds against walkers, one line per layout |
+
+`plot_timestep_extrapolation` fits nothing. It draws the mean and standard
+deviation the caller computed on a grid of time steps.
+
+The `rgpycrumbs qmcpack` commands (`plt-timers`, `plt-energy`, `plt-scaling`,
+`plt-walkers`, `plt-timestep`) draw the same figures from files.
+
+### Data format
+
+| File | Reader | Result |
+|---|---|---|
+| standard output | `read_timers` | `TimerNode` tree: inclusive and exclusive seconds, calls |
+| `*.info.xml` | `read_timers` | the same tree, from `<timing>` |
+| `*.scalar.dat` | `parse_scalar_dat` | `ScalarSeries`: integer `index`, one float array per column |
+| `*.dmc.dat` | `parse_dmc_dat` | `ScalarSeries` with `Variance`, `Weight`, `NumOfWalkers`, `TrialEnergy` |
+| run records (`.jsonl`) | `read_run_records` | list of `RunRecord` |
+
+Energies are in hartree and `BlockCPU` in seconds, as QMCPACK writes them.
+
+### See also
+
+- [Draw Surrogate-assisted Searches](https://chemparseplot.rgoswami.me/howto/surrogate_search_figures)
 
 ## Frequently Asked Questions
 
