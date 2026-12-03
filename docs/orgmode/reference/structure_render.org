@@ -200,3 +200,18 @@ The VTK wheel draws through GLX.
 When the process has no display, the render starts Xvfb.
 Without a display, EGL, or OSMesa, the screenshot segfaults.
 A molecule, a cell, or a path needs =xyzrender>=0.3.8=.
+
+* Equilibrium structure with a tunneling path
+
+Use =chemparseplot.plot.kinetics.render_path_ensemble= for an overlay in a
+rate figure. Supply the equilibrium structure as an ASE =Atoms= object and
+supply replicas in path order, with identical atom ordering. The opaque
+structure identifies the reactant. Each translucent structure shows one
+replica. A single replica and a reference suffice for a two-structure overlay.
+
+#+begin_src python
+from chemparseplot.plot.kinetics import add_image_inset, render_path_ensemble
+
+image = render_path_ensemble(replicas, reference=reactant, color="gray")
+add_image_inset(ax, image, (0.02, 0.03, 0.36, 0.46), title="Reactant and orbit")
+#+end_src

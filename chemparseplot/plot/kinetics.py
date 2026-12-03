@@ -30,7 +30,7 @@ def plot_arrhenius(ax, temperature, log10_rate_per_second, **kwargs):
 
 
 def render_path_ensemble(
-    frames, *, canvas_size=700, config="paton", opacity=0.45, color=None
+    frames, *, reference=None, canvas_size=700, config="paton", opacity=0.45, color=None
 ):
     """Render structures along a path as one overlaid xyzrender image.
 
@@ -38,6 +38,9 @@ def render_path_ensemble(
     as the replicas of a tunnelling path. The first frame is drawn opaque
     and sets the orientation. The others are aligned to it and drawn with
     ``opacity``, coloured along the sequence unless ``color`` is given.
+
+    Pass an equilibrium structure as ``reference`` to draw it opaque and all
+    path frames translucent. Structures must use the same atom ordering.
 
     Returns an RGBA array with a transparent background.
     """
@@ -49,8 +52,14 @@ def render_path_ensemble(
     from chemparseplot.plot.neb import _import_xyzrender  # noqa: PLC0415
 
     frames = list(frames)
+    if reference is not None:
+        frames.insert(0, reference)
     if len(frames) < _MIN_ENSEMBLE_FRAMES:
         msg = "a path ensemble needs at least two frames"
+        raise ValueError(msg)
+    symbols = frames[0].get_chemical_symbols()
+    if any(frame.get_chemical_symbols() != symbols for frame in frames[1:]):
+        msg = "path frames and reference must have matching atom identities in order"
         raise ValueError(msg)
     xr = _import_xyzrender()
     with tempfile.TemporaryDirectory() as folder:
