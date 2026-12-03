@@ -30,15 +30,19 @@ def plot_evaluation_costs(records):
             or (values < 0).any()
             or (values != np.floor(values)).any()
         ):
-            raise ValueError(
-                "temperature must be positive and finite; counts must be nonnegative integers"
+            msg = (
+                "temperature must be positive and finite; "
+                "counts must be nonnegative integers"
             )
+            raise ValueError(msg)
         if row["outcome"] not in ("returned_rate", "refused"):
-            raise ValueError(f"unknown attempt outcome {row['outcome']!r}")
+            msg = f"unknown attempt outcome {row['outcome']!r}"
+            raise ValueError(msg)
         method = row["method"]
         boundary = row.get("boundary", "")
         if boundaries.setdefault(method, boundary) != boundary:
-            raise ValueError(f"mixed counting boundaries for {method}")
+            msg = f"mixed counting boundaries for {method}"
+            raise ValueError(msg)
         if row["outcome"] == "returned_rate" and row.get("electronic_hessians") not in (
             None,
             "",
@@ -46,7 +50,8 @@ def plot_evaluation_costs(records):
             hessians[method].append(int(row["electronic_hessians"]))
         series[row["method"]].append((t, values, row["outcome"]))
     if not series:
-        raise ValueError("expected at least one attempt")
+        msg = "expected at least one attempt"
+        raise ValueError(msg)
 
     fig, axes = plt.subplots(2, 2, figsize=(10, 7), layout="constrained")
     search_ax, flux_ax, cumulative_ax, median_ax = axes.flat
