@@ -2,7 +2,10 @@
 
 from collections import defaultdict
 
+import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 
 def plot_evaluation_costs(records):
@@ -13,9 +16,6 @@ def plot_evaluation_costs(records):
     work. Medians describe successful attempts. Electronic Hessian calls are
     excluded from all gradient totals.
     """
-    import matplotlib.pyplot as plt
-    from matplotlib.lines import Line2D
-
     series = defaultdict(list)
     hessians = defaultdict(list)
     boundaries = {}
@@ -112,8 +112,6 @@ def plot_evaluation_costs(records):
     )
     median_ax.invert_yaxis()
     median_ax.set_xlabel("Gradient evaluations or requests")
-    from matplotlib.patches import Patch
-
     median_ax.legend(
         handles=[
             Patch(color=c, label=s.title())
