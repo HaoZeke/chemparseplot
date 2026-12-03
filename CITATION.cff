@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use chemparseplot, please cite it as below."
 type: software
 title: chemparseplot
-version: "1.14.1"
-date-released: "2026-11-11"
+version: "1.15.0"
+date-released: "2026-12-03"
 authors:
   - family-names: Goswami
     given-names: Rohit
