@@ -2,6 +2,73 @@
 
 <!-- towncrier release notes start -->
 
+## [1.15.0](https://github.com/HaoZeke/chemparseplot/tree/v1.15.0) - 2026-12-03
+
+### Added
+
+- Plot logarithmic rate measurements and calculated curves on an inverse-temperature axis.
+- `chemparseplot.parse.qmcpack` reads QMCPACK output. `read_timers` takes the stack timer profile of standard output or the `<timing>` section of `info.xml` and returns a tree with inclusive seconds, exclusive seconds and calls per node; `diff_timers` matches two trees by path and compares inclusive time. `parse_scalar_dat` and `parse_dmc_dat` return the columns of `scalar.dat` and `dmc.dat` as arrays, with pint quantities in hartree on request. `reblock` gives the mean of a correlated series, its error by Flyvbjerg-Petersen blocking and the autocorrelation time. `read_run_records` reads JSON-lines run records, and `scaling_series` and `timer_series` reduce their repeats to strong or weak scaling and to timer seconds against walker count.
+- `chemparseplot.parse.trajectory.band_h5` reads gpridge NEB bands. `read_band` takes `band.con`, its corpus `band.con.corpus`, ChemGP HDF5 files, gpridge `--full-h5` output (schema `neb-band/1`) and `band.h5` files of older gpridge runs, and returns positions, energies, forces, atomic numbers, cell, the fixed-atom mask and the run summary (`neb_summary` on the first frame). `read_observations` takes an observation archive (`obs-archive`) or an HDF5 `/training`. `band_frames`, `observation_frames`, `write_band_con` and `write_observation_archive` write readcon frames, CON files and archives, and `convert_layout` writes one HDF5 layout from another. `band.con` files of older gprn runs, which hold gradients in the forces section, read back as forces.
+`chemparseplot.parse.eon.con_io` gains `read_corpus_trajectory`, `read_observation_rows`, `observation_archive_writer` and `read_observation_frame`.
+`load_trajectory` reads a CON file or a readcon-db corpus through readcon, with energies and forces.
+- `chemparseplot.plot.palette.assign_element_colors` gives each element one colour of a small palette.
+The anchors are hydrogen, carbon, nitrogen and oxygen, the atoms of the Corey and Pauling models.
+They take the colours one to one, by the pairing closest in CIEDE2000 to their usual colours.
+Every other element takes the colour of the anchor nearest it in usual colour.
+`render_structure` colours atoms this way by default.
+`chemparseplot.plot.render.ELEMENT_COLORS` maps the 109 elements of the Jmol table in ASE to the four Ruhi colours other than coral.
+- `chemparseplot.plot.qmcpack` draws QMCPACK runs: `plot_timer_icicle` (one timer tree), `plot_timer_diff` (two runs matched by path on inclusive time), `plot_energy_trace` (trace, equilibration cut, block means and the blocking plateau), `plot_population` (walkers and trial energy against step), `plot_scaling_panels` (speedup and efficiency with bars from repeats), `plot_timestep_extrapolation` (energy against time step with a caller's fit band and proposed points) and `plot_timers_by_walkers` (one panel per timer against walker count).
+- `plot_landscape_surface` can hide the dashed variance contours and fade cells far from the observations.
+`show_variance_contours` defaults to true, and `fade_distance_above` defaults to no distance fade.
+`plot_reduced_landscape` takes the same contour switch, plus `fade_distance` and `show_legend`.
+`show_legend` defaults to true.
+`plot_structure_strip` takes `label_fontsize` and `label_padding_px`.
+`label_padding_px` is the caption inset from the bottom of the row, and a separate caption axis ignores it.
+- `render_structure` draws a Lennard-Jones cluster with solvis.
+A cell, an instanton, or a nudged elastic band uses xyzrender.
+A caption is set from 7 pt down to 5 pt, the range Nature gives for figure text.
+A label that does not fit at 5 pt ends in an ellipsis.
+An xyzrender panel must be wider than twice the xyzrender padding, 40 px.
+Element body colours come from the Ruhi palette, or from an explicit map.
+Every atom is outlined in the theme ink.
+The solvis extra installs solvis-tools.
+The test extra installs that stack, including pyvista and vtk.
+
+### Changed
+
+- The readers in `chemparseplot.parse.trajectory.hdf5` take gpridge `--full-h5` output and `band.h5` files of older gpridge runs, and name the readcon files for a `band.h5` that holds only the GP trace. `load_neb_result`, `result_to_atoms_list` and `history_to_landscape_df` take `atomic_numbers` and `cell`. `observations_to_landscape_df` and `history_to_landscape_df(..., observations=True)` add oracle evaluations to a landscape surface.
+The gpr_optim campaign reader takes a cell's band from `band.con` and its training set from `obs-archive/training`, and falls back to `band.h5` for older runs.
+- `PlotTheme.caption_font` sets the structure caption face.
+The default is Atkinson Hyperlegible, the ruhi face.
+A theme built without the field keeps that default.
+A face that is not installed logs a warning, and the caption uses sans-serif.
+
+### Fixed
+
+- A cluster render starts Xvfb when the process has no display.
+The VTK wheel draws through GLX.
+Without a display, EGL, or OSMesa, the screenshot segfaulted.
+- The version file now lives at `chemparseplot/_version.py`, so the wheel no longer installs a top-level `_version.py`.
+rgpycrumbs installs one there too, and uninstalling either package deleted the file of the other.
+`chemparseplot.__version__` now reports the installed version.
+
+### Miscellaneous
+
+- CI fails when `pixi.toml` sets a version field.
+CI also fails when the newest `CHANGELOG.md` heading differs from the git tag that hatch-vcs reads.
+A heading that does not parse, such as one with an empty version, fails as well.
+Each linked heading must point at its own `vX.Y.Z` tag, and that tag must exist.
+The new `scripts/check_version.py` script runs these checks.
+The stale `tbump.toml` no longer exists, and the release headings link to the `v`-prefixed tags.
+The 1.4.0 heading has no link, since no `v1.4.0` tag exists.
+A `release: vX.Y.Z` commit passes only when that version is above the latest tag.
+The release recipe takes that version from `cog bump --dry-run --auto` instead of a fixed 1.7.1.
+The recipe stops before towncrier when cog fails or prints anything other than `vX.Y.Z`.
+It passes `--frozen` to `uv sync` and `uv run`, so `uv.lock` stays as committed.
+- The release recipe stages `CHANGELOG.md` and the fragments that towncrier removed.
+It no longer runs `git add` on the fragment folder after towncrier deletes it, which failed with `fatal: pathspec`.
+
+
 ## [1.14.1](https://github.com/HaoZeke/chemparseplot/tree/v1.14.1) - 2026-11-08
 
 ### Added
