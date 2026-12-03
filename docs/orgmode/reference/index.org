@@ -10,6 +10,7 @@ Use it to find technical details.
 
 | Reference | Description |
 |-----------+-------------|
+| [[file:orca_hessian.org][ORCA molecular Hessians]] | Cartesian force constants, masses and normal modes |
 | [[file:orca_neb_api.org][ORCA NEB API]] | =parse_orca_neb()=, plotting functions |
 | [[file:eon_neb_api.org][eOn NEB API]] | eOn NEB parsing and plotting |
 | [[file:plotting_api.org][Plotting API]] | All plotting functions |

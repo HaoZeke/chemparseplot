@@ -6,6 +6,7 @@
 
 ### Added
 
+- Read ORCA formatted Hessians with `read_orca_hessian`, including isotope masses and Cartesian normal modes.
 - Plot search and rate evaluation costs with `plot_evaluation_costs`. Use `render_path_ensemble` and `add_image_inset` to overlay molecular paths on the rate figure.
 - Plot logarithmic rate measurements and calculated curves on an inverse-temperature axis.
 - `chemparseplot.parse.qmcpack` reads QMCPACK output. `read_timers` takes the stack timer profile of standard output or the `<timing>` section of `info.xml` and returns a tree with inclusive seconds, exclusive seconds and calls per node; `diff_timers` matches two trees by path and compares inclusive time. `parse_scalar_dat` and `parse_dmc_dat` return the columns of `scalar.dat` and `dmc.dat` as arrays, with pint quantities in hartree on request. `reblock` gives the mean of a correlated series, its error by Flyvbjerg-Petersen blocking and the autocorrelation time. `read_run_records` reads JSON-lines run records, and `scaling_series` and `timer_series` reduce their repeats to strong or weak scaling and to timer seconds against walker count.

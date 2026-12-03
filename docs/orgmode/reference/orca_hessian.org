@@ -1,0 +1,30 @@
+#+TITLE: ORCA molecular Hessians
+#+OPTIONS: toc:nil num:nil
+
+An ORCA molecular frequency calculation writes a formatted =.hess= file containing the geometry, isotope masses, Hessian and normal modes.
+Use =read_orca_hessian= to retain their common atom and mode ordering.
+
+#+begin_src python
+from pathlib import Path
+from chemparseplot.parse.orca.hessian import read_orca_hessian
+
+spectrum = read_orca_hessian(Path("optfreq.hess"))
+for i in (spectrum.frequencies_cm1 < 0).nonzero()[0]:
+    print(i, spectrum.frequencies_cm1[i], spectrum.cartesian_modes[i].shape)
+#+end_src
+
+For an eight-atom system, each reported mode has shape =(8, 3)=.
+A first-order saddle has one negative internal frequency.
+The sign of its eigenvector is arbitrary.
+
+| Field | Shape for N atoms | Units or meaning |
+|-------+-------------------+------------------|
+| =symbols= | N | Element symbols in file order |
+| =masses_amu= | N | Atomic mass units |
+| =positions_bohr= | N × 3 | Bohr |
+| =hessian_hartree_per_bohr2= | 3N × 3N | Hartree per bohr squared |
+| =frequencies_cm1= | 3N | Signed wavenumbers in inverse centimetres |
+| =cartesian_modes= | 3N × N × 3 | One Cartesian displacement per mode and atom |
+
+The parser reads the =$atoms=, =$hessian=, =$vibrational_frequencies= and =$normal_modes= sections.
+It checks matrix dimensions and coverage and preserves the rigid-body modes recorded by ORCA.

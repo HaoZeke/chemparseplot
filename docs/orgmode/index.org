@@ -149,6 +149,7 @@ This documentation follows the [[https://diataxis.fr/][Diataxis]] framework.
 
    reference/index
    reference/glossary
+   reference/orca_hessian
    reference/orca_neb_api
    reference/eon_neb_api
    reference/plotting_api
