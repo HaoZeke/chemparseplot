@@ -207,7 +207,9 @@ Use =chemparseplot.plot.kinetics.render_path_ensemble= for an overlay in a
 rate figure. Supply the equilibrium structure as an ASE =Atoms= object and
 supply replicas in path order, with identical atom ordering. The opaque
 structure identifies the reactant. Each translucent structure shows one
-replica. A single replica and a reference suffice for a two-structure overlay.
+replica. Coordinates stay in the shared Cartesian frame of the input; a
+separate rigid fit of each replica would change the displayed trajectory. A
+single replica and a reference suffice for a two-structure overlay.
 
 #+begin_src python
 from chemparseplot.plot.kinetics import add_image_inset, render_path_ensemble

@@ -40,7 +40,8 @@ def render_path_ensemble(
     ``opacity``, coloured along the sequence unless ``color`` is given.
 
     Pass an equilibrium structure as ``reference`` to draw it opaque and all
-    path frames translucent. Structures must use the same atom ordering.
+    path frames translucent in their shared Cartesian coordinate system.
+    Structures must use the same atom ordering.
 
     Returns an RGBA array with a transparent background.
     """
@@ -66,7 +67,7 @@ def render_path_ensemble(
         source = os.path.join(folder, "path.xyz")
         image = os.path.join(folder, "path.png")
         write(source, frames, format="xyz")
-        options = {"ensemble_opacity": opacity}
+        options = {"ensemble_opacity": opacity, "auto_align": reference is None}
         if color is not None:
             options["ensemble_color"] = color
         molecule = xr.load(source, ensemble=True, reference_frame=0, **options)
