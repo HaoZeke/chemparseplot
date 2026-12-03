@@ -76,7 +76,7 @@ uv run sphinx-build doc/source doc/build/html
 - Fetched without a browser, the pages of the site answer HTTP 403 with a Cloudflare challenge (`Just a moment...`).
   Only `llms.txt` comes back.
   Check a page in your own build, `doc/build/html/PAGE.html`, not on the site.
-- `python scripts/llms/build_llms.py` writes `llms-full.txt`: every page in toctree order, converted to Markdown from its Org or MyST source, then `AGENTS.md` and the skills.
+- `python scripts/llms/build_llms.py` writes `llms-full.txt`: every page in toctree order, converted to Markdown from its Org or MyST source, then the worked examples.
   Its settings are in `scripts/llms/llms.toml`.
   A page listed under `full_exclude` there is left out, and the header of the file names it.
   With `--check` it changes nothing and exits 1 when the file is stale.
