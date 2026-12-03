@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2023-present Rohit Goswami <rog32@hi.is>
+#
+# SPDX-License-Identifier: MIT
 """Read ORCA's formatted Hessian and Cartesian normal modes."""
 
 from dataclasses import dataclass
@@ -49,7 +52,7 @@ def _matrix(lines, size):
     return matrix
 
 
-def read_orca_hessian(path: Path) -> OrcaHessian:
+def read_orca_hessian(path: str | Path) -> OrcaHessian:
     """Return ordered vibrational frequencies and modes (one Cartesian mode per row)."""
     sections = {}
     lines = None
