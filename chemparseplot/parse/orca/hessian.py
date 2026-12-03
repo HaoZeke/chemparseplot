@@ -5,7 +5,6 @@ from pathlib import Path
 
 import numpy as np
 
-
 _ATOM_FIELDS = 5  # Element, mass and three positions in bohr.
 
 
