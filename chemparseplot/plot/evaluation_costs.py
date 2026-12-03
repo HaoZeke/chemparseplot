@@ -17,6 +17,8 @@ def plot_evaluation_costs(records):
     from matplotlib.lines import Line2D
 
     series = defaultdict(list)
+    hessians = defaultdict(list)
+    boundaries = {}
     phases = ("search", "output", "rate")
     for row in records:
         values = np.array([float(row[k]) for k in phases])
@@ -33,6 +35,15 @@ def plot_evaluation_costs(records):
             )
         if row["outcome"] not in ("returned_rate", "refused"):
             raise ValueError(f"unknown attempt outcome {row['outcome']!r}")
+        method = row["method"]
+        boundary = row.get("boundary", "")
+        if boundaries.setdefault(method, boundary) != boundary:
+            raise ValueError(f"mixed counting boundaries for {method}")
+        if row["outcome"] == "returned_rate" and row.get("electronic_hessians") not in (
+            None,
+            "",
+        ):
+            hessians[method].append(int(row["electronic_hessians"]))
         series[row["method"]].append((t, values, row["outcome"]))
     if not series:
         raise ValueError("expected at least one attempt")
@@ -65,7 +76,13 @@ def plot_evaluation_costs(records):
             ):
                 median_ax.barh(i, value, left=left, color=shade)
                 left += value
-        handles.append(Line2D([], [], color=color, marker=".", label=method))
+        boundary_label = {
+            "worker_request_geometry": "surface requests",
+            "accepted_component_geometry": "accepted evaluations",
+            "gradient_callback_request": "callback requests",
+        }.get(boundaries[method], boundaries[method])
+        label = f"{method}: {boundary_label}" if boundary_label else method
+        handles.append(Line2D([], [], color=color, marker=".", label=label))
     for ax, title in zip(
         axes.flat,
         (
@@ -81,7 +98,13 @@ def plot_evaluation_costs(records):
         ax.set_xlabel("Temperature (K)")
         ax.set_ylabel("Gradient evaluations or requests")
     cumulative_ax.invert_xaxis()
-    median_ax.set_yticks(range(len(series)), list(series))
+    median_ax.set_yticks(
+        range(len(series)),
+        [
+            f"{m}\n{np.median(hessians[m]):g} electronic Hessians" if hessians[m] else m
+            for m in series
+        ],
+    )
     median_ax.invert_yaxis()
     median_ax.set_xlabel("Gradient evaluations or requests")
     from matplotlib.patches import Patch
@@ -99,5 +122,5 @@ def plot_evaluation_costs(records):
                 [], [], color="black", marker="x", linestyle="", label="Refused attempt"
             )
         )
-    fig.legend(handles=handles, loc="outside lower center", ncol=3, frameon=False)
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False)
     return fig
