@@ -4,6 +4,9 @@ on:
     branches:
       - main
   pull_request:
+permissions:
+  contents: read
+
 jobs:
   ci:
     strategy:
@@ -15,11 +18,11 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
         with:
           enable-cache: true
       - name: Set up Python ${{ matrix.python-version }}
@@ -27,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --extra doc
       - name: Install Emacs 30
-        uses: purcell/setup-emacs@master
+        uses: purcell/setup-emacs@34c6ded44899fd1bf74d2889558befd1750e61a7 # master
         with:
           version: "30.1"
       - name: Export org to RST
@@ -37,7 +40,7 @@ jobs:
         run: uv run sphinx-build doc/source doc/build/html
       - name: Deploy to Cloudflare Pages
         if: github.ref == 'refs/heads/main' && github.repository == 'HaoZeke/chemparseplot'
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
