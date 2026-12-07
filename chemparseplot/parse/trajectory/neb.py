@@ -230,9 +230,9 @@ def trajectory_to_landscape_df(
     the parallel force component.
     """
     try:
-        from rgpycrumbs._aux import _import_from_parent_env
+        from chemparseplot._compat import import_from_parent_env
 
-        ira_mod = _import_from_parent_env("ira_mod")
+        ira_mod = import_from_parent_env("ira_mod")
         ira_instance = ira_mod.IRA()
     except (ImportError, AttributeError):
         ira_instance = None

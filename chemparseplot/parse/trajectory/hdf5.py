@@ -338,9 +338,9 @@ def history_to_profile_dats(h5_file: str) -> list[np.ndarray]:
 
 def _ira_instance():
     try:
-        from rgpycrumbs._aux import _import_from_parent_env
+        from chemparseplot._compat import import_from_parent_env
 
-        ira_mod = _import_from_parent_env("ira_mod")
+        ira_mod = import_from_parent_env("ira_mod")
         return ira_mod.IRA()
     except (ImportError, AttributeError):
         return None

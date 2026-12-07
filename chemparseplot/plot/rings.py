@@ -98,9 +98,8 @@ def _import_pydseams():
 
 def _import_xyzrender():
     try:
-        from rgpycrumbs._aux import enable_library_auto_deps, ensure_import
+        from rgpycrumbs.api import ensure_import
 
-        enable_library_auto_deps()
         return ensure_import("xyzrender")
     except ImportError:
         pass

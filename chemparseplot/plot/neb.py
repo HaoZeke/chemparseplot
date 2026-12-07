@@ -230,9 +230,8 @@ def _import_xyzrender():
     (rgpycrumbs ``ensure_import`` / ``RGPYCRUMBS_AUTO_DEPS``).
     """
     try:
-        from rgpycrumbs._aux import enable_library_auto_deps, ensure_import
+        from rgpycrumbs.api import ensure_import
 
-        enable_library_auto_deps()
         return ensure_import("xyzrender")
     except ImportError:
         pass

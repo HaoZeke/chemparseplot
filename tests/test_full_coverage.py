@@ -1502,7 +1502,7 @@ class TestTrajectoryHdf5:
                 side_effect=fake_rmsd,
             ),
             patch(
-                "rgpycrumbs._aux._import_from_parent_env",
+                "chemparseplot._compat.import_from_parent_env",
                 return_value=type("FakeIRAModule", (), {"IRA": lambda self: object()})(),
             ),
         ):
@@ -1681,7 +1681,7 @@ class TestTrajectoryNeb:
                 side_effect=fake_rmsd,
             ),
             patch(
-                "rgpycrumbs._aux._import_from_parent_env",
+                "chemparseplot._compat.import_from_parent_env",
                 return_value=type("FakeIRAModule", (), {"IRA": lambda self: object()})(),
             ),
         ):
