@@ -13,13 +13,13 @@ python = "==3.12"
 
 [pypi-dependencies]
 chemparseplot = { path = ".", editable = true }
-rgpycrumbs = { git = "https://github.com/HaoZeke/rgpycrumbs" }
+rgpycrumbs = { git = "https://github.com/HaoZeke/rgpycrumbs", rev = "d92cc0ddce9fc85dde9bde26baf6ce251a548780" }
 
 # --- Test features ---
 
 [feature.test.pypi-dependencies]
 chemparseplot = { path = ".", editable = true, extras = ["test"] }
-rgpycrumbs = { git = "https://github.com/HaoZeke/rgpycrumbs" }
+rgpycrumbs = { git = "https://github.com/HaoZeke/rgpycrumbs", rev = "d92cc0ddce9fc85dde9bde26baf6ce251a548780" }
 pytest = ">=7.4"
 pytest-cov = ">=4.1"
 polars = ">=0.20"
