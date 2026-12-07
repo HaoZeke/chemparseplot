@@ -1546,7 +1546,8 @@ class TestTrajectoryNeb:
         from chemparseplot.parse.trajectory.neb import _get_energy
 
         atoms = Atoms("H")
-        assert _get_energy(atoms) == pytest.approx(0.0)
+        assert _get_energy(atoms) is None
+        assert _get_energy(atoms, missing="zero") == pytest.approx(0.0)
 
     def test_compute_cumulative_distance(self):
         from ase import Atoms

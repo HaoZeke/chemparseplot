@@ -8,7 +8,10 @@ distance, improved Henkelman-Jonsson tangent forces), and converts into
 the formats expected by chemparseplot's plotting functions.
 """
 
+from __future__ import annotations
+
 import logging
+from typing import Literal
 
 import numpy as np
 from ase import Atoms
@@ -23,21 +26,51 @@ from chemparseplot.parse.neb_utils import (
 log = logging.getLogger(__name__)
 
 
-def _get_energy(atoms: Atoms) -> float:
-    """Extract energy from an Atoms object, checking calc then info."""
+def _get_energy(
+    atoms: Atoms,
+    *,
+    missing: Literal["none", "raise", "zero"] = "none",
+) -> float | None:
+    """Extract energy from an Atoms object, checking calc then ``atoms.info``.
+
+    Missing energies are never silently treated as ``0.0`` unless the caller
+    explicitly opts into ``missing="zero"``.
+    """
     if atoms.calc is not None:
         try:
-            return atoms.get_potential_energy()
+            return float(atoms.get_potential_energy())
         except Exception:
             log.debug("get_potential_energy() failed; falling back to atoms.info")
-    return atoms.info.get("energy", 0.0)
+    if "energy" in atoms.info and atoms.info["energy"] is not None:
+        return float(atoms.info["energy"])
+    if missing == "none":
+        return None
+    if missing == "zero":
+        return 0.0
+    if missing == "raise":
+        msg = (
+            "Atoms frame has no potential energy (neither calculator evaluation "
+            "nor atoms.info['energy']). Pass missing_energy='zero' to opt into "
+            "zero imputation."
+        )
+        raise ValueError(msg)
+    msg = f"Unsupported missing energy policy: {missing!r}"
+    raise ValueError(msg)
 
 
-def _get_forces(atoms: Atoms) -> np.ndarray:
-    """Extract forces from an Atoms object, preferring stored arrays when needed."""
+def _get_forces(
+    atoms: Atoms,
+    *,
+    missing: Literal["none", "raise", "zero"] = "none",
+) -> np.ndarray | None:
+    """Extract forces from an Atoms object, checking calc then stored arrays.
+
+    Missing forces return ``None`` by default rather than fabricating an
+    all-zero force array unless ``missing="zero"`` is explicitly requested.
+    """
     if atoms.calc is not None:
         try:
-            return atoms.get_forces()
+            return np.asarray(atoms.get_forces(), dtype=float)
         except Exception:
             log.debug("get_forces() failed; falling back to stored force arrays")
 
@@ -45,7 +78,46 @@ def _get_forces(atoms: Atoms) -> np.ndarray:
     if stored_forces is not None:
         return np.asarray(stored_forces, dtype=float)
 
-    return np.zeros_like(atoms.positions)
+    if missing == "none":
+        return None
+    if missing == "zero":
+        return np.zeros_like(atoms.positions, dtype=float)
+    if missing == "raise":
+        msg = (
+            "Atoms frame has no forces (neither calculator evaluation nor "
+            "atoms.arrays['forces']). Pass missing_forces='zero' to opt into "
+            "zero imputation."
+        )
+        raise ValueError(msg)
+    msg = f"Unsupported missing forces policy: {missing!r}"
+    raise ValueError(msg)
+
+
+def _extract_energies(
+    atoms_list: list[Atoms],
+    *,
+    missing_energy: Literal["raise", "zero"] = "raise",
+) -> np.ndarray:
+    """Collect energies across frames, rejecting incomplete frames by default."""
+    if missing_energy not in ("raise", "zero"):
+        msg = f"Unsupported missing_energy policy: {missing_energy!r}"
+        raise ValueError(msg)
+    energies = np.empty(len(atoms_list), dtype=float)
+    missing_indices: list[int] = []
+    for idx, atoms in enumerate(atoms_list):
+        val = _get_energy(atoms, missing="zero" if missing_energy == "zero" else "none")
+        if val is None:
+            missing_indices.append(idx)
+        else:
+            energies[idx] = val
+    if missing_indices:
+        msg = (
+            f"NEB trajectory frames {missing_indices} are missing energies "
+            "(neither calculator result nor atoms.info['energy']). Provide "
+            "complete energies or pass missing_energy='zero' to impute 0.0."
+        )
+        raise ValueError(msg)
+    return energies
 
 
 def _band_atoms(band) -> list[Atoms]:
@@ -117,7 +189,12 @@ def compute_cumulative_distance(atoms_list: list[Atoms]) -> np.ndarray:
     return dists
 
 
-def compute_tangent_force(atoms_list: list[Atoms], energies: np.ndarray) -> np.ndarray:
+def compute_tangent_force(
+    atoms_list: list[Atoms],
+    energies: np.ndarray,
+    *,
+    missing_forces: Literal["nan", "raise", "zero"] = "nan",
+) -> np.ndarray:
     """Compute force component parallel to the path using the improved
     Henkelman-Jonsson tangent definition.
 
@@ -125,19 +202,46 @@ def compute_tangent_force(atoms_list: list[Atoms], energies: np.ndarray) -> np.n
     ```
 
     For interior images, the tangent is energy-weighted (uphill neighbor
-    gets more weight). Forces are read from each frame's arrays.
+    gets more weight). Forces are read from each frame's calculator or
+    ``atoms.arrays["forces"]``. Interior frames without forces yield
+    ``np.nan`` by default (or raise on ``missing_forces="raise"``, or impute
+    zeros on ``missing_forces="zero"``).
 
     Returns a 1D array of f_parallel values (one per image).
     """
+    if missing_forces not in ("nan", "raise", "zero"):
+        msg = f"Unsupported missing_forces policy: {missing_forces!r}"
+        raise ValueError(msg)
+
+    energies_arr = np.asarray(energies, dtype=float)
+    if np.any(np.isnan(energies_arr)):
+        msg = (
+            "Cannot compute NEB tangent forces with missing (NaN) energies; "
+            "provide complete energies for all frames."
+        )
+        raise ValueError(msg)
+
     n = len(atoms_list)
     f_para = np.zeros(n)
 
     for i in range(n):
-        forces_i = _get_forces(atoms_list[i])
-
         if i == 0 or i == n - 1:
             # Endpoint: f_parallel = 0 by convention
             f_para[i] = 0.0
+            continue
+
+        forces_i = _get_forces(
+            atoms_list[i],
+            missing="zero" if missing_forces == "zero" else "none",
+        )
+        if forces_i is None:
+            if missing_forces == "raise":
+                msg = (
+                    f"NEB interior frame {i} is missing forces (neither "
+                    "calculator result nor atoms.arrays['forces'])."
+                )
+                raise ValueError(msg)
+            f_para[i] = np.nan
             continue
 
         # Tangent via improved H&J method
@@ -148,9 +252,9 @@ def compute_tangent_force(atoms_list: list[Atoms], energies: np.ndarray) -> np.n
         tau_plus = pos_next - pos_curr
         tau_minus = pos_curr - pos_prev
 
-        e_prev = energies[i - 1]
-        e_curr = energies[i]
-        e_next = energies[i + 1]
+        e_prev = energies_arr[i - 1]
+        e_curr = energies_arr[i]
+        e_next = energies_arr[i + 1]
 
         de_plus = e_next - e_curr
         de_minus = e_curr - e_prev
@@ -182,23 +286,35 @@ def compute_tangent_force(atoms_list: list[Atoms], energies: np.ndarray) -> np.n
 
 def extract_profile_data(
     atoms_list: list[Atoms],
+    *,
+    missing_energy: Literal["raise", "zero"] = "raise",
+    missing_forces: Literal["nan", "raise", "zero"] = "nan",
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Extract profile data from trajectory frames.
 
     ```{versionadded} 1.2.0
     ```
 
-    Returns (index, distance, energy, f_parallel) arrays.
+    Returns (index, distance, energy, f_parallel) arrays. Incomplete frames
+    missing energies raise ``ValueError`` by default (opt into
+    ``missing_energy="zero"`` to impute ``0.0``).
     """
     n = len(atoms_list)
     indices = np.arange(n, dtype=float)
     distances = compute_cumulative_distance(atoms_list)
-    energies = np.array([_get_energy(a) for a in atoms_list])
-    f_para = compute_tangent_force(atoms_list, energies)
+    energies = _extract_energies(atoms_list, missing_energy=missing_energy)
+    f_para = compute_tangent_force(
+        atoms_list, energies, missing_forces=missing_forces
+    )
     return indices, distances, energies, f_para
 
 
-def trajectory_to_profile_dat(atoms_list: list[Atoms]) -> np.ndarray:
+def trajectory_to_profile_dat(
+    atoms_list: list[Atoms],
+    *,
+    missing_energy: Literal["raise", "zero"] = "raise",
+    missing_forces: Literal["nan", "raise", "zero"] = "nan",
+) -> np.ndarray:
     """Convert trajectory to a (5, N) array matching eOn .dat layout.
 
     ```{versionadded} 1.2.0
@@ -208,7 +324,11 @@ def trajectory_to_profile_dat(atoms_list: list[Atoms]) -> np.ndarray:
     This output can be fed directly into plot_energy_path as:
         plot_energy_path(ax, data[1], data[2], data[3], ...)
     """
-    indices, distances, energies, f_para = extract_profile_data(atoms_list)
+    indices, distances, energies, f_para = extract_profile_data(
+        atoms_list,
+        missing_energy=missing_energy,
+        missing_forces=missing_forces,
+    )
     zeros = np.zeros(len(atoms_list))
     return np.array([indices, distances, energies, f_para, zeros])
 
@@ -217,6 +337,9 @@ def trajectory_to_landscape_df(
     atoms_list: list[Atoms],
     ira_kmax: float = 1.8,
     step: int = 0,
+    *,
+    missing_energy: Literal["raise", "zero"] = "raise",
+    missing_forces: Literal["nan", "raise", "zero"] = "nan",
 ):
     """Convert trajectory to a polars DataFrame for plot_landscape_surface.
 
@@ -239,8 +362,10 @@ def trajectory_to_landscape_df(
 
     rmsd_r, rmsd_p = calculate_landscape_coords(atoms_list, ira_instance, ira_kmax)
 
-    energies = np.array([_get_energy(a) for a in atoms_list])
-    f_para = compute_tangent_force(atoms_list, energies)
+    energies = _extract_energies(atoms_list, missing_energy=missing_energy)
+    f_para = compute_tangent_force(
+        atoms_list, energies, missing_forces=missing_forces
+    )
 
     grad_r, grad_p = compute_synthetic_gradients(rmsd_r, rmsd_p, f_para)
     return create_landscape_dataframe(rmsd_r, rmsd_p, grad_r, grad_p, energies, step)

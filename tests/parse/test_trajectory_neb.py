@@ -57,8 +57,18 @@ class TestGetEnergy:
         atoms = _make_atoms([[0, 0, 0]], energy=-2.0, forces=[[0, 0, 0]])
         assert _get_energy(atoms) == -2.0
 
-    def test_energy_fallback_zero(self):
+    def test_energy_missing_is_none_by_default(self):
         atoms = Atoms("H", positions=[[0, 0, 0]])
+        assert _get_energy(atoms) is None
+
+    def test_energy_missing_raise_and_opt_in_zero(self):
+        atoms = Atoms("H", positions=[[0, 0, 0]])
+        with pytest.raises(ValueError, match="no potential energy"):
+            _get_energy(atoms, missing="raise")
+        assert _get_energy(atoms, missing="zero") == 0.0
+
+    def test_energy_explicit_zero_distinguished_from_missing(self):
+        atoms = _make_atoms([[0, 0, 0]], energy=0.0)
         assert _get_energy(atoms) == 0.0
 
 
@@ -72,9 +82,17 @@ class TestGetForces:
         atoms.arrays["forces"] = np.array([[0.4, 0.5, 0.6]])
         np.testing.assert_array_almost_equal(_get_forces(atoms), [[0.4, 0.5, 0.6]])
 
-    def test_forces_fallback_zero(self):
+    def test_forces_missing_is_none_by_default(self):
         atoms = Atoms("H", positions=[[0, 0, 0]])
-        np.testing.assert_array_equal(_get_forces(atoms), np.zeros((1, 3)))
+        assert _get_forces(atoms) is None
+
+    def test_forces_missing_raise_and_opt_in_zero(self):
+        atoms = Atoms("H", positions=[[0, 0, 0]])
+        with pytest.raises(ValueError, match="no forces"):
+            _get_forces(atoms, missing="raise")
+        np.testing.assert_array_equal(
+            _get_forces(atoms, missing="zero"), np.zeros((1, 3))
+        )
 
 
 class TestComputeCumulativeDistance:
@@ -170,7 +188,7 @@ class TestComputeTangentForce:
         # f_para[1] = dot([0.5, 0, 0], [1, 0, 0]) = 0.5
         assert f_para[1] == pytest.approx(0.5)
 
-    def test_no_calc_uses_zero_forces(self):
+    def test_no_calc_marks_missing_forces_as_nan_and_supports_opt_in_zero(self):
         atoms_list = [
             _make_atoms([[0, 0, 0]], energy=0.0),
             _make_atoms([[1, 0, 0]], energy=1.0),
@@ -178,7 +196,24 @@ class TestComputeTangentForce:
         ]
         energies = np.array([0.0, 1.0, 0.5])
         f_para = compute_tangent_force(atoms_list, energies)
-        np.testing.assert_array_equal(f_para, np.zeros(3))
+        assert f_para[0] == 0.0
+        assert np.isnan(f_para[1])
+        assert f_para[-1] == 0.0
+
+        with pytest.raises(ValueError, match="missing forces"):
+            compute_tangent_force(atoms_list, energies, missing_forces="raise")
+
+        f_zero = compute_tangent_force(atoms_list, energies, missing_forces="zero")
+        np.testing.assert_array_equal(f_zero, np.zeros(3))
+
+    def test_nan_energies_rejected(self):
+        atoms_list = [
+            _make_atoms([[0, 0, 0]], energy=0.0, forces=[[0, 0, 0]]),
+            _make_atoms([[1, 0, 0]], energy=1.0, forces=[[1, 0, 0]]),
+            _make_atoms([[2, 0, 0]], energy=0.5, forces=[[0, 0, 0]]),
+        ]
+        with pytest.raises(ValueError, match="missing \\(NaN\\) energies"):
+            compute_tangent_force(atoms_list, np.array([0.0, np.nan, 0.5]))
 
     def test_force_arrays_without_calc_are_used(self):
         atoms_list = [
@@ -227,6 +262,17 @@ class TestExtractProfileData:
         atoms_list = [_make_atoms([[i, 0, 0]], energy=e) for i, e in enumerate(expected)]
         _, _, energies, _ = extract_profile_data(atoms_list)
         np.testing.assert_array_almost_equal(energies, expected)
+
+    def test_missing_energy_raises_by_default_and_allows_opt_in_zero(self):
+        atoms_list = [
+            _make_atoms([[0, 0, 0]], energy=-1.0),
+            Atoms("H", positions=[[1, 0, 0]]),  # no calc, no energy
+            _make_atoms([[2, 0, 0]], energy=-0.5),
+        ]
+        with pytest.raises(ValueError, match="missing energies"):
+            extract_profile_data(atoms_list)
+        _, _, energies, _ = extract_profile_data(atoms_list, missing_energy="zero")
+        np.testing.assert_array_almost_equal(energies, [-1.0, 0.0, -0.5])
 
 
 class TestTrajectoryToProfileDat:
