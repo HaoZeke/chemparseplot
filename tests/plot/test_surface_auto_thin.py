@@ -196,3 +196,66 @@ def test_surface_fit_config_importable():
     cfg = SurfaceFitConfig.from_mapping({"auto_thin": True, "max_surface_points": 32})
     assert cfg.auto_thin is True
     assert cfg.max_surface_points == 32
+
+
+def test_path_and_grid_share_limits_and_relative_variance(monkeypatch):
+    from chemparseplot.plot.neb import (
+        plot_landscape_path_overlay,
+        plot_landscape_surface,
+    )
+
+    model = _install_dummy_surfaces({}, monkeypatch)
+    monkeypatch.setattr(model, "predict_var", lambda self, xy: 13.0 + 8.0 * xy[:, 0])
+    x = np.array([0.0, 0.3, 0.7, 1.0])
+    y = np.array([0.1, 0.2, 0.3, 0.1])
+    z = np.array([-3.0, -0.5, 1.5, 4.0])
+    fig, ax = plt.subplots()
+    try:
+        grid = plot_landscape_surface(
+            ax,
+            x,
+            y,
+            x,
+            y,
+            z,
+            method="rbf",
+            project_path=False,
+            variance_threshold=0.35,
+            fade_distance_above=0.05,
+        )
+        bar = plot_landscape_path_overlay(
+            ax, x, y, z, "viridis", "E", project_path=False, norm=grid.norm
+        )
+        assert grid.norm is bar.norm is ax.collections[0].norm
+        assert (bar.vmin, bar.vmax) == (-3.0, 4.0)
+        assert grid.relative_variance.min() == 0
+        assert grid.relative_variance.max() == 1
+        assert "rel. variance 0.35" in [text.get_text() for text in ax.texts]
+    finally:
+        plt.close(fig)
+
+
+def test_all_iterations_set_the_colour_bar_extent():
+    from chemparseplot.plot.neb import plot_landscape_path_overlay
+
+    fig, ax = plt.subplots()
+    try:
+        x = np.array([0, 1, 2, 1])
+        y = np.array([0, 1, 0, 2])
+        z = np.array([0, 1, 0, -7])
+        bar = plot_landscape_path_overlay(
+            ax,
+            x[:3],
+            y[:3],
+            z[:3],
+            "viridis",
+            "E",
+            project_path=False,
+            all_r=x,
+            all_p=y,
+            all_z=z,
+        )
+        assert bar.norm is ax.collections[0].norm is ax.collections[-1].norm
+        assert (bar.vmin, bar.vmax) == (-7, 1)
+    finally:
+        plt.close(fig)
