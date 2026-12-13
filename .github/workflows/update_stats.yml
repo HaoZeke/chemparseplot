@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/source/_static/stats.json docs/source/_static/adoption_summary.svg docs/orgmode/stats.org
+          git add doc/source/_static/stats.json doc/source/_static/adoption_summary.svg docs/orgmode/stats.org
           if git diff --cached --quiet; then
             echo "No stats changes to commit."
             exit 0

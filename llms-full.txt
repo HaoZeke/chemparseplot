@@ -6899,7 +6899,7 @@ Documentation pages on `chemparseplot.rgoswami.me` use cookieless, privacy-respe
 
 ### Updating These Statistics
 
-This page and `docs/source/_static/stats.json` are regenerated automatically each week by `.github/workflows/update_stats.yml` using `TurtleTech-ehf/meerkat`.
+This page and `doc/source/_static/stats.json` are regenerated automatically each week by `.github/workflows/update_stats.yml` using `TurtleTech-ehf/meerkat`.
 Last updated: **2026-12-13T17:07:15Z**.
 
 ## Overview
