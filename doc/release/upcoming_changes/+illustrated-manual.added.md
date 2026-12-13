@@ -1,0 +1,1 @@
+Reproduce a gold diffusion barrier, a seven-image ORCA profile and a leave-one-out comparison on a Diels–Alder path. The manual fetches each figure by dataset revision and verifies its SHA-256 digest. The film includes chapter links and individual plates.

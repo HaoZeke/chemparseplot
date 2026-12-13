@@ -1,0 +1,1 @@
+Missing trajectory energies raise an error. Missing interior forces stay unknown and a profile without slopes uses shape-preserving cubic interpolation. Request `missing_energy="zero"` or `missing_forces="zero"` for explicit zero imputation. Energy axes also accept Hartree.

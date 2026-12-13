@@ -1,4 +1,1 @@
-``basin_coordinate`` / ``from_descriptor_cloud`` put a structural
-order parameter (fcc/ico in CN space) on the landfold χ plane.
-``from_path_forces`` remains the MethodsX energy path. Occupancy FES
-is not the field.
+Load measured energies with `load_energy_table` or construct an energy representation with `from_path_forces`. Provide cumulative distances to preserve signed work when projecting a path into two coordinates.

@@ -1,3 +1,1 @@
-Finite IMQ representer (``plot.representer``) plus Lea uniqueness and
-two-site SPD identities. ``plot_fes`` coalesces sites, farthest-point
-thins, and rejects a table that is not a Gram section.
+Inspect inverse multiquadric fits with `imq_gram`, `solve_representer` and `training_residual`. Select representative sites with `farthest_indices`.
