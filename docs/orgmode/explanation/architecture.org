@@ -141,22 +141,16 @@ chemparseplot/
 
 *** Lazy Imports
 
-Optional dependencies loaded on first use:
+The ORCA reader loads the optional interface for property tables.
+A text profile needs only the columns in the interpolation file.
 
 #+begin_src python
-from rgpycrumbs._aux import ensure_import
+from chemparseplot.parse.orca.neb import parse_orca_neb
 
-def _get_opi():
-    global _opi
-    if _opi is None:
-        _opi = ensure_import("opi.output.core")
-    return _opi
+band = parse_orca_neb("job", backend="legacy")
 #+end_src
 
-Benefits:
-- Smaller installation
-- Graceful degradation
-- Auto-install option
+[[file:lazy_imports.org][Optional dependencies]] describes how alignment and rendering are selected.
 
 *** Unified Data Format
 

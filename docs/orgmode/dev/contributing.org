@@ -156,13 +156,10 @@ chemparseplot/parse/<code>/
 
 2. Use lazy imports for optional dependencies:
 #+begin_src python
-from rgpycrumbs._aux import ensure_import
+from rgpycrumbs.api import ensure_import
 
-def _get_optional_dep():
-    global _dep
-    if _dep is None:
-        _dep = ensure_import("optional_package")
-    return _dep
+def fit_backend():
+    return ensure_import("jax")
 #+end_src
 
 3. Add tests with mock data

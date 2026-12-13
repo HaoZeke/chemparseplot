@@ -3,145 +3,79 @@
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
 
-* Overview
+* The height of an image and the height of a curve
 
-This document explains the design decisions behind ORCA NEB integration in chemparseplot.
+The ORCA interpolation file contains both. The distinction matters
+when the maximum of the interpolant falls between two images. The
+[[file:../tutorials/orca_neb.org][worked example]] gives a larger maximum if you include interpolated
+rows. Use the images for a sampled barrier and label a maximum of
+the curve separately.
 
-* Why OPI?
+#+begin_export rst
+.. figure:: /_figures/chemparseplot/orca-images-web.png
+   :alt: Seven points on a curve. Image three peaks at 0.272 eV and the product lies 0.054 eV below the reactant.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/3a1e02d85183334af7cc4c4a9aa7291e37a957f5/chemparseplot/orca-images.pdf
 
-** Problem: Fragile Text Parsing
+   The square marks the highest image. The line interpolates the seven
+   energies. Select the figure for the vector PDF.
+#+end_export
 
-Previous ORCA parsing used regex-based text extraction:
+** Why the parser has two entry points
 
-#+begin_src python
-# Old approach - fragile
-pattern = r"Iteration:\s*(?P<iteration>\d+)\s*\n.*?" + THREE_COL_NUM
-match = re.search(pattern, text, re.DOTALL)
-#+end_src
+=extract_interp_points= returns every iteration, with the original
+Bohr and Hartree units attached. Use it to compare the motion of the
+images as the band relaxes. The higher level =parse_orca_neb= returns
+one band and converts lengths to angstrom and energies to eV.
 
-Issues:
-- Breaks when ORCA output format changes
-- Hard to maintain
-- No type safety
-- Manual unit conversion
+For a text file the last image table supplies the band. In a property
+file the energies, coordinates and gradients share a geometry index.
+A count of orbital files can be quite different. Give the property
+reader a table for a single band in image order.
 
-** Solution: OPI JSON Parsing
+** The derivative that belongs on the path
 
-OPI (ORCA Python Interface) is the official FACCTs package for ORCA 6.1+:
+A Cartesian gradient has a sign. Reversing the direction of a path
+reverses the work of a force along it. A norm would lose this sign.
+The structured reader changes Hartree per Bohr to eV per angstrom
+and negates the gradient to obtain the force.
 
-#+begin_src python
-# New approach - robust
-from opi.output.core import Output
-output = Output("job")
-output.parse()
-energies = [output.get_final_energy(i) for i in range(output.num_results_gbw)]
-#+end_src
+Write the two distances from the endpoints as /r/ and /p/. For an
+increment in the full Cartesian coordinates, the projected gradient
+must satisfy
 
-Benefits:
-- Official support from ORCA developers
-- JSON-based (stable format)
-- Type-safe with Pydantic models
-- Automatic unit handling
-- Actively maintained
+#+begin_export rst
+.. math::
 
-* Why Lazy Loading?
+   g_r\,\Delta r + g_p\,\Delta p = -\mathbf F \cdot \Delta \mathbf X .
+#+end_export
 
-** Problem: Hard Dependencies
+This is one equation for two unknowns. The minimum norm solution lies
+along the observed tangent. The path alone gives no information about
+the slope perpendicular to it. If the projected tangent vanishes, that
+image supplies no directional constraint. A fit without a complete set
+of gradients uses energies alone.
 
-Making OPI a hard dependency would:
-- Force all users to install orca-pi
-- Break installations without ORCA
-- Increase package size
+When /r/ increases monotonically the force conjugate to it on the path
+is the negative of the total derivative. This includes the variation of
+/p/. If /r/ turns back, sorting on /r/ would change the order of the
+images. The profile keeps the order and uses the image index in that
+case. The text reader has an additional option, the measured arc length.
 
-** Solution: Lazy Loading via =ensure_import()=
+** What the geometry can tell us
 
-#+begin_src python
-from rgpycrumbs._aux import ensure_import
+OPI returns coordinates in angstrom. The endpoint distances use the
+atom correspondence and coordinate frame in the file. The reader
+rejects a change in the sequence of elements. It cannot detect a
+permutation of two atoms of the same element. Align the structures
+before interpreting these distances if their frames differ.
 
-_opi_output = None
-
-def _get_opi_output():
-    global _opi_output
-    if _opi_output is None:
-        _opi_output = ensure_import("opi.output.core").Output
-    return _opi_output
-#+end_src
-
-Benefits:
-- No hard dependency
-- Auto-installs if =RGPYCRUMBS_AUTO_DEPS=1=
-- Clear error messages if missing
-- Follows existing chemparseplot pattern
-
-* Why Compatible Data Format?
-
-** Problem: Code Duplication
-
-eOn NEB and ORCA NEB produce similar data:
-- Energy profiles
-- RMSD coordinates
-- Gradients
-
-Without compatible format:
-- Separate plotting code for each
-- Duplicate effort
-- Inconsistent figures
-
-** Solution: Unified Data Format
-
-Both parsers return compatible dict:
-
-#+begin_src python
-# eOn NEB data
-data_eon = parse_eon_neb(...)
-# ORCA NEB data
-data_orca = parse_orca_neb(...)
-
-# Same plotting functions work for both!
-plot_energy_path(ax, data_eon['rc'], data_eon['energies'], ...)
-plot_energy_path(ax, data_orca['rmsd_r'], data_orca['energies'], ...)
-#+end_src
-
-Benefits:
-- Single plotting codebase
-- Consistent figures across methods
-- Easy to add new parsers (VASP, Quantum ESPRESSO, etc.)
-- Users learn one API
-
-* Design Trade-offs
-
-** RMSD Calculation
-
-- =parse_orca_neb()= calculates RMSD from geometries
-- Requires ASE library
-- Falls back to =None= if ASE unavailable
-- Alternative: Use IRA for proper alignment (future work)
-
-** Synthetic Gradients
-
-- Projected forces onto RMSD coordinates
-- Simplified version (not full IRA)
-- Sufficient for landscape visualization
-- Full implementation would require IRA integration
-
-** ORCA Version Support
-
-- OPI: ORCA 6.1+ only
-- Legacy: ORCA < 6.1 via .interp files
-- Automatic fallback
-- Clear version reporting in output
-
-* Future Improvements
-
-1. *IRA Integration*: Proper reaction path alignment
-2. *More Parsers*: VASP, Quantum ESPRESSO, Gaussian NEB
-3. *Batch Processing*: Parse multiple calculations at once
-4. *Caching*: Cache parsed results for faster re-plots
-5. *Interactive Plots*: Plotly/Bokeh backend option
+An interpolation table gives no evidence that optimisation converged.
+Normal program termination and satisfaction of a force threshold are
+also separate checks. Inspect the final NEB convergence table before
+reporting a stationary point.
 
 * Related
 
-- [[file:../tutorials/orca_neb.org][Tutorial: ORCA NEB Parsing and Plotting]]
-- [[file:../howto/parse_orca_neb.org][How-to: Parse ORCA NEB Calculations]]
-- [[file:../reference/orca_neb_api.org][ORCA NEB API Reference]]
-- [[file:../explanation/lazy_imports.org][Lazy Import Pattern]]
+- [[file:../howto/parse_orca_neb.org][Choose an input file]]
+- [[file:../reference/orca_neb_api.org][ORCA NEB API reference]]
+- [[file:lazy_imports.org][Optional dependencies]]

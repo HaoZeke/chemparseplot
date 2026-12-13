@@ -11,15 +11,20 @@ You want to run tests and check coverage across all optional dependency sets.
 
 ** Single Environment (uv)
 
-For basic development without the heavier optional plotting stacks:
+Run the full Python suite in the locked environment.
 
 #+BEGIN_SRC shell
-cd chemparseplot
-uv sync --extra test
-uv run pytest tests/ --ignore=tests/tutorials
+uv run --locked --all-extras python -m pytest tests/
 #+END_SRC
 
-This installs the base test floor used by the main parser and NEB suites. The remaining coverage still needs the heavier optional stacks: jax, pandas, and plotnine.
+The renderer checks also exercise installations without optional
+graphics libraries. To test that case in isolation, use a separate
+environment containing just the plotting and band dependencies.
+
+#+BEGIN_SRC shell
+uv run --no-project --with-editable '.[plot,neb,compute]' --with pytest --with scipy \
+  python -m pytest tests/plot/test_strip_rendering.py
+#+END_SRC
 
 ** Full Coverage (pixi)
 
@@ -38,7 +43,7 @@ This runs:
 | chemgp | + pandas, plotnine | ChemGP HDF5/JSONL parsers, plotnine plots |
 | plumed | + pandas | PLUMED FES parsing and reconstruction |
 
-The ~cov~ task cleans stale files, runs all four env tasks, then calls ~coverage combine~ and ~coverage report --fail-under=90~.
+The ~cov~ task cleans stale files, runs all four env tasks, then calls ~coverage combine~ and ~coverage report~.
 
 ** Individual Environments
 
@@ -66,12 +71,9 @@ uv run coverage html
 
 * How Coverage Combine Works
 
-1. Each pixi env task runs ~pytest --cov~ which writes ~.coverage~
-2. The task renames it to ~.coverage.<env>~ (e.g. ~.coverage.test~)
-3. ~coverage combine~ merges all ~.coverage.*~ into one ~.coverage~
-4. ~coverage report~ reads the combined file
-
-The ~[tool.coverage.run]~ in ~pyproject.toml~ has ~parallel = true~ and ~source_pkgs = ["chemparseplot"]~. The ~[tool.coverage.paths]~ maps different install prefixes back to the source tree.
+Each environment sets =COVERAGE_FILE= to a distinct path.
+For example, the plotting run writes =.coverage.plot=.
+The =cov= task combines the four files and prints the report.
 
 * Writing Tests
 
@@ -80,8 +82,21 @@ The ~[tool.coverage.run]~ in ~pyproject.toml~ has ~parallel = true~ and ~source_
 #+BEGIN_SRC python
 import pytest
 
-@pytest.mark.neb       # needs ase, polars, h5py
-@pytest.mark.pure      # needs only numpy
+@pytest.mark.neb
+def test_band_has_endpoints():
+    from chemparseplot.parse.types import OrcaNebResult
+    import numpy as np
+
+    band = OrcaNebResult(energies=np.array([0.0, 0.3, 0.1]))
+    assert band.n_images == 3
+
+
+@pytest.mark.pure
+def test_energy_scale():
+    from chemparseplot.units import convert_energy_magnitude
+
+    result = convert_energy_magnitude(0.01, "eV", source_unit="hartree")
+    assert float(result) == pytest.approx(0.27211386246)
 #+END_SRC
 
 ** Smoke Tests for Plot Functions
@@ -95,7 +110,9 @@ import matplotlib.pyplot as plt
 
 def test_some_plot():
     fig, ax = plt.subplots()
-    some_plot_function(ax, data)
+    from chemparseplot.plot.neb import plot_energy_path
+
+    plot_energy_path(ax, [0, 1, 2], [0, 0.3, 0.1], None, "teal", 1, 1, method="linear")
     assert len(ax.lines) > 0
     plt.close(fig)
 #+END_SRC
@@ -103,7 +120,7 @@ def test_some_plot():
 * Quality Guidelines
 
 - New modules must have tests in the same PR
-- Coverage threshold: 90% (enforced by ~pixi run cov~)
+- The [[https://github.com/HaoZeke/chemparseplot/blob/main/.github/workflows/ci_coverage.yml][coverage workflow]] sets the threshold for the combined report.
 - Plot functions: at least smoke tests (figure creation + basic assertions)
 - Parsers: synthetic input data + output schema validation
 - Keep base-env tests free of the heavier optional stacks (jax, pandas, plotnine)
