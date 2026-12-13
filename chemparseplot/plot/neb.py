@@ -1475,6 +1475,10 @@ def plot_landscape_surface(
 
     Parameters
     ----------
+    ax : matplotlib.axes.Axes or None
+        Pass None to compute the grid, relative variance and distance to data
+        without constructing any artists. This lets several views of a
+        reaction path share exactly one fitted field.
     rbf_smooth : float or None
         Initial kernel length in the plane's coordinate units for Matérn and
         inverse multiquadric fits. The fitted scale carries over to the grid.
@@ -1826,6 +1830,30 @@ def plot_landscape_surface(
         z_levels = np.array([z_min, z_max])
     norm = mpl.colors.Normalize(z_min, z_max)
 
+    residuals = support_distance = None
+    if evaluate_observations:
+        measured = np.column_stack((rmsd_r, rmsd_p))
+        residuals = np.asarray(rbf(measured), dtype=float).reshape(-1) - z_data
+    if ax is None or evaluate_observations or fade_distance_above is not None:
+        support_x = s_data if project_path else rmsd_r
+        support_y = d_data if project_path else rmsd_p
+        # Bound storage by grid size plus sample count, even for long movies.
+        samples = KDTree(np.column_stack((support_x, support_y)))
+        support_distance, _ = samples.query(np.stack((xg, yg), axis=-1))
+
+    surface = LandscapeSurface(
+        x=xg,
+        y=yg,
+        relative_variance=var_grid,
+        norm=norm,
+        values=zg,
+        distance=support_distance,
+        residuals=residuals,
+        method=method,
+    )
+    if ax is None:
+        return surface
+
     ax.contourf(
         xg,
         yg,
@@ -1837,16 +1865,7 @@ def plot_landscape_surface(
         zorder=10,
         extend="both",
     )
-    residuals = support_distance = None
-    if evaluate_observations:
-        measured = np.column_stack((rmsd_r, rmsd_p))
-        residuals = np.asarray(rbf(measured), dtype=float).reshape(-1) - z_data
-    if evaluate_observations or fade_distance_above is not None:
-        support_x = s_data if project_path else rmsd_r
-        support_y = d_data if project_path else rmsd_p
-        # Bound storage by grid size plus sample count, even for long movies.
-        samples = KDTree(np.column_stack((support_x, support_y)))
-        support_distance, _ = samples.query(np.stack((xg, yg), axis=-1))
+    if support_distance is not None:
         if (
             fade_distance_above is not None
             and support_distance.max() > fade_distance_above
@@ -1950,16 +1969,7 @@ def plot_landscape_surface(
                 zorder=40,
             )
 
-    return LandscapeSurface(
-        x=xg,
-        y=yg,
-        relative_variance=var_grid,
-        norm=norm,
-        values=zg,
-        distance=support_distance,
-        residuals=residuals,
-        method=method,
-    )
+    return surface
 
 
 def plot_landscape_path_overlay(
