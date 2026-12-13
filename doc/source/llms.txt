@@ -24,6 +24,7 @@ eOn configuration options are not listed here. The option schema is published wi
 ## Tutorials
 
 - [Tutorial introduction](https://chemparseplot.rgoswami.me/tutorials/): tutorial index
+- [A journal figure from a nudged elastic band](https://chemparseplot.rgoswami.me/tutorials/journal_figure): compare two print widths using a calculated barrier
 - [ORCA NEB parsing and plotting](https://chemparseplot.rgoswami.me/tutorials/orca_neb): end-to-end ORCA NEB tutorial
 - [Contributing tutorials](https://chemparseplot.rgoswami.me/tutorials/contribdoc): how tutorial notebooks are written
 - [ChemGP tutorials](https://chemparseplot.rgoswami.me/tutorials/chemgp/): GP optimization plots
@@ -38,6 +39,9 @@ eOn configuration options are not listed here. The option schema is published wi
 - [Installation guide](https://chemparseplot.rgoswami.me/howto/install): install for development and use
 - [Parse ORCA NEB calculations](https://chemparseplot.rgoswami.me/howto/parse_orca_neb): energies and barriers from ORCA NEB
 - [Parse eOn NEB calculations](https://chemparseplot.rgoswami.me/howto/parse_eon_neb): data from eOn NEB output
+- [Landfold free energy](https://chemparseplot.rgoswami.me/howto/create_landfold_fes): render the original cells or fit a surface
+- [Energies on a representation plane](https://chemparseplot.rgoswami.me/howto/create_energy_representation): compare the field with the observations
+- [Journal figures](https://chemparseplot.rgoswami.me/howto/journal_figures): select column widths and label sizes
 - [Create publication NEB figures](https://chemparseplot.rgoswami.me/howto/create_neb_figures): NEB, dimer, and minimization figures
 - [Draw surrogate-assisted searches](https://chemparseplot.rgoswami.me/howto/surrogate_search_figures): figures from gpr_optim or ML-NEB output
 - [Read gpridge NEB bands and HDF5 band files](https://chemparseplot.rgoswami.me/howto/neb_band_h5): band.con, observation archives and HDF5 band files
