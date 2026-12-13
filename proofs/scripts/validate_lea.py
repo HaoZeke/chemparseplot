@@ -21,7 +21,7 @@ def main() -> int:
     org = ORG.read_text()
     labels = re.findall(r"% lea: formalize label=([A-Za-z0-9_]+)", org)
     if not labels:
-        print("no lea formalize markers in", ORG, file=sys.stderr)
+        sys.stderr.write(f"no lea formalize markers in {ORG}\n")
         return 1
     lean_src = "\n".join(p.read_text() for p in LEAN.rglob("*.lean"))
     missing = []
@@ -41,9 +41,13 @@ def main() -> int:
         }:
             extra.append(name)
     if missing:
-        print("lea labels missing Lean theorems:", *missing, sep="\n  ", file=sys.stderr)
+        sys.stderr.write(
+            "lea labels missing Lean theorems:\n  " + "\n  ".join(missing) + "\n"
+        )
         return 1
-    print(f"ok: {len(labels)} Lea labels; supporting {extra or 'none extra'}")
+    sys.stdout.write(
+        f"ok: {len(labels)} Lea labels; supporting {extra or 'none extra'}\n"
+    )
     return 0
 
 

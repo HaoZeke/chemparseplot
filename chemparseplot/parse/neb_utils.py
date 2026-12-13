@@ -11,6 +11,7 @@ and landscape DataFrame construction.
 from __future__ import annotations
 
 import logging
+from itertools import pairwise
 
 import numpy as np
 import polars as pl
@@ -137,7 +138,7 @@ def compute_synthetic_gradients(
         if starts.size:
             gx, gy = np.empty(n), np.empty(n)
             limits = np.r_[0, starts, n]
-            for first, last in zip(limits[:-1], limits[1:], strict=True):
+            for first, last in pairwise(limits):
                 part = slice(first, last)
                 if last - first < _MIN_GRADIENT_POINTS:
                     gx[part] = gy[part] = np.nan

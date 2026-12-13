@@ -149,7 +149,8 @@ def test_load_fes_csv_rejects_incompatible_schema_or_provenance(tmp_path: Path) 
 
     bad_prov_schema = tmp_path / "bad_prov.csv"
     bad_prov_schema.write_text(
-        '# landfold-provenance: {"schema":"landfold.provenance.v0"}\n# x y F rho\n0 0 0 1\n'
+        '# landfold-provenance: {"schema":"landfold.provenance.v0"}\n'
+        "# x y F rho\n0 0 0 1\n"
     )
     with pytest.raises(ValueError, match="expected provenance schema"):
         load_fes_csv(bad_prov_schema)

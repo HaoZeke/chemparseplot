@@ -26,12 +26,12 @@ def test_surface_scale_covers_observations(kind, monkeypatch):
     y = np.sin(x)
     z = np.zeros_like(x)
     z[[1, 8]] = [-1.948471, 0.787659]
-    options = dict(
-        method="rbf",
-        show_pts=True,
-        support_radius=0.4,
-        surface_fit={"auto_thin": True, "max_surface_points": 4},
-    )
+    options = {
+        "method": "rbf",
+        "show_pts": True,
+        "support_radius": 0.4,
+        "surface_fit": {"auto_thin": True, "max_surface_points": 4},
+    }
     with mpl.rc_context({"axes.linewidth": 3.125}):
         if kind == "energy":
             fig = plot_energy(

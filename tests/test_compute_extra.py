@@ -1,4 +1,4 @@
-"""Verify chemparseplot[compute] extra declaration and zero private rgpycrumbs._aux imports."""
+"""Check the compute extra and the absence of private rgpycrumbs._aux imports."""
 
 from __future__ import annotations
 

@@ -11,7 +11,6 @@ import numpy as np
 from chemparseplot.parse.types import LandfoldFesResult
 from chemparseplot.plot.theme import publication_style
 
-
 _MIN_CENTERS = 2
 _RASTER_THRESHOLD = 40_000
 

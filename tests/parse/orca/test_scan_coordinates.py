@@ -31,7 +31,10 @@ def test_surface_axis_matches_all_hydrogen_separations():
 
 @pytest.mark.parametrize("kind", ["Angle", "Dihedral"])
 def test_angles_and_headerless_override(kind):
-    table = "The Calculated Surface using the SCF energy\n   1.0000  -0.75\n   2.0000  -0.76\n"
+    table = (
+        "The Calculated Surface using the SCF energy\n"
+        "   1.0000  -0.75\n   2.0000  -0.76\n"
+    )
     header = f" {kind} (  1,   0,   2): range= 1 .. 2  steps = 2\n"
     angle, _ = extract_orca_geomscan_energy(header + table, "SCF")
     np.testing.assert_allclose(angle.to("radian").magnitude, np.deg2rad([1, 2]))

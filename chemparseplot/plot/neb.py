@@ -1645,7 +1645,9 @@ def plot_landscape_surface(
         # A factory that falls back to a gradient kernel for unknown names
         # cannot establish that inverse-distance interpolation is available.
         try:
-            from rgpycrumbs.surfaces import InverseDistanceSurface as model_class
+            from rgpycrumbs.surfaces import InverseDistanceSurface
+
+            model_class = InverseDistanceSurface
         except ImportError as exc:
             msg = "IDW requires rgpycrumbs.surfaces.InverseDistanceSurface"
             raise ImportError(msg) from exc
