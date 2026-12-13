@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: MIT
+"""Portable, keyboard-operable views of an evaluated NEB band."""
+
+from __future__ import annotations
+
+import base64
+import html
+import json
+from pathlib import Path
+
+import matplotlib as mpl
+import numpy as np
+from matplotlib.colors import to_rgb
+
+from chemparseplot import please_cite
+from chemparseplot.parse.eon.contacts import band_contacts
+from chemparseplot.plot.neb_map import (
+    _TERRAIN,
+    BandMap,
+    _check_path,
+    _field_display,
+    _geometry_view,
+    _names,
+)
+
+
+def _atoms(data, atoms, cutoff):
+    frames, colors, radii, limits = _geometry_view(atoms, reference=data.highest)
+    labels = [str(int(i)) for i in atoms[0].arrays.get("atom_id", range(len(atoms[0])))]
+    if len(set(labels)) != len(labels):
+        msg = "Atom IDs must be unique"
+        raise ValueError(msg)
+    indices = {int(label): i for i, label in enumerate(labels)}
+    graph = None if cutoff is None else band_contacts(atoms, cutoff=cutoff)
+    geometries = []
+    for i, frame in enumerate(frames):
+        distance = frame.get_all_distances()
+        if graph is None:
+            pairs = np.argwhere(np.triu((distance > 0) & (distance < limits), 1)).tolist()
+            note = {}
+        else:
+            record = graph[i]
+            pairs = [[indices[a], indices[b]] for a, b in record.pairs]
+            note = {
+                "count": len(pairs),
+                "rings": record.rings,
+                "entered": record.entered,
+                "left": record.left,
+            }
+            # A contact across a periodic face must not become a long stick
+            # through the cell. The contact table retains the full graph.
+            pairs = [[a, b] for a, b in pairs if distance[a, b] <= cutoff]
+        geometries.append({"positions": frame.positions.tolist(), "links": pairs, **note})
+    return {
+        "symbols": frames[0].get_chemical_symbols(),
+        "labels": labels,
+        "radii": radii.tolist(),
+        "colors": [[round(v * 255) for v in to_rgb(color)] for color in colors],
+        "frames": geometries,
+        "cutoff": cutoff,
+    }
+
+
+def _values(data, cmap):
+    z, alpha, norm = _field_display(data)
+    levels = 65535
+    # Only the colour mesh is quantised. Path observations retain the
+    # original float values and supply both the readouts and the profile.
+    grid = np.empty((*z.shape, 3), dtype=np.uint8)
+    quantised = np.rint(norm(z).filled(0) * levels).astype(np.uint16)
+    grid[..., 0] = quantised >> 8
+    grid[..., 1] = quantised & 255
+    grid[..., 2] = np.rint(np.where(z.mask, 0, alpha) * 255).astype(np.uint8)
+    palette = mpl.colormaps.get_cmap(cmap) if cmap is not None else _TERRAIN
+    colors = palette(np.linspace(0, 1, 256), bytes=True)[:, :3].tolist()
+    field = data.field
+    return {
+        "grid": base64.b64encode(grid.tobytes()).decode("ascii"),
+        "shape": z.shape,
+        "limits": [field.x.min(), field.x.max(), field.y.min(), field.y.max()],
+        "scale": [norm.vmin, norm.vmax],
+        "colorscale": colors,
+        "method": field.method,
+        "radius": data.support_radius,
+        "points": data.positions.tolist(),
+        "samples": data.samples.tolist(),
+        "energy": data.energy.tolist(),
+        "peak": data.highest,
+        "references": [
+            {"label": ref.label, "point": point.tolist()}
+            for ref, point in zip(data.references, data.reference_xy, strict=True)
+        ],
+    }
+
+
+def write_neb_explorer(
+    destination: str | Path,
+    data: BandMap,
+    atoms,
+    *,
+    title: str = "Nudged elastic band",
+    energy_unit: str = "eV",
+    contact_cutoff: float | None = None,
+    cmap=None,
+) -> Path:
+    """Save a self-contained HTML explorer for a fitted map and its final band.
+
+    Move through the measured images using the slider, the graph or the
+    keyboard. Drag a molecular view to rotate all geometries in the same
+    frame. The optional contact cutoff (angstrom) uses the d-SEAMS graph
+    and retains atom IDs in the change list. Without it, molecular sticks
+    follow the same geometric convention as the printed map.
+
+    Values in ``data`` must already be in the requested energy unit.
+    The document contains all measured geometries and plotted coordinates.
+    Share it only where those data may be shared.
+    """
+    _check_path(data, atoms)
+    axes, names = _names(data.projected)
+    packet = _values(data, cmap)
+    packet.update(_atoms(data, atoms, contact_cutoff))
+    packet.update(axes=axes, names=names, unit=energy_unit)
+    # Script elements are parsed as HTML even when the type is application/json.
+    payload = json.dumps(packet, allow_nan=False, separators=(",", ":")).replace(
+        "<", "\\u003c"
+    )
+    rows = "".join(
+        f'<tr><th scope="row">{i}</th><td>{x:.7g}</td><td>{y:.7g}</td><td>{z:.8g}</td></tr>'
+        for i, ((x, y), z) in enumerate(zip(data.positions, data.energy, strict=True))
+    )
+    template = Path(__file__).with_name("neb_viewer.html").read_text(encoding="utf-8")
+    fields = {
+        "title": html.escape(str(title)),
+        "unit": html.escape(str(energy_unit)),
+        "first": axes[0],
+        "second": axes[1],
+        "rows": rows,
+        "data": payload,
+    }
+    parts = template.split("@@")
+    document = "".join(fields[part] if i % 2 else part for i, part in enumerate(parts))
+    path = Path(destination)
+    path.write_text(document, encoding="utf-8")
+    please_cite("rmsd_map")
+    return path

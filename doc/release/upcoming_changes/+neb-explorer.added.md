@@ -1,0 +1,1 @@
+Export a portable HTML explorer for a 2D NEB map. Select a measured image from its profile, rotate its structure and inspect contacts and primitive rings. The optional height view shares the same energy reference.

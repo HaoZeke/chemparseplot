@@ -6,7 +6,7 @@ requires = ["hatch-vcs", "hatchling"]
 version-file = "chemparseplot/_version.py"
 
 [tool.hatch.build]
-include = ["chemparseplot/**/*.py", "chemparseplot/*.py", "/tests"]
+include = ["chemparseplot/**/*.py", "chemparseplot/*.py", "chemparseplot/plot/neb_viewer.html", "/tests"]
 
 
 [project]

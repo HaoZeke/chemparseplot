@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>@@title@@ · chemparseplot</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112638;--quiet:#395769;--blue:#184e7f;--red:#a02f24;--line:#c8d6dd;--paper:#fffefa;--light:#eff5f5}
+body{margin:0;color:var(--ink);background:var(--paper);font:1.04rem/1.44 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(97%,78rem);margin:auto;padding:1.5rem 1rem}
+header,.row,.toolbar,.stats{display:flex;align-items:center;justify-content:space-between;gap:.55rem;flex-wrap:wrap}
+header{border-top:5px solid var(--ink);padding:.8rem 0 1.1rem;align-items:end}
+h1,h2,p{margin:0}
+h1,h2,.reading{font-family:"STIX Two Text",Georgia,serif;line-height:1.1}
+h1{font-size:clamp(2rem,4vw,3.55rem);letter-spacing:-.03em;overflow-wrap:anywhere}
+h2{font-size:1.53rem}
+.kicker,.stamp{text-transform:uppercase;letter-spacing:.1em;font-size:.81rem;font-weight:700;color:var(--blue)}
+.kicker{margin-bottom:.4rem}
+.stamp{color:var(--quiet);margin-bottom:.24rem}
+button,input,summary{font:inherit;cursor:pointer}
+button{color:var(--ink);border:1px solid #718a96;border-radius:.35rem;background:#fff;min-height:2.55rem;min-width:2.55rem;padding:.32rem .73rem;font-weight:600}
+button[aria-pressed=true],button.primary{color:#fff;background:var(--ink);border-color:var(--ink)}
+button:hover{box-shadow:inset 0 -3px #d2821d}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #be451e;outline-offset:3px}
+input[type=range]{accent-color:#aa3720;min-height:2.45rem;min-width:4rem;margin:0;flex:1}
+input[type=checkbox]{accent-color:var(--blue);width:1.1em;height:1.1em;vertical-align:-.2em}
+.stats{border-block:1px solid var(--ink);padding:.75rem .4rem;gap:.6rem 1.1rem}
+.stats p{display:grid;min-width:7rem}
+.reading{font-size:clamp(1.45rem,3vw,2.1rem);font-weight:600}
+#energy{color:var(--red)}
+.toolbar{padding:.75rem 0}
+#selectImage{display:flex;gap:.5rem;align-items:center;flex:1;min-width:min(100%,16rem)}
+#selectImage button{padding:.1rem .5rem;font-size:1.45rem}
+.charts{display:grid;grid-template-columns:1.2fr 1fr;gap:0 2.2rem}
+section{min-width:0;border-top:1px solid var(--line);padding:.82rem 0}
+.group{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.foot,.help,figcaption{color:var(--quiet);font-size:.94rem}
+figure{margin:0}
+canvas{display:block;width:100%;margin:.3rem auto}
+#terrain{aspect-ratio:1.59;cursor:crosshair}
+#profile{height:9.6rem;cursor:crosshair}
+#atoms{aspect-ratio:1.42;touch-action:none;cursor:grab;border-radius:.65rem;background:radial-gradient(ellipse at 50% 34%,#fdfdfa,#e5eeef)}
+#atoms:active{cursor:grabbing}
+#profileLabel{margin-top:1.05rem}
+#graph{background:var(--light);padding:.75rem .9rem;border-left:3px solid var(--blue);margin-top:.8rem}
+#graph[hidden]{display:none}
+#events{font-weight:650;margin-top:.25rem}
+#angles{display:grid;grid-template-columns:auto 1fr;gap:0 .7rem;align-items:center;margin-top:.5rem}
+#reset{font-size:.98rem}
+#colourbar{display:inline-block;width:clamp(4rem,14vw,10rem);height:.76rem;border-radius:.2rem;margin:0 .35rem;vertical-align:0}
+.legend{display:flex;gap:.35rem 1.2rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:.3rem}
+.reference{color:#755100}
+details,footer{border-top:1px solid var(--line);padding:.65rem 0;margin-top:.5rem}
+summary{font-weight:bold;padding:.3rem 0}
+table{width:100%;text-align:right;font-size:.97rem}
+th,td{padding:.4rem .8rem;border-bottom:1px solid var(--line)}
+caption{text-align:left;margin:.4rem auto}
+.table{overflow:auto}
+tr[aria-current=true]{background:#ffebb0}
+a{color:var(--blue);text-underline-offset:.18em}
+.sr{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:850px){.charts{grid-template-columns:1fr}main{padding:1rem .7rem}.stats p{width:44%}.stamp{font-size:.72rem}#atoms{max-width:31rem}.toolbar button{font-size:.94rem}#profile{height:8.7rem}#terrain{aspect-ratio:1.35}}
+@media(max-width:400px){.stats{gap:.65rem .25rem;padding:.55rem 0}.reading{font-size:1.36rem}.stats p{min-width:0;width:48%}h2{font-size:1.36rem}.toolbar{gap:.4rem}.group{gap:.38rem}}
+@media print{.toolbar,#angles,button{display:none}main{width:100%}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><p class="kicker">chemparseplot &nbsp; / &nbsp; Reaction paths</p><h1>@@title@@</h1></div>
+  <p id="count" class="stamp"></p>
+</header>
+<noscript>The table below gives the measured path. Enable JavaScript for linked views.</noscript>
+<div class="stats">
+  <p>Image<span class="reading" id="image"></span></p>
+  <p>Relative energy<span class="reading" id="energy"></span></p>
+  <p>@@first@@<span class="reading" id="x"></span></p>
+  <p>@@second@@<span class="reading" id="y"></span></p>
+</div>
+<p role="status" id="status" class="sr"></p>
+<div class="toolbar">
+  <button id="first">Reactant</button>
+  <div id="selectImage">
+    <button id="prev" aria-label="Previous image">‹</button>
+    <input id="bead" aria-label="Select image" type="range" min="0" step="1">
+    <button id="next" aria-label="Next image">›</button>
+  </div>
+  <button id="peak" class="primary">Highest interior image</button>
+  <button id="last">Product</button>
+</div>
+<div class="charts">
+<section aria-labelledby="pathLabel">
+  <div class="row"><h2 id="pathLabel">Endpoint map</h2>
+    <div class="group" role="group" aria-label="Map view">
+    <button id="plan" aria-pressed="true">Plan</button>
+    <button id="height" aria-pressed="false">Height</button></div>
+  </div>
+  <figure>
+    <canvas id="terrain" role="img" aria-label="Endpoint projection coloured by fitted energy. The line and open circles show the measured band."></canvas>
+    <figcaption>
+      <div class="legend"><span>Fitted energy</span><span><span id="lo"></span><span id="colourbar"></span><span id="hi"></span> @@unit@@</span></div>
+      <p id="fieldNote"></p>
+      <p class="reference" id="comparison"></p>
+    </figcaption>
+  </figure>
+  <h2 id="profileLabel">Measured energy</h2>
+  <canvas id="profile" role="img" aria-label="Relative energy by image. Full values appear in the table below."></canvas>
+  <p class="help">Choose a point in either plot or use the slider. The diamond marks the highest interior image.</p>
+</section>
+<section aria-labelledby="structureLabel">
+  <div class="row"><h2 id="structureLabel">Geometry</h2><button id="reset">Reset view</button></div>
+  <canvas id="atoms" role="img" aria-label="Molecular geometry of the selected image"></canvas>
+  <div class="row"><p class="help">Drag to rotate, or adjust the angles.</p>
+    <label><input id="labels" type="checkbox"> Atom IDs</label>
+  </div>
+  <div id="angles">
+    <label for="turn">Turn</label><input id="turn" type="range" min="-180" max="180" value="0">
+    <label for="tilt">Tilt</label><input id="tilt" type="range" min="-90" max="90" value="0">
+  </div>
+  <div id="graph" hidden><p id="rings"></p><p id="events"></p></div>
+  <p id="structureNote" class="help"></p>
+</section>
+</div>
+<details>
+  <summary>Measured image coordinates and energies</summary>
+  <div class="table" tabindex="0" role="region" aria-label="Measurements along the path">
+  <table>
+    <caption>Image zero is the reactant and sets the energy zero.</caption>
+    <thead><tr><th scope="col">Image</th><th scope="col">@@first@@ (Å)</th><th scope="col">@@second@@ (Å)</th><th scope="col">Energy (@@unit@@)</th></tr></thead>
+    <tbody>@@rows@@</tbody>
+  </table>
+  </div>
+</details>
+<footer class="foot">
+  <a href="https://doi.org/10.1016/j.mex.2026.103851">Two-dimensional RMSD projections</a> · R. Goswami, <i>MethodsX</i> (2026).
+  <span>All figures and data in this viewer work offline.</span>
+</footer>
+</main>
+<script type="application/json" id="pathData">@@data@@</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const set = (id, value) => { el(id).textContent = value; };
+const packet = JSON.parse(el("pathData").textContent);
+const {energy,frames,labels,points,peak,unit,scale,axes,colorscale} = packet;
+const final = energy.length - 1;
+const ink = "#112638", slate = "#395769", ruby = "#a02f24", gold = "#ffcc41";
+const grid = Uint8Array.from(atob(packet.grid), s => s.charCodeAt(0));
+const [rows,cols] = packet.shape;
+const [xmin,xmax,ymin,ymax] = packet.limits;
+const clamp = (x,lo=0,hi=1) => Math.min(hi,Math.max(lo,x));
+const num = (x,p=3) => (Math.abs(x)<.5*10**(-p)?0:x).toFixed(p).replace("-","−");
+const ticks = (a,b,N) => Array.from({length:N+1},(_,i) => a+(b-a)*i/N);
+const textFont = '13px "Atkinson Hyperlegible Next",system-ui,sans-serif';
+const rgb = i => "rgb("+colorscale[clamp(i,0,255)].join(",")+")";
+const zNorm = z => (z-scale[0])/(scale[1]-scale[0]);
+const pos = {terrain:[],profile:[]};
+let index = peak, high = false;
+function canvas(id) {
+  const c = el(id), box = c.getBoundingClientRect();
+  const d = clamp(window.devicePixelRatio || 1,1,2.25);
+  const w = Math.max(box.width,1), h = Math.max(box.height,1);
+  c.width = Math.round(w*d);
+  c.height = Math.round(h*d);
+  const ctx = c.getContext("2d");
+  ctx.setTransform(c.width/w,0,0,c.height/h,0,0);
+  ctx.font = textFont;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.textBaseline = "middle";
+  return {ctx,w,h};
+}
+function line(ctx,xy,color,width,dots=[]) {
+  ctx.strokeStyle=color;
+  ctx.lineWidth=width;
+  ctx.setLineDash(dots);
+  ctx.beginPath();
+  for(const [x,y] of xy) ctx.lineTo(x,y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+function label(ctx,s,x,y,align="center",color=slate){
+  ctx.fillStyle=color;
+  ctx.textAlign=align;
+  ctx.fillText(s,x,y);
+}
+function marker(ctx,xy,size,fill,edge,width,shape="o") {
+  const [x,y]=xy;
+  ctx.beginPath();
+  if (shape==="d") {
+    ctx.moveTo(x,y-size);ctx.lineTo(x+size,y);ctx.lineTo(x,y+size);ctx.lineTo(x-size,y);ctx.closePath();
+  } else ctx.arc(x,y,size,0,Math.PI*2);
+  ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke();
+}
+function drawPath(ctx,path){
+  line(ctx,path,"#ffffff",5);
+  line(ctx,path,ink,2.25);
+  path.forEach((v,j)=>marker(ctx,v,j===peak?6:3.4,j===peak?ruby:"white",ink,1.4,j===peak?"d":"o"));
+  marker(ctx,path[index],9.2,"#fff",ink,2.2);
+  marker(ctx,path[index],5.8,gold,ink,1.25,index===peak?"d":"o");
+}
+function drawTerrain(){
+  const {ctx,w,h}=canvas("terrain");
+  const compact=w<420, left=compact?43:53, right=compact?12:18;
+  const pitch=high ? .48 : 1, elevation=high?Math.max(34,h*.34):0;
+  const u=Math.min((w-left-right)/(xmax-xmin),(h-56-elevation)/((ymax-ymin)*pitch));
+  const ww=(xmax-xmin)*u, hh=(ymax-ymin)*u*pitch;
+  const x0=left+(w-left-right-ww)/2, y0=h-42-(h-56-hh-elevation)/2;
+  const view=(x,y,z=scale[0])=>[x0+(x-xmin)*u,y0-(y-ymin)*u*pitch-zNorm(z)*elevation];
+  const front=x0+ww;
+  for(const x of ticks(xmin,xmax,compact?2:4)) {
+    const [xa]=view(x,ymin);
+    line(ctx,[[xa,y0],[xa,y0-hh]],"#d4dee0",.85);
+    label(ctx,num(x,2),xa,y0+12);
+  }
+  for(const y of ticks(ymin,ymax,high?2:4)) {
+    const [,ya]=view(xmin,y);
+    line(ctx,[[x0,ya],[front,ya]],"#d4dee0",.85);
+    label(ctx,num(y,2),x0-6,ya,"right");
+  }
+  label(ctx,axes[0]+" (Å)",x0+ww/2,h-7);
+  label(ctx,axes[1]+" (Å)",x0,8,"left");
+  if(high){
+    line(ctx,[[front,y0-hh],[front,y0-hh-elevation]],slate,1.05);
+    label(ctx,num(scale[1])+" "+unit,front,8,"right",ink);
+  }
+  const dx=ww/(cols-1), dy=hh/(rows-1);
+  // Distant rows are painted first. Clipping is by measured support only.
+  for(let row=rows-1;row>=0;row--){
+    let prev=null;
+    for(let col=0;col<cols;col++){
+      const n=(row*cols+col)*3, alpha=grid[n+2]/255;
+      if(!alpha){prev=null;continue;}
+      const val=(grid[n]*256+grid[n+1])/65535;
+      const x=x0+col*dx, y=y0-row*dy-val*elevation;
+      ctx.fillStyle=rgb(Math.round(val*255));
+      ctx.globalAlpha=alpha;
+      if(high&&row>0&&col>0&&grid[n-cols*3+2]&&grid[n-1]&&grid[n-cols*3-1]){
+        const py=k=>y0-(row-1)*dy-(grid[k]*256+grid[k+1])/65535*elevation;
+        ctx.beginPath();ctx.moveTo(x-dx-.45,prev-.3);ctx.lineTo(x+.45,y-.3);
+        ctx.lineTo(x+.45,py(n-cols*3)+.45);ctx.lineTo(x-dx-.45,py(n-cols*3-3)+.45);
+        ctx.closePath();ctx.fill();
+      }else if(!high){
+        ctx.fillRect(x-dx/2,y-dy/2,dx+.5,dy+.5);
+      }
+      prev=y;
+    }
+  }
+  ctx.globalAlpha=1;
+  const path=points.map(([x,y],j)=>view(x,y,energy[j]));
+  if(!high){
+    ctx.fillStyle="rgba(13,31,43,.34)";
+    for(const [x,y] of packet.samples){
+      const [a,b]=view(x,y);ctx.fillRect(a-1,b-1,2,2);
+    }
+    line(ctx,[path[0],path[final]],slate,1.2,[4,4]);
+  }else{
+    line(ctx,points.map(([x,y])=>view(x,y)),slate,1.25,[3,3]);
+    path.forEach((v,j)=>line(ctx,[view(...points[j]),v],j===index?ink:slate,j===index?1.8:.65,[3,3]));
+  }
+  drawPath(ctx,path);
+  for(const ref of packet.references){
+    const [a,b]=view(...ref.point);
+    ctx.font="bold 22px system-ui";
+    ctx.strokeStyle="white";ctx.lineWidth=3;ctx.textAlign="center";ctx.strokeText("★",a,b);
+    label(ctx,"★",a,b,"center","#6b4800");
+  }
+  pos.terrain=path;
+}
+function drawProfile(){
+  const {ctx,w,h}=canvas("profile");
+  const x0=52, y0=h-25, dx=(w-x0-14)/final;
+  const l=Math.min(...energy), t=Math.max(...energy), span=t-l||1;
+  const toY=z=>y0-9-(h-52)*(z-l)/span;
+  for(const z of ticks(l,t,l===t?1:2).slice(0,l===t?1:3)){
+    const y=toY(z);
+    line(ctx,[[x0,y],[w-12,y]],"#c8d6dd",1);
+    label(ctx,num(z,3),x0-6,y,"right");
+  }
+  label(ctx,unit,2,9,"left");
+  const stride=Math.ceil(final/Math.max(2,Math.floor(w/38)));
+  for(let j=0;j<=final;j+=stride) label(ctx,j,x0+dx*j,h-10);
+  if(final%stride&&dx*(final%stride)>22)label(ctx,final,x0+dx*final,h-10);
+  pos.profile=energy.map((z,j)=>[x0+dx*j,toY(z)]);
+  const [x]=pos.profile[index];
+  line(ctx,[[x,9],[x,y0]],ruby,1.4,[4,3]);
+  drawPath(ctx,pos.profile);
+}
+let extent = 0;
+for(const frame of frames){
+  frame.positions.forEach((v,i)=>{extent=Math.max(extent,Math.hypot(...v)+packet.radii[i]);});
+}
+function drawAtoms(){
+  const target=el("atoms"), box=target.getBoundingClientRect();
+  const res=Math.min(2.4,Math.max(1.6,window.devicePixelRatio || 1));
+  const w=Math.max(1,Math.round(box.width*res)), h=Math.max(1,Math.round(box.height*res));
+  target.width=w;target.height=h;
+  const ctx=target.getContext("2d"), image=ctx.createImageData(w,h);
+  const buffer=new Float32Array(w*h).fill(-Infinity);
+  const frame=frames[index], scale=Math.min(w,h)*.47/extent;
+  const yaw=+el("turn").value*Math.PI/180, tilt=+el("tilt").value*Math.PI/180;
+  const cy=Math.cos(yaw), sy=Math.sin(yaw), ct=Math.cos(tilt), st=Math.sin(tilt);
+  const centres=frame.positions.map(([x,y,z])=>{
+    const a=cy*x-sy*z, b=cy*z+sy*x;
+    return [w/2+a*scale,h/2-(ct*y-st*b)*scale,(ct*b+st*y)*scale];
+  });
+  const put=(x,y,z,nx,ny,nz,color)=>{
+    const at=y*w+x;
+    if(z<=buffer[at])return;
+    buffer[at]=z;
+    const lambert=Math.max(0,-nx*.38-ny*.56+nz*.736);
+    const rim=Math.max(0,nx*.4+ny*.5-nz*.6);
+    const shine=112*Math.pow(Math.max(0,-nx*.21-ny*.30+nz*.93),30);
+    const diffuse=.28+.73*lambert+.22*rim;
+    for(let i=0;i<3;i++)image.data[at*4+i]=color[i]*diffuse+shine+rim*19;
+    image.data[at*4+3]=255;
+  };
+  // The front intersection of the ray with a finite cylinder. End caps
+  // lie inside the atomic radii and share the same depth buffer.
+  for(const [a,b] of frame.links){
+    const [x0,y0,z0]=centres[a], [x1,y1,z1]=centres[b];
+    const dx=x1-x0,dy=y1-y0,dz=z1-z0,L=Math.hypot(dx,dy),length=Math.hypot(L,dz);
+    if(L<1e-5)continue;
+    const r=Math.min(.09,.4*packet.radii[a],.4*packet.radii[b])*scale;
+    const xMin=Math.max(0,Math.floor(Math.min(x0,x1)-r)),xMax=Math.min(w-1,Math.ceil(Math.max(x0,x1)+r));
+    const yMin=Math.max(0,Math.floor(Math.min(y0,y1)-r)),yMax=Math.min(h-1,Math.ceil(Math.max(y0,y1)+r));
+    for(let y=yMin;y<=yMax;y++)for(let x=xMin;x<=xMax;x++){
+      const side=((x-x0)*dy-(y-y0)*dx)/L;
+      if(Math.abs(side)>r)continue;
+      const along=((x-x0)*dx+(y-y0)*dy)/L;
+      const cap=Math.sqrt(Math.max(0,r*r-side*side));
+      const z=z0+(along*dz+cap*length)/L;
+      const t=(along*L+(z-z0)*dz)/(length*length);
+      if(t<0||t>1)continue;
+      const color=packet.cutoff?[125,151,158]:packet.colors[t<.5?a:b];
+      put(x,y,z,(x-x0-t*dx)/r,(y-y0-t*dy)/r,(z-z0-t*dz)/r,color);
+    }
+  }
+  centres.forEach(([a,b,c],i)=>{
+    const r=packet.radii[i]*scale;
+    for(let y=Math.max(0,Math.floor(b-r));y<=Math.min(h-1,b+r);y++){
+      const ny=(y-b)/r;
+      const reach=r*Math.sqrt(Math.max(0,1-ny*ny));
+      for(let x=Math.max(0,Math.ceil(a-reach));x<=Math.min(w-1,a+reach);x++){
+        const nx=(x-a)/r, nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
+        put(x,y,c+r*nz,nx,ny,nz,packet.colors[i]);
+      }
+    }
+  });
+  ctx.putImageData(image,0,0);
+  if(el("labels").checked){
+    ctx.font="bold "+Math.round(res*14)+"px system-ui";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.lineWidth=res*3;ctx.strokeStyle="white";ctx.lineJoin="round";
+    centres.forEach(([x,y,z],i)=>{
+      if(buffer[Math.round(y)*w+Math.round(x)]>z+packet.radii[i]*scale+1)return;
+      ctx.strokeText(labels[i],x,y);
+      label(ctx,labels[i],x,y,"center",ink);
+    });
+  }
+}
+function formatPairs(pairs){return pairs.map(([i,j])=>i+"–"+j).join(", ");}
+function select(j){
+  index=clamp(Math.round(j),0,final);
+  const frame=frames[index], en=num(energy[index],4)+" "+unit;
+  el("bead").value=index;
+  el("bead").setAttribute("aria-valuetext","Image "+index+", "+en);
+  el("prev").disabled=index===0;el("next").disabled=index===final;
+  set("image",index+" / "+final);
+  set("energy",en);
+  set("x",num(points[index][0],4)+" Å");
+  set("y",num(points[index][1],4)+" Å");
+  let status="Image "+index+", relative energy "+en+".";
+  if(packet.cutoff){
+    el("graph").hidden=false;
+    const rings=Object.entries(frame.rings).map(([size,n])=>n+" × "+size+"-membered");
+    const graph=frame.count+" contacts. "+(rings.length?"Primitive rings · "+rings.join(", ")+".":"No primitive rings up to size eight.");
+    const changes=[];
+    if(frame.entered.length)changes.push("Entered "+formatPairs(frame.entered)+".");
+    if(frame.left.length)changes.push("Left "+formatPairs(frame.left)+".");
+    const note=changes.length?changes.join(" "):index?"No change from image "+(index-1)+".":"Starting contact graph.";
+    set("rings",graph);set("events",note);
+    status+=" "+graph+" "+note;
+  }
+  set("status",status);
+  el("atoms").setAttribute("aria-label",status+" Geometry of "+labels.length+" atoms.");
+  document.querySelectorAll("tbody tr").forEach((row,i)=>row.setAttribute("aria-current",String(i===index)));
+  drawTerrain();drawProfile();drawAtoms();
+}
+function viewHeight(on){
+  high=on;
+  el("plan").setAttribute("aria-pressed",String(!on));
+  el("height").setAttribute("aria-pressed",String(on));
+  set("fieldNote","Fit with "+packet.method+". The colour fades beyond the observations and ends at "+num(packet.radius)+" Å. "+
+      (on?"The path shows measured heights over the fitted surface.":"Small dots show the sampled coordinates."));
+  set("comparison",packet.references.map(ref=>"★ "+ref.label+" ("+
+      ref.point.map(v=>num(v)).join(", ")+" Å)").join("  ")+(on&&packet.references.length?" on the base plane. No height assumed.":""));
+  drawTerrain();
+}
+for(const id of ["terrain","profile"]){
+  el(id).addEventListener("click",event=>{
+    const box=el(id).getBoundingClientRect();
+    let closest=Infinity,chosen=index;
+    pos[id].forEach(([x,y],j)=>{
+      const distance=Math.hypot(x-event.clientX+box.left,y-event.clientY+box.top);
+      if(distance<closest){closest=distance;chosen=j;}
+    });
+    select(chosen);
+  });
+}
+el("bead").max=final;
+el("bead").oninput=e=>select(+e.target.value);
+el("first").onclick=()=>select(0);
+el("last").onclick=()=>select(final);
+el("peak").onclick=()=>select(peak);
+el("next").onclick=()=>select(index+1);
+el("prev").onclick=()=>select(index-1);
+el("plan").onclick=()=>viewHeight(false);
+el("height").onclick=()=>viewHeight(true);
+el("labels").checked=packet.cutoff!==null;
+el("labels").onchange=drawAtoms;
+el("turn").oninput=el("tilt").oninput=drawAtoms;
+el("reset").onclick=()=>{el("turn").value=el("tilt").value=0;drawAtoms();};
+let drag=null;
+el("atoms").onpointerdown=e=>{
+  el("atoms").setPointerCapture(e.pointerId);
+  drag=[e.clientX,e.clientY,+el("turn").value,+el("tilt").value];
+};
+el("atoms").onpointermove=e=>{
+  if(!drag)return;
+  const [x,y,a,b]=drag;
+  const angle=a+(e.clientX-x)*.7;
+  el("turn").value=((angle+540)%360+360)%360-180;
+  el("tilt").value=clamp(b+(e.clientY-y)*.65,-90,90);
+  drawAtoms();
+};
+el("atoms").onlostpointercapture=()=>{drag=null;};
+set("count",points.length+" images · "+packet.samples.length.toLocaleString("en")+" samples");
+set("lo",num(scale[0]));set("hi",num(scale[1]));
+set("structureNote",packet.cutoff?"d-SEAMS contact graph at "+num(packet.cutoff,2)+" Å. Pairs use atom IDs. Contacts across a periodic face count in the graph and are omitted from the drawing.":
+    "Sticks use 1.17 times the sum of covalent radii. All views share one scale and orientation.");
+el("colourbar").style.background="linear-gradient(90deg,"+ticks(0,255,16).map(n=>rgb(Math.round(n))).join(",")+")";
+viewHeight(false);select(peak);
+new ResizeObserver(()=>{drawTerrain();drawProfile();drawAtoms();}).observe(document.querySelector(".charts"));
+</script>
+</body>
+</html>
