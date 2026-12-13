@@ -52,6 +52,9 @@ def _parse_fes_csv_headers(path: Path) -> tuple[str | None, float | None, dict[s
             if not line.startswith("#"):
                 break
             if line.startswith(_SCHEMA_HEADER_PREFIX):
+                if header_schema is not None:
+                    msg = f"{path}: duplicate # landfold-schema header"
+                    raise ValueError(msg)
                 schema_val = line[len(_SCHEMA_HEADER_PREFIX) :].strip()
                 if schema_val != LANDFOLD_FES_SCHEMA:
                     msg = (
@@ -61,6 +64,9 @@ def _parse_fes_csv_headers(path: Path) -> tuple[str | None, float | None, dict[s
                     raise ValueError(msg)
                 header_schema = schema_val
             elif line.startswith(_KT_HEADER_PREFIX):
+                if header_kt is not None:
+                    msg = f"{path}: duplicate # landfold-kt header"
+                    raise ValueError(msg)
                 kt_text = line[len(_KT_HEADER_PREFIX) :].strip()
                 try:
                     kt_val = float(kt_text)
@@ -72,6 +78,9 @@ def _parse_fes_csv_headers(path: Path) -> tuple[str | None, float | None, dict[s
                     raise ValueError(msg)
                 header_kt = kt_val
             elif line.startswith(_PROVENANCE_HEADER_PREFIX):
+                if provenance is not None:
+                    msg = f"{path}: duplicate # landfold-provenance header"
+                    raise ValueError(msg)
                 prov_text = line[len(_PROVENANCE_HEADER_PREFIX) :].strip()
                 try:
                     parsed = json.loads(prov_text)
@@ -96,23 +105,26 @@ def _parse_fes_csv_headers(path: Path) -> tuple[str | None, float | None, dict[s
 def load_fes_csv(path: str | Path, *, kt: float | None = None) -> LandfoldFesResult:
     """Read the four-column ``# x y F rho`` grid written by ``landfold fes``.
 
-    Rows are ``iy``-major, ``ix``-minor, with a blank line after each
-    ``y`` row. Empty bins are ``nan`` in ``F``. When versioned
+    The returned axes increase and each cell is addressed by its coordinates.
+    Rows may be reordered. Empty bins are ``nan`` in ``F``. When versioned
     ``# landfold-schema``, ``# landfold-kt``, and ``# landfold-provenance``
     comment headers are present, their schema and provenance metadata are
     validated and preserved on ``result.metadata``.
     """
     path = Path(path)
     header_schema, header_kt, provenance = _parse_fes_csv_headers(path)
-    raw = np.loadtxt(path, comments="#", dtype=float)
-    if raw.ndim != 2 or raw.shape[1] < 3:
-        msg = f"{path} is not a landfold FES CSV (need columns x y F [rho])"
-        raise ValueError(msg)
-    if raw.shape[0] == 0:
+    raw = np.loadtxt(path, comments="#", dtype=float, ndmin=2)
+    if not raw.size:
         msg = f"{path} has no FES samples"
         raise ValueError(msg)
-    xs = _unique_appearance(raw[:, 0])
-    ys = _unique_appearance(raw[:, 1])
+    if raw.shape[1] not in (3, 4):
+        msg = f"{path} is not a landfold FES CSV (need columns x y F [rho])"
+        raise ValueError(msg)
+    if not np.all(np.isfinite(raw[:, :2])):
+        msg = f"{path}: FES coordinates must be finite"
+        raise ValueError(msg)
+    xs, ix = np.unique(raw[:, 0], return_inverse=True)
+    ys, iy = np.unique(raw[:, 1], return_inverse=True)
     nx, ny = xs.size, ys.size
     if nx * ny != raw.shape[0]:
         msg = (
@@ -120,16 +132,21 @@ def load_fes_csv(path: str | Path, *, kt: float | None = None) -> LandfoldFesRes
             f"{nx} unique x, {ny} unique y"
         )
         raise ValueError(msg)
-    fes = raw[:, 2].reshape(ny, nx)
-    if raw.shape[1] >= 4:
-        rho = raw[:, 3].reshape(ny, nx)
-    else:
-        rho = np.zeros_like(fes)
+    if np.unique(iy * nx + ix).size != raw.shape[0]:
+        msg = f"{path}: duplicate coordinate pair in FES grid"
+        raise ValueError(msg)
+    fes = np.empty((ny, nx), dtype=float)
+    fes[iy, ix] = raw[:, 2]
+    rho = np.zeros_like(fes)
+    if raw.shape[1] == 4:
+        rho[iy, ix] = raw[:, 3]
 
     resolved_kt = kt if kt is not None else (header_kt if header_kt is not None else 1.0)
     metadata: dict[str, Any] = {"source": str(path)}
     if header_schema is not None:
         metadata["csv_schema"] = header_schema
+    if header_kt is not None:
+        metadata["csv_kt"] = header_kt
     if provenance is not None:
         metadata["provenance"] = provenance
 
@@ -144,9 +161,3 @@ def load_fes_csv(path: str | Path, *, kt: float | None = None) -> LandfoldFesRes
             "metadata": metadata,
         }
     )
-
-
-def _unique_appearance(values: np.ndarray) -> np.ndarray:
-    """Unique values in first-seen order (grid centres, not sorted unique)."""
-    _, index = np.unique(np.round(values, decimals=12), return_index=True)
-    return values[np.sort(index)]

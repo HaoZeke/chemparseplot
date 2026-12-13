@@ -20,7 +20,6 @@ from typing import Any
 
 import numpy as np
 
-from chemparseplot.parse.neb_utils import compute_synthetic_gradients
 from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.parse.types import ENERGY_SCHEMA, EnergyRepresentation
 
@@ -42,10 +41,20 @@ def load_energy_table(
 ) -> EnergyRepresentation:
     """Read ``# x y energy [f_para] [step]`` (``chemparseplot.energy.v1``)."""
     path = Path(path)
-    raw = np.loadtxt(path, comments="#", dtype=float)
-    table_ndim = 2
+    with path.open(encoding="utf-8") as stream:
+        for line in stream:
+            header = line.strip()
+            if not header:
+                continue
+            if not header.startswith("#"):
+                break
+            fields = header[1:].strip().lower().split()
+            if header.startswith("# landfold-") or fields[:3] == ["x", "y", "f"]:
+                msg = f"{path}: use load_fes_csv for a Landfold occupancy grid"
+                raise ValueError(msg)
+    raw = np.loadtxt(path, comments="#", dtype=float, ndmin=2)
     n_min = 3
-    if raw.ndim != table_ndim or raw.shape[1] < n_min:
+    if not n_min <= raw.shape[1] <= n_min + 2:
         msg = f"{path} is not an energy table (need columns x y energy)"
         raise ValueError(msg)
     payload: dict[str, Any] = {
@@ -74,6 +83,8 @@ def from_path_forces(
     smooth: bool = True,
 ) -> EnergyRepresentation:
     """Build a representation and attach synthetic ``(grad_x, grad_y)``."""
+    from chemparseplot.parse.neb_utils import compute_synthetic_gradients
+
     x = np.asarray(x, dtype=float).reshape(-1)
     y = np.asarray(y, dtype=float).reshape(-1)
     energy = np.asarray(energy, dtype=float).reshape(-1)

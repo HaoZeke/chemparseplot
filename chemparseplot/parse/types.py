@@ -194,6 +194,13 @@ class LandfoldFesResult(DataclassMapping):
         if x.ndim != 1 or y.ndim != 1:
             msg = "landfold FES x and y must be 1-D bin centres"
             raise ValueError(msg)
+        for axis in (x, y):
+            if not axis.size or not np.isfinite(axis).all() or np.any(np.diff(axis) <= 0):
+                msg = "landfold FES bin centres must be finite and strictly increasing"
+                raise ValueError(msg)
+        if np.any(np.isinf(fes)):
+            msg = "landfold free energy must be finite or NaN for masked bins"
+            raise ValueError(msg)
         if fes.shape != (y.size, x.size):
             msg = (
                 f"free_energy shape {fes.shape} does not match "
@@ -207,6 +214,9 @@ class LandfoldFesResult(DataclassMapping):
             rho = np.asarray(density, dtype=float)
             if rho.shape != fes.shape:
                 msg = f"density shape {rho.shape} does not match {fes.shape}"
+                raise ValueError(msg)
+            if not np.isfinite(rho).all() or np.any(rho < 0):
+                msg = "landfold density must be finite and nonnegative"
                 raise ValueError(msg)
         kt = float(data.get("kt", 1.0))
         if not np.isfinite(kt) or kt <= 0.0:
