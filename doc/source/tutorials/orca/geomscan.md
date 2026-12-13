@@ -53,7 +53,7 @@ To run `orca`, we can use an input file such as:
 !OPT UHF def2-SVP
 %geom Scan
  # B <atmid1> <atmid2> = init, final, npoints
- # Converted from Angstrom to Bohr
+ # The two limits are H–H distances in angstroms.
  B 0 1 = 7.5589039543, 0.2116708996, 33
  end
 end
@@ -69,7 +69,7 @@ export PATH=$PATH:/blah/orca_5_0_4_linux_x86-64_openmpi411/
 mkdir uhf
 cp orca.inp h2_base.xyz uhf
 cd uhf
-($(which orca) orca.inp 2>&1) | tee scan_uhf
+"$(command -v orca)" orca.inp 2>&1 | tee scan_uhf
 ```
 
 Also because it is annoying to keep blobs of text, and because it is large:
@@ -90,16 +90,22 @@ act_energy = geomscan.extract_energy_data(orcaout, "Actual")
 print(act_energy)
 ```
 
-Note that there are units attached, which makes subsequent analysis much easier,
-since `pint` will ensure that the correct units are always used.
+Check the first distance against the coordinates printed for step 1. The two
+hydrogen atoms have z coordinates of +3.779452 and −3.779452 Å. Their
+separation is 7.558904 Å, the number in the first column of the surface
+table. The bond scan header lets the parser attach angstroms. A table
+copied without that header needs `coordinate_unit="angstrom"` to carry
+the same information.
 
 ```{code-cell} ipython3
-act_energy[0].to('angstrom')
+print(act_energy[0][0], act_energy[0][0].to('bohr'))
 ```
 
 ## Plot the scan
 
-Which bond length gives the lowest energy among the sampled structures?
+The lowest sampled energy occurs at about 0.671 Å. The spacing between
+samples is 0.230 Å, so the position of that point alone cannot give a
+precise equilibrium distance.
 The scan runs from long to short distances, so put the distances in increasing
 order for the interpolating spline. Subtract the smallest sampled energy before
 converting to electron volts.

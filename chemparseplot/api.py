@@ -11,8 +11,8 @@ Prefer this module for new consumers (cookbooks, wailord, notebooks).
 
     from chemparseplot.api import extract_orca_geomscan_energy
 
-    dist_bohr, energy_Eh = extract_orca_geomscan_energy(orca_out_text, "Actual Energy")
-    # dist_bohr, energy_Eh are pint Quantities (bohr, hartree)
+    coordinate, energy_Eh = extract_orca_geomscan_energy(orca_out_text, "Actual Energy")
+    # Both results carry units. Inspect coordinate.units for the scan axis.
 
 Heavy plot stacks are re-exported lazily so bare installs stay light.
 
@@ -119,14 +119,15 @@ def parse_orca_final_energy(path_or_text: str):
 
 
 def extract_orca_geomscan_energy(
-    data: str, energy_type: str = "Actual Energy"
+    data: str, energy_type: str = "Actual Energy", *, coordinate_unit: str | None = None
 ) -> tuple[Q_, Q_]:
     """Parse ORCA geometry-scan surface energies from output text.
 
-    In-process library path: text → typed ``(distance, energy)`` pint Quantities
-    in Bohr and Hartree (ORCA defaults).
+    Full bond scans carry angstroms, angular scans degrees and energies
+    hartree. For a table without a scan header, supply the coordinate
+    unit explicitly or use the legacy bohr convention.
     """
-    return extract_energy_data(data, energy_type)
+    return extract_energy_data(data, energy_type, coordinate_unit=coordinate_unit)
 
 
 def load_trajectory(path: str):

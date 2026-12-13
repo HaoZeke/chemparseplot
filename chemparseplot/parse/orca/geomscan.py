@@ -18,50 +18,38 @@ import chemparseplot.parse.patterns as pat
 from chemparseplot.units import Q_
 
 
-def extract_energy_data(data: str, energy_type: str) -> tuple[Q_, Q_]:
+_SCAN = re.compile(
+    r"^\s*(Bond|Angle|Dihedral)\s*\([\d,\s]+\)\s*:\s*range\s*=",
+    re.MULTILINE | re.IGNORECASE,
+)
+
+
+def extract_energy_data(
+    data: str, energy_type: str, *, coordinate_unit: str | None = None
+) -> tuple[Q_, Q_]:
+    """Read a one-dimensional ORCA surface table and attach units.
+
+    The relaxed scan header identifies distances in angstroms and angles
+    in degrees. Tables pasted without the header retain the legacy bohr
+    convention. Pass an explicit unit for other headerless data.
+
+    Args:
+        data: ORCA output including the calculated surface table.
+        energy_type: Text in the table heading, such as 'Actual' or 'SCF'.
+        coordinate_unit: Unit of the values as printed, without rescaling.
+
+    Returns:
+        Scan coordinates and hartree energies, empty for an absent table.
     """
-    Extracts and converts the energy data for a specified energy type.
-
-    ```{versionadded} 0.0.2
-    ```
-
-    This function assumes the input data is a blob of text. It searches for
-    'Calculated Surface' followed by the specified energy type ('Actual' or 'SCF')
-    and extracts the two-column data (distance and energy values) following it.
-    Energies are returned in Hartree and distances in Bohr, as these are the default
-    units used in ORCA.
-
-    Parameters
-    ----------
-    data : str
-        The blob of text containing energy data.
-    energy_type : str
-        The type of energy to search for ('Actual' or 'SCF').
-
-    Returns
-    -------
-    tuple[Q_, Q_]
-        A tuple containing two `Quantity` objects from the `pint` library.
-        The first element is an array of distances in Bohr, and the second
-        element is an array of energies in Hartree.
-
-    """
-    # Regular expression to find the energy type and the two-column data following it
-    # https://regex101.com/r/RF6b4V/2
-    # fmt: off
-    pattern = (
-        r".*? Calculated Surface.*?"
-        rf"{energy_type}.*?"
-    ) + pat.TWO_COL_NUM
-    matchr = re.search(pattern, data, re.MULTILINE)
-    # fmt: on
-    if not matchr:
-        xdu = Q_([], "bohr")
-        ydu = Q_([], "hartree")
-        return xdu, ydu
-
-    energytxt = matchr.group("twocolnum")
-    xydat = conv.np_txt(energytxt)
-    xdu = Q_(xydat[:, 0], "bohr")
-    ydu = Q_(xydat[:, 1], "hartree")
-    return xdu, ydu
+    pattern = rf"Calculated Surface.*?{re.escape(energy_type)}.*?" + pat.TWO_COL_NUM
+    match = re.search(pattern, data, re.MULTILINE)
+    if coordinate_unit is None:
+        prefix = data[: match.start()] if match else data
+        scans = _SCAN.findall(prefix)
+        coordinate_unit = "bohr"
+        if scans:
+            coordinate_unit = "angstrom" if scans[-1].lower() == "bond" else "degree"
+    if not match:
+        return Q_([], coordinate_unit), Q_([], "hartree")
+    values = conv.np_txt(match.group("twocolnum")).reshape(-1, 2)
+    return Q_(values[:, 0], coordinate_unit), Q_(values[:, 1], "hartree")
