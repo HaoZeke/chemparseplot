@@ -400,6 +400,22 @@ def _render_atoms(
     # "auto" means: xyzrender auto-orients, other backends use default side view
     effective_rotation = rotation if rotation != "auto" else "0x,90y,0z"
 
+    if renderer == "spheres":
+        from chemparseplot.plot.render import covalent_radius, element_color
+        from chemparseplot.plot.spheres import render_spheres
+
+        model = atoms.copy()
+        angles = _parse_rotation_angles(effective_rotation)
+        for axis, angle in zip("xyz", angles, strict=True):
+            if angle:
+                model.rotate(angle, axis, center="COP")
+        symbols = model.get_chemical_symbols()
+        return render_spheres(
+            model.positions,
+            radii=[covalent_radius(symbol) for symbol in symbols],
+            colors=[element_color(symbol) for symbol in symbols],
+            size=canvas_size,
+        )
     if renderer == "xyzrender":
         _check_xyzrender()
         return _render_xyzrender(
@@ -548,16 +564,17 @@ def _render_ovito(atoms, rotation="0x,90y,0z", canvas_size=400):
         pipeline = Pipeline(source=src)
         pipeline.add_to_scene()
 
-        vp = Viewport(type=Viewport.Type.Ortho)
-        vp.zoom_all()
-
-        vp.render_image(
-            size=(canvas_size, canvas_size),
-            filename=png_path,
-            background=(1.0, 1.0, 1.0),
-            renderer=OpenGLRenderer(),
-        )
-        pipeline.remove_from_scene()
+        try:
+            vp = Viewport(type=Viewport.Type.Ortho)
+            vp.zoom_all()
+            vp.render_image(
+                size=(canvas_size, canvas_size),
+                filename=png_path,
+                background=(1.0, 1.0, 1.0),
+                renderer=OpenGLRenderer(),
+            )
+        finally:
+            pipeline.remove_from_scene()
         img_data = plt.imread(png_path)
     finally:
         import os

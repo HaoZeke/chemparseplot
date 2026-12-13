@@ -39,6 +39,7 @@ def __getattr__(name):
         "representer",
         "molecule",
         "spectral_instanton",
+        "spheres",
         "disconnectivity",
         "rings",
         "surrogate",
