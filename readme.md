@@ -1,44 +1,55 @@
-> Canonical source note: this Org file is authoritative for contributor-facing documentation.
-> Rendered Markdown files are derived artifacts and should not be edited separately.
+# chemparseplot
 
-Parses computational chemistry outputs (ORCA, eOn, Sella, ChemGP, PLUMED) into unit-aware Python objects and plots NEB paths, energy profiles and surfaces.
+A carbon cage closes with twelve pentagons and twenty hexagons.
+Given just the atomic positions, can we recover all 32 rings?
+
+[![A carbon cage with the twelve pentagons in gold and the twenty hexagons in teal](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/cage-web.png)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/cage.pdf)
+
+[Count the rings](https://chemparseplot.rgoswami.me/tutorials/index.html) · [Watch the film (80 s)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/53c532e8f45026c34e64726e61543df2b560d45c/atlas/molecular-landscapes.mp4) · [Make a journal figure](https://chemparseplot.rgoswami.me/tutorials/journal_figure.html)
+
+`chemparseplot` reads electronic structure, reaction path and molecular
+simulation output into Python. Keep units on the data, plot the measured
+points, then decide which interpolation the calculation supports.
+
+The [quickstart](https://chemparseplot.rgoswami.me/quickstart.html) takes a 33 point ORCA scan to a PDF. The lowest sampled
+energy is at 0.671 Å. The spacing between samples limits how precisely
+we can locate the minimum.
+
+[![Repulsive wall and measured energies in a scan of the hydrogen molecule](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/hydrogen-web.png)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/hydrogen.pdf)
 
 
 # Table of Contents
 
--   [About](#org4224b2b)
-    -   [Installation](#orgd9743f9)
-    -   [Ecosystem Overview](#org0f273ae)
-    -   [Features](#orged1911e)
-        -   [Supported Engines](#org2df9da1)
-    -   [Documentation](#orga04ba1a)
-    -   [Contributing](#org2b9d619)
-    -   [Release Process](#org123fb6a)
--   [License](#org2cd1740)
--   [Acknowledgments](#org59d25de)
+-   [About](#about)
+    -   [Installation](#installation)
+    -   [Ecosystem Overview](#ecosystem-overview)
+    -   [Features](#features)
+        -   [Supported Engines](#supported-engines)
+    -   [Documentation](#documentation)
+    -   [Contributing](#contributing)
+    -   [Release Process](#release-process)
+-   [License](#license)
+-   [Acknowledgments](#acknowledgments)
 
 
-<a id="org4224b2b"></a>
+<a id="about"></a>
 
 # About
 
-![img](branding/logo/chemparseplot_logo.png)
+![img](https://raw.githubusercontent.com/HaoZeke/chemparseplot/main/branding/logo/chemparseplot_logo.png)
 
 [![Tests](https://github.com/HaoZeke/chemparseplot/actions/workflows/build_test.yml/badge.svg)](https://github.com/HaoZeke/chemparseplot/actions/workflows/build_test.yml) [![Linting](https://github.com/HaoZeke/chemparseplot/actions/workflows/ci_prek.yml/badge.svg)](https://github.com/HaoZeke/chemparseplot/actions/workflows/ci_prek.yml) [![Docs](https://github.com/HaoZeke/chemparseplot/actions/workflows/build_docs.yml/badge.svg)](https://github.com/HaoZeke/chemparseplot/actions/workflows/build_docs.yml) [![PyPI](https://img.shields.io/pypi/v/chemparseplot)](https://pypi.org/project/chemparseplot/) [![Python](https://img.shields.io/pypi/pyversions/chemparseplot)](https://pypi.org/project/chemparseplot/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![One Good Tutorial docs checklist v1: adopted](https://onegoodtutorial.org/badge/adopted-v1.svg)](https://onegoodtutorial.org/about/badge/?v=1) [![Hatch project](https://img.shields.io/badge/%F0%9F%A5%9A-Hatch-blueviolet.svg)](https://github.com/pypa/hatch) [![DOI](https://zenodo.org/badge/725730118.svg)](https://doi.org/10.5281/zenodo.18529752)
 
-A **pure-python**<sup><a id="fnr.1" class="footref" href="#fn.1" role="doc-backlink">1</a></sup> parsing and plotting library for computational chemistry outputs.
+A **pure-python**<sup><a id="fnr.butwhy" class="footref" href="#fn.butwhy" role="doc-backlink">1</a></sup> parsing and plotting library for computational chemistry outputs.
 `chemparseplot` extracts structured data from the output of the quantum chemistry program (ORCA), eOn, Sella and ChemGP.
 It produces publication-quality, unit-aware visualizations with [scientific color maps](https://www.fabiocrameri.ch/colourmaps/).
 
-Computational tasks (surface fitting, structure analysis, interpolation) are
-**optionally** delegated to [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs)
-(suite hub / compute). Hard install dependencies are only `numpy` and `pint`;
-plot/NEB/grammar stacks are extras or host-provided. `chemparseplot` parses
-output files and produces unit-aware plots; heavy compute stays optional so
-packages remain lightweight (CLI isolation: PEP 723 + uv; library: `ensure_import`).
+Install the core for NumPy and Pint. Surface fitting and interpolation
+use [rgpycrumbs](https://github.com/HaoZeke/rgpycrumbs) through the `compute` extra. The trajectory readers and
+structure strips are in `neb`.
 
 
-<a id="orgd9743f9"></a>
+<a id="installation"></a>
 
 ## Installation
 
@@ -50,15 +61,10 @@ Suite config (shared with rgpycrumbs — **no** `~/.config/chemparseplot`):
     # [pins] lock = "uv.lock"
     # [pins.packages] …
 
-Feature extras such as `plot` and `neb` are a *transitional* install convenience.
-The target is the same on-demand uv / `ensure_import` design as the rgpycrumbs hub.
-Prefer the bare install and the suite pins for new work.
+For the bond scan and reaction path examples, use the plotting and
+compute extras with SciPy.
 
-    # transitional:
-    # With plotting support
-    pip install "chemparseplot[plot]"
-    # Everything
-    pip install "chemparseplot[all]"
+    uv pip install "chemparseplot[plot,neb,compute]" scipy
 
 For development:
 
@@ -69,7 +75,7 @@ For development:
 See the [installation guide](https://chemparseplot.rgoswami.me/installation.html) and [quickstart](https://chemparseplot.rgoswami.me/quickstart.html) for details.
 
 
-<a id="org0f273ae"></a>
+<a id="ecosystem-overview"></a>
 
 ## Ecosystem Overview
 
@@ -83,7 +89,7 @@ See the [installation guide](https://chemparseplot.rgoswami.me/installation.html
 ![img](branding/logo/ecosystem.png)
 
 
-<a id="orged1911e"></a>
+<a id="features"></a>
 
 ## Features
 
@@ -96,7 +102,7 @@ See the [installation guide](https://chemparseplot.rgoswami.me/installation.html
 -   **Unit-aware NEB/optimization plot helpers** (`convert_neb_values`, shared strip rendering) used by `rgpycrumbs` CLIs.
 
 
-<a id="org2df9da1"></a>
+<a id="supported-engines"></a>
 
 ### Supported Engines
 
@@ -108,12 +114,18 @@ See the [installation guide](https://chemparseplot.rgoswami.me/installation.html
     -   NEB energy profiles and 2D surface projections of the path.
 -   Sella
     -   Saddle point optimization result parsing.
+-   GPRidge and gprn
+    -   Final bands, measured force calls and selected outer iterations in HDF5.
+-   Landfold
+    -   Occupancy grids with the original cell boundaries and missing cells intact.
+-   PLUMED
+    -   Direct reconstruction of a bias on periodic coordinates.
 -   Trajectory formats
     -   HDF5 trajectories (ChemGP output with pre-computed forces).
     -   Generic ASE-readable formats (extxyz, .traj) for NEB analysis.
 
 
-<a id="orga04ba1a"></a>
+<a id="documentation"></a>
 
 ## Documentation
 
@@ -125,10 +137,10 @@ This includes:
 -   [API reference](https://chemparseplot.rgoswami.me/apidocs/index.html)
 
 The map of the site, [llms.txt](https://chemparseplot.rgoswami.me/llms.txt), lists the pages with a line on what each covers, and [llms-full.txt](https://github.com/HaoZeke/chemparseplot/blob/main/llms-full.txt) has the manual in one Markdown file and names what it leaves out.
-[AGENTS.md](https://github.com/HaoZeke/chemparseplot/blob/main/AGENTS.md) has the build, test and documentation commands and the mistakes that are easy to make, and [skills/](https://github.com/HaoZeke/chemparseplot/tree/main/skills) has task guides whose scripts CI runs: reading an ORCA scan, adding a parser, and finding the source of a docs page.
+The [worked examples](https://github.com/HaoZeke/chemparseplot/tree/main/skills) cover reading an ORCA scan, adding a parser and finding the source of a documentation page.
 
 
-<a id="org2b9d619"></a>
+<a id="contributing"></a>
 
 ## Contributing
 
@@ -138,7 +150,7 @@ See [CONTRIBUTING.md](https://github.com/HaoZeke/chemparseplot/blob/main/CONTRIB
 For bug reports or questions, open an issue on [GitHub](https://github.com/HaoZeke/chemparseplot/issues).
 
 
-<a id="org123fb6a"></a>
+<a id="release-process"></a>
 
 ## Release Process
 
@@ -149,7 +161,7 @@ The actual publish step is already handled by the tag-triggered `.github/workflo
 Run the block as one bash script, since it exits at the first failing command.
 
     set -euo pipefail
-
+    
     # 1. Run the same checks the tag workflow expects
     #    --frozen uses uv.lock as committed and never rewrites it
     uv sync --frozen --extra test --extra plot --extra release
@@ -159,7 +171,7 @@ Run the block as one bash script, since it exits at the first failing command.
     # Emacs 30 writes doc/source/index.rst. Sphinx reads that file.
     (cd docs && emacs --batch --load export.el)
     uv run --frozen sphinx-build doc/source/ doc/build
-
+    
     # 2. Preview the next semantic version from Conventional Commits
     #    towncrier headings use X.Y.Z, while the git tag stays vX.Y.Z
     if ! NEXT="$(cog bump --dry-run --auto)"; then
@@ -171,25 +183,25 @@ Run the block as one bash script, since it exits at the first failing command.
       exit 1
     fi
     NEXT="${NEXT#v}"
-
+    
     # 3. Aggregate towncrier fragments into the changelog
     uvx towncrier build --version "$NEXT"
-
+    
     # 4. Commit the release notes (historically: release: vX.Y.Z)
     #    towncrier stages CHANGELOG.md and git-removes the consumed fragments;
     #    --ignore-unmatch keeps git rm from failing once that removal is staged
     git add CHANGELOG.md
     git rm -r -q --ignore-unmatch doc/release/upcoming_changes
     git commit -m "release: v$NEXT"
-
+    
     # 5. Apply the release tag (hatch-vcs reads the version from tags)
     cog bump --auto
-
+    
     # 6. Push main and tags; CI publishes from the tag
     git push origin main --tags
 
 
-<a id="org2cd1740"></a>
+<a id="license"></a>
 
 # License
 
@@ -200,7 +212,7 @@ This is an academic resource, so **please cite** it as much as possible via:
 -   The `wailord` paper for ORCA usage.
 
 
-<a id="org59d25de"></a>
+<a id="acknowledgments"></a>
 
 # Acknowledgments
 
