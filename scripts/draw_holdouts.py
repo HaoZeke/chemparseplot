@@ -117,9 +117,26 @@ def draw(length, energy, force, errors):
     hermite = CubicHermiteSpline(length[keep], energy[keep], -force[keep])
     sample = np.linspace(length.min(), length.max(), 501)
     fig = Figure(figsize=(12, 7.1), facecolor=PAPER)
-    headline(fig, 0.048, 0.94, "DIELS\u2013ALDER     /     REACTION PATH", 12, TEAL, weight="bold")
-    headline(fig, 0.952, 0.94, f"{len(energy)} images    /    Band 14", 12, DARK, ha="right")
-    headline(fig, 0.046, 0.852, "What if the highest image were missing?", 33, family="STIXGeneral")
+    headline(
+        fig,
+        0.048,
+        0.94,
+        "DIELS\u2013ALDER     /     REACTION PATH",
+        12,
+        TEAL,
+        weight="bold",
+    )
+    headline(
+        fig, 0.952, 0.94, f"{len(energy)} images    /    Band 14", 12, DARK, ha="right"
+    )
+    headline(
+        fig,
+        0.046,
+        0.852,
+        "What if the highest image were missing?",
+        33,
+        family="STIXGeneral",
+    )
     rule(fig, 0.782)
     headline(fig, 0.048, 0.73, f"Withhold image {high}", 17, weight="bold")
     headline(fig, 0.572, 0.73, "Withhold each interior image in turn", 16, weight="bold")
@@ -136,13 +153,22 @@ def draw(length, energy, force, errors):
     ax.scatter(peak, energy[high], s=110, c=PAPER, edgecolor=INK, linewidth=2, zorder=7)
     ax.set(xlim=(length.min() - 0.1, length.max() + 0.08), ylim=(-2.1, 1.14))
     ax.set_yticks([-2, -1.5, -1, -0.5, 0, 0.5, 1])
-    ax.annotate(f"{energy[high]:.3f} eV", xy=(peak, energy[high]),
-                xytext=(-53, 5), textcoords="offset points", ha="right",
-                color=INK, fontsize=12, weight="bold",
-                bbox={"facecolor": PAPER, "edgecolor": "none", "pad": 2},
-                arrowprops={"arrowstyle": "-", "color": INK, "shrinkB": 6})
+    ax.annotate(
+        f"{energy[high]:.3f} eV",
+        xy=(peak, energy[high]),
+        xytext=(-53, 5),
+        textcoords="offset points",
+        ha="right",
+        color=INK,
+        fontsize=12,
+        weight="bold",
+        bbox={"facecolor": PAPER, "edgecolor": "none", "pad": 2},
+        arrowprops={"arrowstyle": "-", "color": INK, "shrinkB": 6},
+    )
     ax.legend(loc="lower left", fontsize=11, frameon=False, handlelength=2.5)
-    headline(fig, 0.048, 0.67, "Fit the filled points. Compare with the open circle.", 11, DARK)
+    headline(
+        fig, 0.048, 0.67, "Fit the filled points. Compare with the open circle.", 11, DARK
+    )
     headline(fig, 0.572, 0.67, "Signed error by image", 11, DARK)
     headline(fig, 0.951, 0.67, "MAE (meV)", 11, DARK, ha="right")
     span = max(1.0, 1000 * np.max(abs(errors)))
@@ -150,22 +176,52 @@ def draw(length, energy, force, errors):
         y = 0.59 - 0.103 * j
         hue = DARK if j < 2 else (GOLD if j == 2 else TEAL)
         headline(fig, 0.572, y, name, 12, hue, weight="bold")
-        headline(fig, 0.951, y, f"{np.mean(abs(delta)):.1f}", 14, hue, weight="bold", ha="right")
+        headline(
+            fig,
+            0.951,
+            y,
+            f"{np.mean(abs(delta)):.1f}",
+            14,
+            hue,
+            weight="bold",
+            ha="right",
+        )
         row = fig.add_axes((0.705, y - 0.044, 0.174, 0.088), facecolor=PAPER)
         row.axvspan(high - 0.5, high + 0.5, color="#f0e2c6", lw=0)
         row.axhline(0, color="#8f9da3", lw=0.8)
         row.bar(np.arange(1, len(delta) + 1), delta, color=hue, width=0.71)
         row.set(xlim=(0.5, len(delta) + 0.5), ylim=(-span, span))
         row.set_axis_off()
-    headline(fig, 0.572, 0.191, f"Each strip spans \N{PLUS-MINUS SIGN}{span:.0f} meV. Gold marks image {high}.", 11, DARK)
+    headline(
+        fig,
+        0.572,
+        0.191,
+        f"Each strip spans \N{PLUS-MINUS SIGN}{span:.0f} meV. Gold marks image {high}.",
+        11,
+        DARK,
+    )
 
     for index in (1, high, len(errors)):
         x = 0.705 + 0.174 * (index - 0.5) / len(errors)
         headline(fig, x, 0.227, str(index), 9, DARK, ha="center")
     rule(fig, 0.146)
     headline(fig, 0.048, 0.095, "Fix the geometry.", 13, weight="bold")
-    headline(fig, 0.225, 0.095, "Each fit omits one energy and its force. Gradient IMQ and Hermite use the other forces.", 12, DARK)
-    headline(fig, 0.048, 0.044, "IDW and IMQ use both endpoint distances. PCHIP and Hermite use distance along this path.", 12, DARK)
+    headline(
+        fig,
+        0.225,
+        0.095,
+        "Each fit omits one energy and its force. Gradient IMQ and Hermite use the other forces.",
+        12,
+        DARK,
+    )
+    headline(
+        fig,
+        0.048,
+        0.044,
+        "IDW and IMQ use both endpoint distances. PCHIP and Hermite use distance along this path.",
+        12,
+        DARK,
+    )
     return fig
 
 
@@ -179,12 +235,25 @@ def main():
     errors = holdouts(*inputs)
     _, length, energy, force, _ = inputs
     args.output.mkdir(parents=True, exist_ok=True)
-    report = np.column_stack((np.arange(1, len(energy) - 1), length[1:-1], energy[1:-1], errors))
-    np.savetxt(args.output / "errors.csv", report, delimiter=",", comments="",
-               header="image,length_A,energy_eV,idw_eV,grad_imq_eV,pchip_eV,hermite_eV")
-    with mpl.rc_context({"font.family": ["Atkinson Hyperlegible", "DejaVu Sans"],
-                         "text.color": INK, "axes.labelcolor": INK,
-                         "axes.labelsize": 12, "pdf.fonttype": 42}):
+    report = np.column_stack(
+        (np.arange(1, len(energy) - 1), length[1:-1], energy[1:-1], errors)
+    )
+    np.savetxt(
+        args.output / "errors.csv",
+        report,
+        delimiter=",",
+        comments="",
+        header="image,length_A,energy_eV,idw_eV,grad_imq_eV,pchip_eV,hermite_eV",
+    )
+    with mpl.rc_context(
+        {
+            "font.family": ["Atkinson Hyperlegible", "DejaVu Sans"],
+            "text.color": INK,
+            "axes.labelcolor": INK,
+            "axes.labelsize": 12,
+            "pdf.fonttype": 42,
+        }
+    ):
         fig = draw(length, energy, force, errors)
         for extension in ("png", "pdf", "svg"):
             fig.savefig(args.output / f"holdouts.{extension}", dpi=200)
