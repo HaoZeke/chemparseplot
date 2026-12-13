@@ -22,3 +22,97 @@ bibtex = '''@software{goswami_chemparseplot,
   doi    = {10.5281/zenodo.18529752},
   url    = {https://chemparseplot.rgoswami.me}
 }'''
+
+[[entries]]
+key = "rmsd_map"
+label = "Two-dimensional RMSD projections"
+own = true
+always = false
+doi = "10.1016/j.mex.2026.103851"
+citation = "Goswami, MethodsX 16, 103851 (2026)"
+trigger = "Reaction path mapped by root mean square distance from both endpoints"
+bibtex = '''@article{goswami2026rmsd,
+  author = {Goswami, Rohit},
+  title = {{Two-dimensional RMSD projections for reaction path visualization and validation}},
+  journal = {MethodsX},
+  volume = {16},
+  pages = {103851},
+  year = {2026},
+  doi = {10.1016/j.mex.2026.103851}
+}'''
+
+[[entries]]
+key = "dseams"
+label = "d-SEAMS"
+own = false
+always = false
+doi = "10.1021/acs.jcim.0c00031"
+citation = "Goswami, Goswami and Singh, J. Chem. Inf. Model. 60, 2169-2177 (2020)"
+trigger = "Primitive ring enumeration with pydseams"
+bibtex = '''@article{goswamiDSEAMSDeferredStructural2020,
+  author = {Goswami, Rohit and Goswami, Amrita and Singh, Jayant K.},
+  title = {{d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations}},
+  journal = {Journal of Chemical Information and Modeling},
+  volume = {60},
+  number = {4},
+  pages = {2169--2177},
+  year = {2020},
+  doi = {10.1021/acs.jcim.0c00031}
+}'''
+
+[[entries]]
+key = "eon"
+label = "eOn"
+own = false
+always = false
+doi = "10.1088/0965-0393/22/5/055002"
+citation = "Chill et al., Modelling Simul. Mater. Sci. Eng. 22, 055002 (2014)"
+trigger = "Analysis of a calculation identified as eOn output"
+bibtex = '''@article{chillEONSoftwareLong2014,
+  author = {Chill, Samuel T and Welborn, Matthew and Terrell, Rye and Zhang, Liang and Berthet, Jean-Claude and Pedersen, Andreas and Jónsson, Hannes and Henkelman, Graeme},
+  title = {{EON: software for long time simulations of atomic scale systems}},
+  journal = {Modelling and Simulation in Materials Science and Engineering},
+  volume = {22},
+  number = {5},
+  pages = {055002},
+  year = {2014},
+  doi = {10.1088/0965-0393/22/5/055002}
+}'''
+
+[[entries]]
+key = "gp_dimer"
+label = "GP-dimer"
+own = false
+always = false
+doi = "10.1021/acs.jctc.5c00866"
+citation = "Goswami et al., J. Chem. Theory Comput. 21, 7935-7943 (2025)"
+trigger = "Saddle search identified by eOn as GPRD"
+bibtex = '''@article{goswami2025gpdimer,
+  author = {Goswami, Rohit and Masterov, Maxim and Kamath, Satish and Peña-Torres, Alejandro and Jónsson, Hannes},
+  title = {{Efficient Implementation of Gaussian Process Regression Accelerated Saddle Point Searches with Application to Molecular Reactions}},
+  journal = {Journal of Chemical Theory and Computation},
+  volume = {21},
+  number = {16},
+  pages = {7935--7943},
+  year = {2025},
+  doi = {10.1021/acs.jctc.5c00866}
+}'''
+
+[[entries]]
+key = "plumed"
+label = "PLUMED 2"
+own = false
+always = false
+doi = "10.1016/j.cpc.2013.09.018"
+citation = "Tribello et al., Comput. Phys. Commun. 185, 604-613 (2014)"
+trigger = "Free energy reconstructed from PLUMED hills"
+bibtex = '''@article{tribello2014plumed,
+  author = {Tribello, Gareth A. and Bonomi, Massimiliano and Branduardi, Davide and Camilloni, Carlo and Bussi, Giovanni},
+  title = {{PLUMED 2: New feathers for an old bird}},
+  journal = {Computer Physics Communications},
+  volume = {185},
+  number = {2},
+  pages = {604--613},
+  year = {2014},
+  doi = {10.1016/j.cpc.2013.09.018}
+}'''

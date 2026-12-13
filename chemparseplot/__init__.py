@@ -19,6 +19,9 @@ from chemparseplot._citations import (
 from chemparseplot._citations import (
     format_bibtex as citation_bibtex,
 )
+from chemparseplot._citations import (
+    please_cite as _please_cite,
+)
 
 try:
     from chemparseplot._version import __version__
@@ -31,7 +34,17 @@ except ImportError:
     except PackageNotFoundError:
         __version__ = "0.0.0+unknown"
 
-__all__ = ["__version__", "citation_bibtex", "parse", "units"]
+__all__ = ["__version__", "citation_bibtex", "parse", "please_cite", "units"]
+
+
+def please_cite(key: str = "chemparseplot_software") -> None:
+    """Record a method for the citation note and the BibTeX bibliography.
+
+    An empty call records use of the software alone. Repeated calls for the
+    same method share one entry. Unknown keys raise KeyError.
+    """
+    _please_cite(key)
+
 
 _enable_atexit_citations()
 

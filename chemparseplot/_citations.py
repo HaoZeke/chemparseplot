@@ -26,21 +26,71 @@ class CitationEntry:
     trigger: str
 
 
-SOFTWARE = 'chemparseplot'
-ENV_DISABLE = 'CHEMPARSEPLOT_NO_CITE'
-BIBTEX_FILENAME = 'chemparseplot_citations.bib'
-BANNER_HEADER = 'Please cite the following works for the parsers/plots used in this chemparseplot run:'
+SOFTWARE = "chemparseplot"
+ENV_DISABLE = "CHEMPARSEPLOT_NO_CITE"
+BIBTEX_FILENAME = "chemparseplot_citations.bib"
+BANNER_HEADER = "Please cite the following works for the parsers/plots used in this chemparseplot run:"
 
 ENTRIES: tuple[CitationEntry, ...] = (
     CitationEntry(
-        key='chemparseplot_software',
-        label='chemparseplot (Zenodo)',
-        doi='10.5281/zenodo.18529752',
-        citation='Goswami, chemparseplot: parsers and plotting tools for computational chemistry (Zenodo)',
-        bibtex='@software{goswami_chemparseplot,\n  author = {Goswami, Rohit},\n  title  = {chemparseplot: Parsers and plotting tools for computational chemistry},\n  year   = {2026},\n  doi    = {10.5281/zenodo.18529752},\n  url    = {https://chemparseplot.rgoswami.me}\n}',
+        key="chemparseplot_software",
+        label="chemparseplot (Zenodo)",
+        doi="10.5281/zenodo.18529752",
+        citation="Goswami, chemparseplot: parsers and plotting tools for computational chemistry (Zenodo)",
+        bibtex="@software{goswami_chemparseplot,\n  author = {Goswami, Rohit},\n  title  = {chemparseplot: Parsers and plotting tools for computational chemistry},\n  year   = {2026},\n  doi    = {10.5281/zenodo.18529752},\n  url    = {https://chemparseplot.rgoswami.me}\n}",
         own=True,
         always=True,
-        trigger='Base chemparseplot library (always included)',
+        trigger="Base chemparseplot library (always included)",
+    ),
+    CitationEntry(
+        key="rmsd_map",
+        label="Two-dimensional RMSD projections",
+        doi="10.1016/j.mex.2026.103851",
+        citation="Goswami, MethodsX 16, 103851 (2026)",
+        bibtex="@article{goswami2026rmsd,\n  author = {Goswami, Rohit},\n  title = {{Two-dimensional RMSD projections for reaction path visualization and validation}},\n  journal = {MethodsX},\n  volume = {16},\n  pages = {103851},\n  year = {2026},\n  doi = {10.1016/j.mex.2026.103851}\n}",
+        own=True,
+        always=False,
+        trigger="Reaction path mapped by root mean square distance from both endpoints",
+    ),
+    CitationEntry(
+        key="dseams",
+        label="d-SEAMS",
+        doi="10.1021/acs.jcim.0c00031",
+        citation="Goswami, Goswami and Singh, J. Chem. Inf. Model. 60, 2169-2177 (2020)",
+        bibtex="@article{goswamiDSEAMSDeferredStructural2020,\n  author = {Goswami, Rohit and Goswami, Amrita and Singh, Jayant K.},\n  title = {{d-SEAMS: Deferred Structural Elucidation Analysis for Molecular Simulations}},\n  journal = {Journal of Chemical Information and Modeling},\n  volume = {60},\n  number = {4},\n  pages = {2169--2177},\n  year = {2020},\n  doi = {10.1021/acs.jcim.0c00031}\n}",
+        own=False,
+        always=False,
+        trigger="Primitive ring enumeration with pydseams",
+    ),
+    CitationEntry(
+        key="eon",
+        label="eOn",
+        doi="10.1088/0965-0393/22/5/055002",
+        citation="Chill et al., Modelling Simul. Mater. Sci. Eng. 22, 055002 (2014)",
+        bibtex="@article{chillEONSoftwareLong2014,\n  author = {Chill, Samuel T and Welborn, Matthew and Terrell, Rye and Zhang, Liang and Berthet, Jean-Claude and Pedersen, Andreas and Jónsson, Hannes and Henkelman, Graeme},\n  title = {{EON: software for long time simulations of atomic scale systems}},\n  journal = {Modelling and Simulation in Materials Science and Engineering},\n  volume = {22},\n  number = {5},\n  pages = {055002},\n  year = {2014},\n  doi = {10.1088/0965-0393/22/5/055002}\n}",
+        own=False,
+        always=False,
+        trigger="Analysis of a calculation identified as eOn output",
+    ),
+    CitationEntry(
+        key="gp_dimer",
+        label="GP-dimer",
+        doi="10.1021/acs.jctc.5c00866",
+        citation="Goswami et al., J. Chem. Theory Comput. 21, 7935-7943 (2025)",
+        bibtex="@article{goswami2025gpdimer,\n  author = {Goswami, Rohit and Masterov, Maxim and Kamath, Satish and Peña-Torres, Alejandro and Jónsson, Hannes},\n  title = {{Efficient Implementation of Gaussian Process Regression Accelerated Saddle Point Searches with Application to Molecular Reactions}},\n  journal = {Journal of Chemical Theory and Computation},\n  volume = {21},\n  number = {16},\n  pages = {7935--7943},\n  year = {2025},\n  doi = {10.1021/acs.jctc.5c00866}\n}",
+        own=False,
+        always=False,
+        trigger="Saddle search identified by eOn as GPRD",
+    ),
+    CitationEntry(
+        key="plumed",
+        label="PLUMED 2",
+        doi="10.1016/j.cpc.2013.09.018",
+        citation="Tribello et al., Comput. Phys. Commun. 185, 604-613 (2014)",
+        bibtex="@article{tribello2014plumed,\n  author = {Tribello, Gareth A. and Bonomi, Massimiliano and Branduardi, Davide and Camilloni, Carlo and Bussi, Giovanni},\n  title = {{PLUMED 2: New feathers for an old bird}},\n  journal = {Computer Physics Communications},\n  volume = {185},\n  number = {2},\n  pages = {604--613},\n  year = {2014},\n  doi = {10.1016/j.cpc.2013.09.018}\n}",
+        own=False,
+        always=False,
+        trigger="Free energy reconstructed from PLUMED hills",
     ),
 )
 
@@ -110,12 +160,16 @@ def format_banner(bib_written_path: str = "", include_always: bool = True) -> st
         )
     else:
         lines.append(f"(suppress with --no-cite or {ENV_DISABLE}=1)")
-    lines.append("------------------------------------------------------------------------")
+    lines.append(
+        "------------------------------------------------------------------------"
+    )
     return "\n".join(lines) + "\n"
 
 
 def format_bibtex(include_always: bool = True) -> str:
-    return "\n\n".join(e.bibtex for e in get_citations(include_always=include_always)) + "\n"
+    return (
+        "\n\n".join(e.bibtex for e in get_citations(include_always=include_always)) + "\n"
+    )
 
 
 def write_bibtex(path: str | Path, include_always: bool = True) -> Path:
@@ -154,3 +208,6 @@ def enable_atexit_citations() -> None:
     if not _ATEXIT_REGISTERED:
         atexit.register(emit_citations, None, None, False, True)
         _ATEXIT_REGISTERED = True
+
+
+please_cite = cite

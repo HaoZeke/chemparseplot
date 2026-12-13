@@ -183,6 +183,8 @@ known-first-party = ["chemparseplot"]
 ban-relative-imports = "all"
 
 [tool.ruff.lint.per-file-ignores]
+# Meerkat supplies the registry signature and the literal BibTeX entries.
+"chemparseplot/_citations.py" = ["E501", "EM102", "FBT001", "FBT002", "PLW0603"]
 # Tests can use magic values, assertions, and relative imports
 "scripts/**/*" = [
   "PLC0415",
