@@ -1441,7 +1441,7 @@ def plot_landscape_surface(
     reaction valley coordinates
     (Progress $s$ vs Orthogonal Distance $d$).
 
-    Implements 2D reaction valley projection method from cite:[goswami2026valley].
+    See the RMSD projection in https://doi.org/10.1016/j.mex.2026.103851.
     The method rotates the RMSD plane into reaction progress and orthogonal
     deviation coordinates.
 

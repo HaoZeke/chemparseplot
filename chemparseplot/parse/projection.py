@@ -8,7 +8,7 @@ For NEB paths, reference A is the reactant and B is the product.
 For single-ended methods, A is the initial structure and B is the
 final (saddle or minimum).
 
-Implements the method from :cite:`goswami2026valley`.
+See R. Goswami, MethodsX (2026), https://doi.org/10.1016/j.mex.2026.103851.
 
 ```{versionadded} 1.5.0
 ```
