@@ -154,3 +154,106 @@ def write_neb_explorer(
     path.write_text(document, encoding="utf-8")
     please_cite("rmsd_map")
     return path
+
+
+def write_neb_atlas(
+    destination: str | Path,
+    data: BandMap,
+    atoms,
+    *,
+    title: str = "Nudged elastic band",
+    energy_unit: str = "eV",
+    contact_cutoff: float | None = None,
+    color_by_id: bool = False,
+    cmap=None,
+    include_bibtex: bool = True,
+) -> Path:
+    """Publish the plan, relief, viewer and numerical data from one fitted map.
+
+    Supply a new directory. Its index.html contains the final geometries.
+    The two PDFs, full-size PNGs and web previews share the same fitted field.
+    path.csv contains measured images, field.npz preserves the entire grid
+    without display fading. The manifest includes SHA-256 digests, units and
+    the highest interior image. references.bib lists the methods recorded by
+    chemparseplot in this process. No network connection is required.
+    """
+    import hashlib
+    from tempfile import TemporaryDirectory
+
+    import matplotlib.pyplot as plt
+
+    from chemparseplot import __version__, citation_bibtex
+    from chemparseplot.plot.neb_map import plot_neb_map
+
+    output = Path(destination)
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
+    images = list(atoms)
+    _check_path(data, images)
+    labels, axes = _names(data.projected)
+    output.parent.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        stage = Path(tmp) / "atlas"
+        stage.mkdir()
+        style = {
+            "title": title,
+            "energy_unit": energy_unit,
+            "color_by_id": color_by_id,
+            "cmap": cmap,
+        }
+        write_neb_explorer(
+            stage / "index.html", data, images, contact_cutoff=contact_cutoff, **style
+        )
+        for stem, height in (("plan", False), ("height", True)):
+            fig = plot_neb_map(data, images, show_height=height, **style)
+            try:
+                fig.savefig(stage / f"{stem}.pdf", dpi=210)
+                fig.savefig(stage / f"{stem}.png", dpi=200)
+                fig.savefig(stage / f"{stem}-web.png", dpi=108)
+            finally:
+                plt.close(fig)
+
+        np.savetxt(
+            stage / "path.csv",
+            np.column_stack((np.arange(len(images)), data.positions, data.energy)),
+            delimiter=",",
+            header=",".join(("image", *axes, "energy")),
+            comments="",
+            fmt=["%d", "%.17g", "%.17g", "%.17g"],
+        )
+        field = data.field
+        arrays = {
+            "x": field.x,
+            "y": field.y,
+            "prediction": field.values,
+            "relative_variance": field.relative_variance,
+            "distance": field.distance,
+            "samples": data.samples,
+        }
+        np.savez_compressed(
+            stage / "field.npz", **{k: v for k, v in arrays.items() if v is not None}
+        )
+        if include_bibtex:
+            (stage / "references.bib").write_text(citation_bibtex(), encoding="utf-8")
+        manifest = {
+            "title": title,
+            "chemparseplot": __version__,
+            "method": field.method,
+            "axes": dict(zip(axes, labels, strict=True)),
+            "length_unit": "angstrom",
+            "energy_unit": energy_unit,
+            "contact_cutoff": contact_cutoff,
+            "support_radius": data.support_radius,
+            "images": len(images),
+            "samples": len(data.samples),
+            "highest_interior_image": data.highest,
+            "sha256": {
+                p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in sorted(stage.iterdir())
+            },
+        }
+        (stage / "manifest.json").write_text(
+            json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+        )
+        stage.rename(output)
+    return output
