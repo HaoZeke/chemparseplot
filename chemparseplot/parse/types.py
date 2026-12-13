@@ -67,7 +67,12 @@ class DataclassMapping(Mapping[str, Any]):
 
 @dataclass(frozen=True, slots=True)
 class OrcaNebResult(DataclassMapping):
-    """Structured ORCA NEB result with mapping-style compatibility."""
+    """ORCA energies and barriers in eV, lengths in angstrom.
+
+    Cartesian forces are negative gradients in eV/angstrom. A missing
+    gradient leaves that image's force unknown. Projected derivatives
+    use the tangent to the path in the two endpoint distances.
+    """
 
     energies: np.ndarray
     rmsd_r: np.ndarray | None = None
@@ -81,6 +86,7 @@ class OrcaNebResult(DataclassMapping):
     barrier_reverse: float | None = None
     source: str = "unknown"
     orca_version: str = "unknown"
+    path_length: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         if self.n_images is None:
@@ -110,6 +116,7 @@ class OrcaNebResult(DataclassMapping):
             barrier_reverse=data.get("barrier_reverse"),
             source=str(data.get("source", "unknown")),
             orca_version=str(data.get("orca_version", "unknown")),
+            path_length=_maybe_array("path_length"),
         )
 
 

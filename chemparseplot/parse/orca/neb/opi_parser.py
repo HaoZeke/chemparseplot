@@ -34,7 +34,7 @@ import numpy as np
 
 from chemparseplot.parse.orca._opi import get_opi_output_class, opi_available
 from chemparseplot.parse.types import OrcaNebResult
-from chemparseplot.units import convert_energy_magnitude
+from chemparseplot.units import Q_, convert_energy_magnitude
 
 Backend = Literal["auto", "opi", "legacy"]
 
@@ -67,7 +67,7 @@ class _OpiNebImage:
 
     energy_ev: float
     geometry: _OpiGeometry | None = None
-    gradient: np.ndarray | None = None
+    force: np.ndarray | None = None
 
 
 def parse_orca_neb(
@@ -147,12 +147,23 @@ def _parse_orca_neb_opi(basename: str, working_dir: Path) -> OrcaNebResult:
     """Parse ORCA NEB using OPI only (internal)."""
     Output = _get_opi_output()
 
-    # Parse ORCA output using OPI
     output = Output(basename, working_dir=working_dir)
-    output.parse()
+    # Property tables index each geometry. Orbital files have their own count.
+    if hasattr(output, "parse_property"):
+        output.parse_property()
+    else:
+        output.parse()
+    properties = getattr(output, "results_properties", None)
+    geometries = getattr(properties, "geometries", None)
+    if isinstance(geometries, (list, tuple)):
+        n_images = len(geometries)
+    else:
+        n_images = output.num_results_gbw
+    if not n_images:
+        msg = "No ORCA image geometries found. Supply the band property table or .interp."
+        raise ValueError(msg)
 
     converged = output.terminated_normally()
-    n_images = output.num_results_gbw
     images = [_read_opi_neb_image(output, index=i) for i in range(n_images)]
     energies = np.array([image.energy_ev for image in images])
 
@@ -161,9 +172,12 @@ def _parse_orca_neb_opi(basename: str, working_dir: Path) -> OrcaNebResult:
     rmsd_p = None
     grad_r = None
     grad_p = None
-    forces = [image.gradient for image in images]
+    forces = [image.force for image in images]
 
     if len(images) >= 2 and all(image.geometry is not None for image in images):
+        if len({im.geometry.atomic_numbers for im in images if im.geometry}) != 1:
+            msg = "ORCA atom identities or order differ between images"
+            raise ValueError(msg)
         try:
             atoms_list = [_geometry_to_atoms(image.geometry) for image in images]  # type: ignore[arg-type]
 
@@ -201,43 +215,69 @@ def _parse_orca_neb_opi(basename: str, working_dir: Path) -> OrcaNebResult:
         rmsd_p=rmsd_p,
         grad_r=grad_r,
         grad_p=grad_p,
-        forces=forces if all(f is not None for f in forces) else None,
+        forces=forces if any(f is not None for f in forces) else None,
         converged=converged,
         n_images=n_images,
         barrier_forward=barrier_forward,
         barrier_reverse=barrier_reverse,
         source="opi",
-        orca_version=str(output.orca_version)
-        if hasattr(output, "orca_version")
-        else "unknown",
+        orca_version=str(
+            getattr(getattr(properties, "calculation_status", None), "version", None)
+            or getattr(output, "orca_version", "unknown")
+        ),
     )
 
 
-def _read_opi_neb_image(output, *, index: int) -> _OpiNebImage:
-    """Read one NEB image record from an OPI output object."""
+def _opi_geometry(output, index: int) -> _OpiGeometry | None:
+    """Get element identities and Cartesian coordinates in angstrom."""
+    structure_reader = getattr(output, "get_structure", None)
+    if structure_reader is not None:
+        structure = structure_reader(index=index)
+        if structure is None:
+            return None
+        atoms = tuple(structure.atoms)
+        if atoms:
+            return _OpiGeometry(
+                coordinates=np.array([atom.coordinates.coordinates for atom in atoms]),
+                atomic_numbers=tuple(atom.element.atomic_number for atom in atoms),
+            )
 
-    energy_eh = output.get_final_energy(index=index)
-    geometry = None
-    gradient = None
-
+    # Some readers supply geometry records instead of Structure objects.
     try:
         geom = output.get_geometry(index=index)
-        geometry = _OpiGeometry(
+        return _OpiGeometry(
             coordinates=np.asarray(geom.coordinates.cartesians),
             atomic_numbers=tuple(atom.atomic_number for atom in geom.atoms),
         )
     except (AttributeError, KeyError):
-        geometry = None
+        return None
 
+
+def _read_opi_neb_image(output, *, index: int) -> _OpiNebImage:
+    """Read an indexed energy and optional Cartesian forces in eV/angstrom."""
+    energy_eh = output.get_final_energy(index=index)
+    if energy_eh is None or not np.isfinite(energy_eh):
+        msg = f"Missing or non-finite energy for ORCA image {index}"
+        raise ValueError(msg)
+    geometry = _opi_geometry(output, index)
     try:
-        gradient = np.asarray(output.get_gradient(index=index))
+        gradient = output.get_gradient(index=index)
     except (AttributeError, KeyError):
         gradient = None
-
+    force = None
+    if gradient is not None:
+        cartesian = np.asarray(gradient, dtype=float).reshape(-1, 3)
+        if not np.isfinite(cartesian).all() or (
+            geometry is not None and cartesian.shape != geometry.coordinates.shape
+        ):
+            msg = f"Invalid Cartesian gradient for ORCA image {index}"
+            raise ValueError(msg)
+        bohr = Q_(1.0, "bohr").to("angstrom").magnitude
+        force = -convert_energy_magnitude(cartesian, "eV", source_unit="hartree") / bohr
     return _OpiNebImage(
-        energy_ev=energy_eh * 27.211386245988,
+        energy_ev=float(convert_energy_magnitude(energy_eh, "eV", source_unit="hartree")),
         geometry=geometry,
-        gradient=gradient,
+        force=force,
     )
 
 
@@ -258,21 +298,20 @@ def _calculate_rmsd(ref: Any, mobile: Any) -> float:
 
 
 def _compute_synthetic_gradients(rmsd_r, rmsd_p, forces, atoms_list):
-    """Compute synthetic gradients for landscape plotting."""
-    # Simple projection of forces onto RMSD coordinates
-    # This is a simplified version - full implementation would use IRA
-    grad_r = np.zeros_like(rmsd_r)
-    grad_p = np.zeros_like(rmsd_p)
+    """Minimum-norm gradient preserving signed work along the observed band.
 
-    if forces[0] is not None:
-        # Project forces onto RMSD direction
-        for i, force in enumerate(forces):
-            if force is not None:
-                force_norm = np.linalg.norm(force)
-                grad_r[i] = -force_norm * (rmsd_r[i] / max(rmsd_r.max(), 1e-10))
-                grad_p[i] = -force_norm * (rmsd_p[i] / max(rmsd_p.max(), 1e-10))
-
-    return grad_r, grad_p
+    For displacements dX and projected increments (dr, dp), require
+    g_r dr + g_p dp = -F . dX. No normal derivative is measured.
+    """
+    if all(force is None for force in forces):
+        return np.zeros_like(rmsd_r), np.zeros_like(rmsd_p)
+    xyz = np.asarray([atoms.get_positions() for atoms in atoms_list])
+    displacement = np.gradient(xyz, axis=0)
+    work = -np.einsum("ijk,ijk->i", np.asarray(forces), displacement)
+    dr, dp = np.gradient(rmsd_r), np.gradient(rmsd_p)
+    norm_sq = dr**2 + dp**2
+    scale = np.divide(work, norm_sq, out=np.full_like(work, np.nan), where=norm_sq > 0)
+    return dr * scale, dp * scale
 
 
 def parse_orca_neb_fallback(
@@ -314,4 +353,5 @@ def parse_orca_neb_fallback(
         barrier_forward=peak - float(energies[0]),
         barrier_reverse=peak - float(energies[-1]),
         source="legacy_interp",
+        path_length=np.asarray(last.arc_dist.to("angstrom").magnitude),
     )
