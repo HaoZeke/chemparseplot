@@ -3,11 +3,8 @@
 # SPDX-License-Identifier: MIT
 """Primitive rings and the bridges between them, drawn with xyzrender.
 
-The rings are the ones ``pydseams.yoda.ringNetwork`` returns for the neighbour
-list this module builds. xyzrender can also paint ``hull="rings"`` from its
-own bond perception. That detector is not used here. The hulls, the dashed
-bridges, and the optional query markers are a picture of the list handed to
-``ringNetwork``.
+The rings come from the explicit bond graph passed to pydseams.
+The hulls, dashed bridges and query markers all use that same graph.
 
 The neighbour list is not periodic. A distance cutoff is a number the caller
 measures between the longest bond and the shortest nonbonded contact. Passing
@@ -147,6 +144,19 @@ def _nlist(adj: Sequence[set[int]]) -> list[list[int]]:
     return [[i, *sorted(nbrs)] for i, nbrs in enumerate(adj)]
 
 
+def _enumerate_rings(adj, max_depth, updater):
+    """Use a supplied trajectory updater or enumerate the exact graph in CSR."""
+    if updater is not None:
+        return updater.update(_nlist(adj))
+    ds = _import_pydseams()
+    if hasattr(ds, "primitive_rings"):
+        offsets = np.zeros(len(adj) + 1, dtype=np.int64)
+        offsets[1:] = np.cumsum([len(row) for row in adj])
+        columns = np.fromiter((j for row in adj for j in sorted(row)), dtype=np.int64)
+        return ds.primitive_rings(offsets, columns, max_size=int(max_depth))
+    return ds.yoda.ringNetwork(_nlist(adj), int(max_depth))
+
+
 def _girth(adj: list[set[int]], u: int, v: int) -> int | None:
     """Length of a shortest cycle through uv, or None when uv is a bridge."""
     adj[u].remove(v)
@@ -197,12 +207,7 @@ def report_from_bonds(
     """
     edges = _as_edges(bonds, n_atoms)
     adj = _adjacency(n_atoms, edges)
-    rows = _nlist(adj)
-    raw = (
-        updater.update(rows)
-        if updater is not None
-        else _import_pydseams().yoda.ringNetwork(rows, int(max_depth))
-    )
+    raw = _enumerate_rings(adj, max_depth, updater)
     rings: list[tuple[int, ...]] = []
     for ring in raw:
         verts = [int(v) for v in ring]
@@ -751,7 +756,9 @@ def track_queries(
         msg = f"{len(frames)} molecule frames and {points.shape[0]} query frames"
         raise ValueError(msg)
     packed: list[tuple[RingReport, tuple[Assignment, ...], np.ndarray]] = []
-    updater = _import_pydseams().yoda.RingUpdater(int(max_depth))
+    ds = _import_pydseams()
+    updater_type = getattr(getattr(ds, "yoda", None), "RingUpdater", None)
+    updater = updater_type(int(max_depth)) if updater_type is not None else None
     for frame_index, ((symbols, coords, bonds), pts) in enumerate(
         zip(frames, points, strict=True)
     ):

@@ -80,7 +80,9 @@ test = [
   "scipy>=1.11",
   "xyzrender>=0.3.8",
   "solvis-tools>=0.1.5",
-  "pydseamslib>=2.11.1",
+  # The incremental comparison instantiates yoda.RingUpdater directly.
+  # The rings extra also supports the public CSR interface in 2.16+.
+  "pydseamslib>=2.11.1,<2.16",
 ]
 lint = ["ruff>=0.1.6"]
 [project.urls]
