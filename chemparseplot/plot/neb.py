@@ -400,6 +400,11 @@ def _render_atoms(
     # "auto" means: xyzrender auto-orients, other backends use default side view
     effective_rotation = rotation if rotation != "auto" else "0x,90y,0z"
 
+    if renderer is None:
+        from importlib.util import find_spec
+
+        renderer = "xyzrender" if find_spec("xyzrender") is not None else "spheres"
+
     if renderer == "spheres":
         from chemparseplot.plot.render import covalent_radius, element_color
         from chemparseplot.plot.spheres import render_spheres
@@ -594,7 +599,7 @@ def plot_structure_strip(
     rotation="0x,90y,0z",
     theme_color="black",
     max_cols=6,
-    renderer="xyzrender",
+    renderer=None,
     col_spacing=1.5,
     show_dividers=False,
     xyzrender_config="paton",
@@ -612,9 +617,9 @@ def plot_structure_strip(
 
     Parameters
     ----------
-    renderer : str
-        Rendering backend: ``"ase"``, ``"xyzrender"``, ``"solvis"``,
-        or ``"ovito"``.
+    renderer : str or None
+        Use ``"xyzrender"`` when installed and ``"spheres"`` otherwise.
+        Explicit choices also include ``"ase"``, ``"solvis"`` and ``"ovito"``.
     col_spacing : float
         Horizontal spacing between structure images in data units.
     show_dividers : bool
@@ -844,7 +849,7 @@ def plot_structure_inset(
     zoom=0.4,
     rotation="0x,90y,0z",
     arrow_props=None,
-    renderer="xyzrender",
+    renderer=None,
     perspective_tilt=0.0,
     xyzrender_config="paton",
 ) -> Any:
@@ -852,8 +857,9 @@ def plot_structure_inset(
 
     Parameters
     ----------
-    renderer : str
-        Rendering backend: ``"ase"`` (default) or ``"xyzrender"``.
+    renderer : str or None
+        Use ``"xyzrender"`` when installed and ``"spheres"`` otherwise.
+        Explicit choices also include ``"ase"``, ``"solvis"`` and ``"ovito"``.
 
     ```{versionadded} 0.1.0
     ```
