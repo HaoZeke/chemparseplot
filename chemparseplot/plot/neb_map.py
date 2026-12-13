@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+import contourpy
 import matplotlib as mpl
 import matplotlib.patheffects as effects
 import matplotlib.pyplot as plt
@@ -19,6 +20,7 @@ from matplotlib import font_manager
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
+from scipy.interpolate import RegularGridInterpolator
 
 from chemparseplot import please_cite
 from chemparseplot.parse.eon.contacts import _identity
@@ -37,6 +39,7 @@ _LINE = "#c7d4d7"
 _GOLD = "#ffcc41"
 _RED = "#b33223"
 _WHITE = "#ffffff"
+_VARIANCE_DASHES = {0.05: (7, 3), 0.50: (4, 2), 0.95: (1.4, 2)}
 _MIN_BEADS = 3
 _MAX_REFS = 3
 _SITE_COLORS = (
@@ -85,7 +88,7 @@ class BandMap:
     references: tuple[MapReference, ...]
     reference_xy: np.ndarray
     projected: bool
-    support_radius: float
+    support_radius: float | None
 
     @property
     def highest(self) -> int:
@@ -106,17 +109,15 @@ def _window(xy):
 
 
 def _support(xy, radius):
-    if radius is not None:
-        if not np.isfinite(radius) or radius <= 0:
-            msg = "support_radius must be finite and positive in angstrom"
-            raise ValueError(msg)
-        return float(radius)
-    gaps = np.linalg.norm(np.diff(xy, axis=0), axis=1)
-    span = np.ptp(xy, axis=0).max()
-    if not span:
+    if not np.ptp(xy, axis=0).max():
         msg = "All final images occupy the same point in the RMSD plane"
         raise ValueError(msg)
-    return float(np.clip(2.1 * np.median(gaps), 0.09 * span, 0.22 * span))
+    if radius is None:
+        return None
+    if not np.isfinite(radius) or radius <= 0:
+        msg = "support_radius must be finite and positive in angstrom"
+        raise ValueError(msg)
+    return float(radius)
 
 
 def fit_neb_map(
@@ -145,10 +146,10 @@ def fit_neb_map(
     gradient components in energy units per angstrom. The default RBF needs
     only the energies. Set ``fit_last`` to keep the history as context only.
 
-    The default support radius is 2.1 median projected bead spacings bounded
-    by 9 and 22 percent of the larger path span. This is a geometric display
-    cutoff, separate from the model's relative variance. The field stores
-    all predictions including those beyond the cutoff.
+    The map and relief cover the entire fitted grid. Dashed contours
+    indicate relative predictive variance where the model provides it.
+    An explicit ``support_radius`` in angstrom masks distant predictions
+    for display only. All predictions remain available in the field.
     """
     r, p, energy = (np.asarray(a, dtype=float) for a in (r, p, energy))
     if steps is None:
@@ -218,20 +219,36 @@ def fit_neb_map(
 def _field_display(data):
     field = data.field
     values = field.values
-    fraction = field.distance / data.support_radius
-    shown = np.isfinite(values) & (fraction <= 1)
+    shown = np.isfinite(values)
+    fade = np.ones_like(values)
+    if data.support_radius is not None:
+        fraction = field.distance / data.support_radius
+        shown &= fraction <= 1
+        fade = 1 - np.clip((fraction - 0.56) / 0.44, 0, 1)
     if not shown.any():
         msg = "No grid nodes within support_radius. Increase the display radius."
         raise ValueError(msg)
-    # The same limits include every visible prediction and every measured
-    # height. Large off-path extrapolations do not set the colour range.
+    # The colour bar and the height scale include the full displayed fit.
     limits = np.r_[data.energy, values[shown]]
     lo, hi = limits.min(), limits.max()
     if hi <= lo:
         delta = max(abs(lo) * 1e-6, 1e-6)
         lo, hi = lo - delta, hi + delta
-    fade = 1 - np.clip((fraction - 0.56) / 0.44, 0, 1)
     return np.ma.array(values, mask=~shown), fade, Normalize(lo, hi)
+
+
+def _variance_lines(surface):
+    """Trace isolines on the common grid, lifting each vertex to its fitted energy."""
+    variance = surface.relative_variance
+    if variance is None:
+        return
+    x, y = surface.x[0, :], surface.y[:, 0]
+    generator = contourpy.contour_generator(x=x, y=y, z=variance, line_type="Separate")
+    height = RegularGridInterpolator((y, x), surface.values, bounds_error=False)
+    for level, pattern in _VARIANCE_DASHES.items():
+        for points in generator.lines(level):
+            coordinates = np.column_stack((points, height(points[:, ::-1])))
+            yield level, pattern, coordinates
 
 
 def _names(projected):
@@ -281,13 +298,11 @@ def _draw_plan(ax, data, field, fade, norm, cmap):
         xx, yy, field, levels=levels, colors=_INK, alpha=0.28,
         linewidths=0.48, zorder=2,
     )
-    variance = surface.relative_variance
-    if variance is not None:
-        contour = ax.contour(
-            xx, yy, variance, levels=[0.05, 0.5], colors=_SLATE,
-            linewidths=1, linestyles="--", zorder=3,
+    for _, pattern, coords in _variance_lines(surface):
+        ax.plot(
+            *coords[:, :2].T, color=_INK, lw=1.05, ls=(0, pattern), zorder=3,
+            path_effects=[effects.withStroke(linewidth=2.35, foreground=_WHITE)],
         )
-        contour.set_path_effects([effects.withStroke(linewidth=2.2, foreground=_WHITE)])
     x, y = data.positions.T
     ax.plot(x[[0, -1]], y[[0, -1]], lw=1.2, ls=":", color=_INK, zorder=4)
     ax.scatter(
@@ -388,6 +403,11 @@ def _draw_height(ax, data, field, fade, norm, cmap, unit):
         linewidth=0, antialiased=False, shade=False, rasterized=True, zorder=1,
     )
     mesh.set_label("Fitted energy")
+    for _, pattern, coords in _variance_lines(surface):
+        ax.plot(
+            *coords.T, color=_INK, lw=0.93, ls=(0, pattern), zorder=2,
+            path_effects=[effects.withStroke(linewidth=2.05, foreground=_WHITE)],
+        )
     x, y = data.positions.T
     z = data.energy
     ax.plot(x, y, zs=floor, ls=":", lw=1.6, color=_SLATE, zorder=2)
@@ -594,10 +614,13 @@ def _figure_key(fig, data, xx, yy, width):
         line(ls=":", label="Endpoint line"),
     ]
     if data.field.relative_variance is not None:
-        handles.append(line(ls="--", label="Relative variance  0.05, 0.50"))
+        handles.extend(
+            line(ls=(0, pattern), label=f"Relative variance  {level:.2f}", lw=1.05)
+            for level, pattern in _VARIANCE_DASHES.items()
+        )
     fig.legend(
         handles=handles, loc="center", bbox_to_anchor=(xx + width / 2, yy),
-        frameon=False, ncol=2, fontsize=10.7, handlelength=2.3,
+        frameon=False, ncol=2 if width < 0.6 else 3, fontsize=10.7, handlelength=2.5,
         borderpad=0, columnspacing=1.2, labelspacing=0.55,
     )
 
