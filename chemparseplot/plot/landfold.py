@@ -149,6 +149,7 @@ def plot_fes(
     support_radius: float | None = None,
     figsize: tuple[float, float] = (5.6, 4.8),
     dpi: int = 170,
+    return_surface: bool = False,
 ):
     """GP landscape of a landfold FES (same stack as NEB visuals).
 
@@ -170,11 +171,18 @@ def plot_fes(
     surface_fit
         Default thins the cloud to 300 fit points. The markers, distance mask
         and colour scale use all retained observations.
+    return_surface
+        Return ``(figure, surface)`` with the evaluated field, distance to data
+        and signed residuals at every displayed observation. The residuals
+        include training sites and cannot estimate generalization error.
     support_radius
         Fade fitted cells beyond this distance from an observation, in plane units.
     """
     _validate_fmax(fmax)
     if method == "grid":
+        if return_surface:
+            msg = "The native grid has no fitted surface to evaluate"
+            raise ValueError(msg)
         if fes_result is None or cloud is not None:
             msg = "The grid method needs a Landfold grid"
             raise ValueError(msg)
@@ -241,7 +249,7 @@ def plot_fes(
         msg = "rbf_smooth must be finite and positive"
         raise ValueError(msg)
     fig, ax = plt.subplots(figsize=figsize, dpi=dpi, facecolor="white")
-    plot_landscape_surface(
+    surface = plot_landscape_surface(
         ax,
         s1,
         s2,
@@ -254,6 +262,7 @@ def plot_fes(
         cmap=RUHI_THEME.cmap_landscape,
         show_pts=show_pts,
         color_observations=True,
+        evaluate_observations=return_surface,
         observations=observations,
         fade_distance_above=support_radius,
         surface_fit=replace(fit, auto_thin=False),
@@ -271,4 +280,4 @@ def plot_fes(
     ax.set_ylabel(ylabel)
     ax.set_aspect("equal", adjustable="box")
     fig.tight_layout()
-    return fig
+    return (fig, surface) if return_surface else fig

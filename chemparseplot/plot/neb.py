@@ -1397,13 +1397,24 @@ class SurfaceFitConfig:
 
 @dataclass(frozen=True)
 class LandscapeSurface:
-    """The grid ``plot_landscape_surface`` evaluated: coordinates and the
-    relative variance (0 smallest on the grid, 1 largest; None when flat)."""
+    """Numerical data behind the contours, in the coordinates of the plot.
+
+    ``values`` stores predictions before any fading. ``relative_variance``
+    ranges from zero to one over this grid, or is absent for a flat field
+    or a model without variance. ``distance`` is the distance from each
+    grid node to the nearest observation, in plane units. ``residuals`` is
+    prediction minus measurement in input units and display-table order.
+    ``method`` reports the kernel actually used, including any fallback.
+    """
 
     x: np.ndarray
     y: np.ndarray
     relative_variance: np.ndarray | None
     norm: mpl.colors.Normalize | None = None
+    values: np.ndarray | None = None
+    distance: np.ndarray | None = None
+    residuals: np.ndarray | None = None
+    method: str | None = None
 
 
 def landscape_colorbar(ax, label):
@@ -1449,7 +1460,8 @@ def plot_landscape_surface(
     fade_distance_above: float | None = None,
     color_observations: bool = False,
     observations: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
-) -> Any:
+    evaluate_observations: bool = False,
+) -> LandscapeSurface:
     """Plot the 2D landscape surface using reaction valley projection.
 
     If project_path evaluates to True, the plot maps into
@@ -1496,6 +1508,9 @@ def plot_landscape_surface(
         deterministic data-support mask independent of model uncertainty.
     color_observations : bool
         Colour markers by measured values on the same scale as the fitted field.
+    evaluate_observations : bool
+        Evaluate the model at all observation coordinates, including points
+        omitted from the fit, and compute the distance grid. Off by default.
     observations : tuple of arrays, optional
         Full x, y and measurement vectors for rendering when the caller
         supplies a subset for fitting. Coordinates use the input basis.
@@ -1717,12 +1732,13 @@ def plot_landscape_surface(
             best_ls = getattr(learner, "ls", getattr(learner, "epsilon", h_ls))
             best_noise = getattr(learner, "noise", getattr(learner, "sm", h_noise))
             if best_ls is None or not np.isfinite(best_ls) or float(best_ls) <= 0.0:
-                log.warning("Optimization returned invalid length scale; using hint %s", h_ls)
+                log.warning("Invalid fitted length scale. Using hint %s", h_ls)
                 best_ls = h_ls
             if best_noise is None or not np.isfinite(best_noise) or float(best_noise) < 0.0:
                 best_noise = h_noise
         except Exception as e:
-            log.warning(f"Optimization failed: {e}")
+            log.warning("Optimization failed: %s", e)
+            best_ls, best_noise = h_ls, h_noise
 
     # --- 3. Prediction and Variance ---
     if project_path:
@@ -1816,13 +1832,20 @@ def plot_landscape_surface(
         zorder=10,
         extend="both",
     )
-    if fade_distance_above is not None:
+    residuals = support_distance = None
+    if evaluate_observations:
+        measured = np.column_stack((rmsd_r, rmsd_p))
+        residuals = np.asarray(rbf(measured), dtype=float).reshape(-1) - z_data
+    if evaluate_observations or fade_distance_above is not None:
         support_x = s_data if project_path else rmsd_r
         support_y = d_data if project_path else rmsd_p
         # Bound storage by grid size plus sample count, even for long movies.
         samples = KDTree(np.column_stack((support_x, support_y)))
         support_distance, _ = samples.query(np.stack((xg, yg), axis=-1))
-        if support_distance.max() > fade_distance_above:
+        if (
+            fade_distance_above is not None
+            and support_distance.max() > fade_distance_above
+        ):
             ax.contourf(
                 xg,
                 yg,
@@ -1927,6 +1950,10 @@ def plot_landscape_surface(
         y=yg,
         relative_variance=var_grid,
         norm=norm,
+        values=zg,
+        distance=support_distance,
+        residuals=residuals,
+        method=method,
     )
 
 

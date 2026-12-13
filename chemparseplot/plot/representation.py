@@ -46,6 +46,7 @@ def plot_energy(
     extra_points: dict[str, tuple] | None = None,
     figsize: tuple[float, float] = (5.6, 4.8),
     dpi: int = 170,
+    return_surface: bool = False,
 ):
     """GP landscape of potential energy on the representation plane.
 
@@ -58,6 +59,10 @@ def plot_energy(
     project_path
         Rotate RMSD ``(r, p)`` to ``(s, d)``. Default true for
         ``frame="rmsd"``, false for an already-rotated or landfold plane.
+    return_surface
+        Return ``(figure, surface)`` with the evaluated field, distance to data
+        and signed residuals at every displayed observation. The residuals
+        include training sites and cannot estimate generalization error.
     support_radius
         Fade the surface beyond this distance from an observation, in plane units.
     """
@@ -104,7 +109,7 @@ def plot_energy(
                 label: project_to_sd(np.atleast_1d(pt[0]), np.atleast_1d(pt[1]), basis)
                 for label, pt in extra_points.items()
             }
-    plot_landscape_surface(
+    surface = plot_landscape_surface(
         ax,
         x,
         y,
@@ -118,6 +123,7 @@ def plot_energy(
         cmap=RUHI_THEME.cmap_landscape,
         show_pts=show_pts,
         color_observations=True,
+        evaluate_observations=return_surface,
         fade_distance_above=support_radius,
         surface_fit=fit,
         n_inducing=n_inducing,
@@ -139,4 +145,4 @@ def plot_energy(
     landscape_colorbar(ax, clabel)
     ax.set_aspect("equal", adjustable="box")
     fig.tight_layout()
-    return fig
+    return (fig, surface) if return_surface else fig
