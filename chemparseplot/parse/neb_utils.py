@@ -87,6 +87,28 @@ def calculate_landscape_coords(
     return rmsd_a, rmsd_b
 
 
+def _arc_derivative(values: np.ndarray, lengths: np.ndarray) -> np.ndarray:
+    """Differentiate samples along consecutive segments of the projected path.
+
+    The quadratic through three samples gives each adjacent secant the
+    weight of the opposite interval. At a repeated image only the moving
+    side supplies a derivative. Two stationary sides give zero.
+    """
+    result = np.zeros_like(values, dtype=float)
+    if values.size < _MIN_GRADIENT_POINTS:
+        return result
+    slopes = np.divide(
+        np.diff(values), lengths, out=np.zeros_like(lengths), where=lengths > 0
+    )
+    result[0], result[-1] = slopes[0], slopes[-1]
+    left, right = lengths[:-1], lengths[1:]
+    total = left + right
+    weight = np.divide(right, total, out=np.zeros_like(total), where=total > 0)
+    interior = weight * slopes[:-1] + (1 - weight) * slopes[1:]
+    result[1:-1] = np.where((left > 0) & (right > 0), interior, slopes[:-1] + slopes[1:])
+    return result
+
+
 def compute_synthetic_gradients(
     rmsd_r: np.ndarray,
     rmsd_p: np.ndarray,
@@ -176,8 +198,9 @@ def compute_synthetic_gradients(
         speed_sq = dr**2 + dp**2
         scale = np.divide(-f_para, speed_sq, out=np.full(n, np.nan), where=speed_sq > 0)
         return dr * scale, dp * scale
-    dr = np.gradient(rmsd_r)
-    dp = np.gradient(rmsd_p)
+    lengths = np.hypot(np.diff(rmsd_r), np.diff(rmsd_p))
+    dr = _arc_derivative(rmsd_r, lengths)
+    dp = _arc_derivative(rmsd_p, lengths)
     norm_ds = np.sqrt(dr**2 + dp**2)
     norm_ds[norm_ds == 0] = 1.0
     tr = dr / norm_ds

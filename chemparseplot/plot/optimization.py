@@ -444,9 +444,12 @@ def plot_relative_error(
 def estimate_parallel_force(rmsd_a, rmsd_b, energy):
     """Estimate -dE/ds on the sampled path in the two-dimensional RMSD plane.
 
-    The numerator and denominator use the same one-sided or centred stencil.
-    Repeated locations with no intervening motion have no resolved tangent.
+    Use a local quadratic in projected arc length at interior samples
+    and a secant at either endpoint. Repeated positions contribute no
+    slope along their zero-length segment.
     """
+    from chemparseplot.parse.neb_utils import _arc_derivative
+
     a, b, values = (np.asarray(v, dtype=float) for v in (rmsd_a, rmsd_b, energy))
     if values.ndim != 1 or a.shape != values.shape or b.shape != values.shape:
         msg = "Each path sample must have two coordinates and one energy"
@@ -454,12 +457,7 @@ def estimate_parallel_force(rmsd_a, rmsd_b, energy):
     if not all(np.isfinite(v).all() for v in (a, b, values)):
         msg = "Path coordinates and energies must be finite"
         raise ValueError(msg)
-    force = np.zeros_like(values)
-    if values.size >= _MIN_GRADIENT_POINTS:
-        arc = np.r_[0.0, np.cumsum(np.hypot(np.diff(a), np.diff(b)))]
-        ds = np.gradient(arc)
-        np.divide(-np.gradient(values), ds, out=force, where=ds > 0)
-    return force
+    return -_arc_derivative(values, np.hypot(np.diff(a), np.diff(b)))
 
 
 def render_single_ended_landscape(
