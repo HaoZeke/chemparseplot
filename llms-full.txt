@@ -15,9 +15,21 @@ Left out of this file: [Contributing Guidelines](https://chemparseplot.rgoswami.
 Source: https://chemparseplot.rgoswami.me/
 
 :description: Parse computational chemistry output and plot reaction paths, energy scans and molecular structures with chemparseplot. Explore Python examples and API guides.
-:cover: https://chemparseplot.rgoswami.me/_images/cage-web.png
+:cover: https://chemparseplot.rgoswami.me/_images/grignard-height-web.png
 
 **`chemparseplot`: Chemical Parsers and Plotters**
+
+Follow a Grignard addition in two dimensions. Select a point to
+inspect its geometry. Switch to the height view to compare the
+measured energies with the Gaussian process.
+
+![The measured Grignard path rises to 1.223 eV. Steep peaks in the fitted surface lie away from the band. The Birkholz structure sits above the path in the plan.](/_figures/methods/grignard-height-web.png)
+
+*The highest image and the Birkholz structure nearly coincide along the direction of progress. Across the path they differ by 0.408 Å.*
+
+[Explore the Grignard path](https://chemparseplot.rgoswami.me/grignard.html) ·
+[Build a map from Python](https://chemparseplot.rgoswami.me/tutorials/neb-corpus) ·
+[Print the plate](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c455351b1a0e42cc9cf0674a5226416b7066dbf7/methods/grignard-height.pdf)
 
 How many rings close a carbon cage? Which step in a saddle search
 sets the barrier? Open the calculation behind each figure and check.
@@ -1015,6 +1027,186 @@ A full Hessian would be needed to count unstable modes.
 The peak in the upper trace describes the route the optimizer took.
 
 Data from [rgpycrumbs](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/LICENSE), © Rohit Goswami, MIT.
+
+## From a band to an interactive energy map
+
+Source: https://chemparseplot.rgoswami.me/tutorials/neb-corpus
+
+### How do the atoms move at the highest image?
+
+[Open the five-site path](https://chemparseplot.rgoswami.me/pentamer.html). Choose image 7, turn the cluster and toggle
+**Height**. The line through the mesh uses the energies at the
+individual images. You can inspect each one in the table.
+
+![A chain of fifteen measured energies over the full fitted surface, with matching views of the five sites.](/_figures/interactive/pentamer-web.png)
+
+*The highest interior image lies 0.623232 eV above the reactant. The 390 observations belong to 26 bands, each with 15 images.*
+
+#### Read the calculation
+
+Use the [cluster script](https://github.com/HaoZeke/rgpycrumbs/blob/26b8ad40c65648bbd1a6a97c542381429dab35ce/examples/neb/cluster_rotation.py) from the [rgpycrumbs tutorial](https://rgpycrumbs.rgoswami.me/tutorials/neb-corpus). Save it as
+`cluster_rotation.py` and choose a new directory called `cluster`.
+
+```bash
+uv run --script cluster_rotation.py cluster
+```
+
+The script minimises the endpoints with rgmin and runs the climbing
+image band with rgsaddle and the Lennard-Jones potential in rgpot.
+Each site has a persistent ID. The well depth is 1 eV and σ is 1 Å.
+
+Save the Python blocks below in order as `map_band.py`. The first
+reads the stamped frames from the [readcon-db](https://github.com/lode-org/readcon-db) corpus and identifies
+the highest interior image. Each energy and geometry comes from
+the same frame.
+
+```python
+import numpy as np
+from chemparseplot.parse.eon.neb_history import (
+    history_to_landscape_df, read_neb_history,
+)
+
+bands = read_neb_history("cluster/readcon.db")
+last = bands[-1]
+bead, length, energy, force, curvature = last.profile()
+peak = 1 + np.argmax(energy[1:-1])
+print(len(bands), len(bead), peak, round(float(energy[peak]), 6))
+```
+
+```text
+26 15 7 0.623232
+```
+
+The rows of `profile()` give the image number, path length in Å,
+relative energy in eV, parallel force in eV/Å and lowest eigenvalue
+when available. Missing interior forces stay NaN. A missing energy
+raises an error. For eOn, an unnumbered final path follows the
+numbered bands. Select a single run with `trajectory_ids` when the
+corpus contains several runs with overlapping band numbers.
+
+#### Keep the atom identities
+
+```python
+from chemparseplot.parse.eon.contacts import band_contacts
+
+for graph in band_contacts(last.atoms, cutoff=1.32):
+    if graph.entered or graph.left:
+        print(graph.index, graph.entered, graph.left, graph.rings)
+```
+
+```text
+3 () ((3, 4),) {3: 4, 4: 1}
+12 ((0, 1),) () {3: 7}
+```
+
+The d-SEAMS graph loses the contact between atoms 3 and 4 at
+image 3. At image 12, atoms 0 and 1 form a contact. Changing the
+cutoff changes this geometrical test. Each ID keeps its colour in
+the figure.
+
+#### Fit the entire plane
+
+The two coordinates are the root mean square distances to the
+reactant and product of the last band. [readcon-ops](https://github.com/lode-org/readcon-ops) removes
+rigid motion at fixed correspondence. The projection preserves
+handedness. The energy zero is the final reactant for every band.
+
+```python
+from chemparseplot.plot.neb_map import fit_neb_map, plot_neb_map
+from chemparseplot.plot.neb_viewer import write_neb_explorer
+
+table = history_to_landscape_df(bands)
+
+def column(name):
+    return table[name].to_numpy()
+
+data = fit_neb_map(
+    column("r"), column("p"), column("z"), steps=column("step"),
+    grad_r=column("grad_r"), grad_p=column("grad_p"),
+    method="grad_imq", rbf_smooth=0.075,
+    surface_fit={"optimize": False, "smoothing": 1e-5},
+)
+np.testing.assert_allclose(data.energy, energy - energy[0], atol=1e-10)
+print(data.field.values.shape, data.highest)
+```
+
+```text
+(150, 150) 7
+```
+
+The samples constrain the derivative along each path. The model
+estimates the variation transverse to it. Inspect the arrays
+`data.field.values` and `data.field.relative_variance` together.
+The dashed contours at 0.05, 0.50 and 0.95 use the relative range
+of the variance on this grid. The colour extends across the field.
+For a path without forces choose an energy-only model such as
+`method="rbf"` and omit both gradient arguments.
+
+#### Write the plate and viewer
+
+```python
+title = "Five sites exchange places"
+fig = plot_neb_map(data, last.atoms, title=title, color_by_id=True, show_height=True)
+fig.savefig("pentamer.pdf", dpi=210)
+write_neb_explorer(
+    "pentamer.html", data, last.atoms, title=title,
+    color_by_id=True, contact_cutoff=1.32,
+)
+```
+
+Run the script alongside `cluster`. The calculation uses double
+precision. The command installs the plotting, trajectory and graph
+dependencies in a uv environment.
+
+```bash
+JAX_ENABLE_X64=True uv run --no-project --python 3.12 \
+  --with 'chemparseplot[plot,neb,compute,rings] @ git+https://github.com/HaoZeke/chemparseplot.git@70dd824f6041bcce0d780e6f6a97d66a63afbcde' \
+  --with 'rgpycrumbs @ git+https://github.com/HaoZeke/rgpycrumbs.git@26b8ad40c65648bbd1a6a97c542381429dab35ce' \
+  --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
+  --with scipy --with jax python map_band.py
+```
+
+Open `pentamer.pdf` to print the plate. The standalone
+`pentamer.html` embeds the grid and coordinates and works offline.
+For the original endpoint axes set `project_path=False` when
+fitting the map. Omit `show_height=True` to use the space for the
+two-dimensional view.
+
+#### Compare independent structures
+
+![The star for the ORCA reference almost coincides with the highest cycloaddition image. The inset separates the two positions.](/_figures/methods/cycloaddition-web.png)
+
+*The ORCA reference lies within 0.010 Å of the highest image in the projected plane. The inset separates the two markers.*
+
+[Explore the cycloaddition](https://chemparseplot.rgoswami.me/cycloaddition.html) · [Print the height view](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c455351b1a0e42cc9cf0674a5226416b7066dbf7/methods/cycloaddition-height.pdf)
+
+A star locates an independent reference structure. It carries no
+energy. In the Grignard example the star and the diamond have
+nearly the same progress along the endpoint line, yet the difference
+in their transverse coordinates is 0.408 Å.
+
+![The measured Grignard path rises to 1.223 eV. Steep peaks in the fitted surface lie away from the band. The Birkholz structure sits above the path in the plan.](/_figures/methods/grignard-height-web.png)
+
+*The highest energy on the measured band is 1.223 eV. The model predicts values up to 4.570 eV in the extrapolated field.*
+
+[Inspect the Grignard path](https://chemparseplot.rgoswami.me/grignard.html) · [Print the endpoint map](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c455351b1a0e42cc9cf0674a5226416b7066dbf7/methods/grignard.pdf)
+
+![Image 8 and the mlFSM reference lie at the bend in the bicyclobutane path. The strip shows both structures alongside the reactant and product.](/_figures/methods/bicyclobutane-web.png)
+
+*Image 8 and the mlFSM reference are 0.0905 Å apart in the plane. Compare the geometry of each in the strip.*
+
+[Inspect the ring opening](https://chemparseplot.rgoswami.me/bicyclobutane.html) · [Print the height view](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c455351b1a0e42cc9cf0674a5226416b7066dbf7/methods/bicyclobutane-height.pdf)
+
+The [archive walkthrough](https://rgpycrumbs.rgoswami.me/tutorials/neb-examples) converts the 418 numbered bands into three
+corpora with `read_legacy_neb_history` and `write_neb_corpus`.
+It uses open molecular boundaries and checks every frame. The
+[script](https://github.com/HaoZeke/rgpycrumbs/blob/26b8ad40c65648bbd1a6a97c542381429dab35ce/examples/neb/methodsx.py) shows how to supply a `MapReference` with a labelled structure.
+
+Figures redrawn from R. Goswami, [Materials Cloud Archive](https://archive.materialscloud.org/records/4tqnh-hav68)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The [MethodsX paper](https://doi.org/10.1016/j.mex.2026.103851) describes the projection.
+
+- [Read a GPRidge band and its training configurations](https://chemparseplot.rgoswami.me/howto/neb_band_h5)
+- [Test a prediction with the highest energy held out](https://chemparseplot.rgoswami.me/howto/create_energy_representation)
 
 ## ORCA NEB Parsing and Plotting
 
@@ -2546,7 +2738,7 @@ enter the fit, chosen by farthest-point sampling.
 
 ![A cloud of outlined cell centres on the left is separated by a sparse band from the denser cloud on the right.](/_figures/rgpycrumbs/gallery/density.png)
 
-*Colour fades at distances greater than 0.65 map units from the nearest observation. The points and colour scale include cells omitted from the fit.*
+*The fit covers the entire plane. A coloured region without circles shows an extrapolation. The points and colour scale include cells omitted from the fit.*
 
 Continue with the same `grid`. This part uses `chemparseplot[plot,neb]`,
 SciPy and the IDW implementation in rgpycrumbs.
@@ -2560,7 +2752,6 @@ fig, surface = plot_fes(
     method="idw",
     clabel="Occupancy cost (reduced units)",
     show_pts=True,
-    support_radius=0.65,
     return_surface=True,
 )
 fig.savefig("density.png", dpi=170, bbox_inches="tight")
@@ -2650,7 +2841,7 @@ For a path with permuted atoms, establish their correspondence first.
 
 ![The 22 measured energies rise towards a gold peak and descend into a deep blue product basin.](/_figures/rgpycrumbs/gallery/energy.png)
 
-*The circles are observations. Colour fades beyond 0.13 Å from the measured path. All 22 values share the colour scale with the surface, including the product at −1.948 eV.*
+*The circles are observations. All 22 values share the colour scale with the surface, including the product at −1.948 eV. Away from the path the colours are extrapolations.*
 
 Run these blocks together from the same directory. With both packages
 installed, the plotting example uses the `neb` and `plot` extras of
@@ -2696,7 +2887,7 @@ work = path.grad_x * np.gradient(r, length) + path.grad_y * np.gradient(p, lengt
 np.testing.assert_allclose(work, -force, atol=1e-12)
 
 fig, field = plot_energy(
-    path, method="idw", support_radius=0.13, clabel="Energy (eV)", return_surface=True
+    path, method="idw", clabel="Energy (eV)", return_surface=True
 )
 fig.savefig("energy.png", dpi=170, bbox_inches="tight")
 print(field.method, np.max(abs(field.residuals)))
@@ -2719,7 +2910,6 @@ fig, fit = plot_energy(
     method="grad_imq",
     rbf_smooth=np.median(spacing),
     surface_fit={"optimize": False, "smoothing": 1e-4},
-    support_radius=0.13,
     clabel="Energy (eV)",
     return_surface=True,
 )
@@ -2727,12 +2917,19 @@ fig.savefig("forces.png", dpi=170, bbox_inches="tight")
 print(fit.method, np.mean(abs(fit.residuals)), np.max(abs(fit.residuals)))
 ```
 
-In double precision the largest residual on the supplied data is
-about 0.63 meV. The mean error when an image is withheld is much
-larger. Compare both before using the fitted field to interpret
-a barrier. The returned `fit.values` stores the predictions before
-fading, `fit.distance` the distance to the nearest observed site and
-`fit.method` the model used.
+![Energy across the whole plane with measured images and three dashed contours of increasing relative variance away from the band.](/_figures/rgpycrumbs/gallery/forces.png)
+
+*The fit extends across the plane. The contours at 0.05, 0.50 and 0.95 trace the relative variance of the Gaussian process. The outermost lines delimit regions where the model has little information about the energy.*
+
+The largest residual on the 22 supplied energies is 0.63 meV.
+Withhold image 14 and the same model misses its energy by 730 meV.
+The residual checks how closely the model follows the observations.
+The second calculation tests what it predicts at a missing image.
+
+The arrays `fit.values` and `fit.relative_variance` hold the fitted
+energy and the relative variance at every grid point. Compare these
+with `fit.distance`, the distance to the nearest observation. The
+variance also depends on the kernel, its length scale and the forces.
 
 #### Other inputs
 
@@ -6645,6 +6842,65 @@ The following projects use `chemparseplot` as a dependency or tool.
   arXiv: [2510.21368](https://arxiv.org/abs/2510.21368),
   doi: [10.48550/arXiv.2510.21368](https://doi.org/10.48550/arXiv.2510.21368).
   Uses `chemparseplot` for parsing and plotting computational chemistry outputs.
+
+## Usage & Adoption Statistics
+
+Source: https://chemparseplot.rgoswami.me/stats
+
+Public, aggregate adoption and distribution metrics for `chemparseplot` are refreshed automatically each week from public registry and scholarly APIs.
+Machine-readable snapshot (including longitudinal history): [stats.json](https://chemparseplot.rgoswami.me/_static/stats.json).
+
+> **Note:** **Privacy guarantee**: `chemparseplot` contains **zero** runtime telemetry and never phones home. All figures below come exclusively from public package registries (PyPI, conda-forge), GitHub, Zenodo, and cookieless Antics documentation aggregates.
+
+```rst
+.. list-table:: Adoption Summary
+   :header-rows: 1
+   :widths: auto
+
+   * - Metric
+     - Value
+     - Scope
+   * - **Total Downloads**
+     - **9,975**
+     - PyPI + conda-forge + GitHub + Zenodo
+   * - **GitHub Community**
+     - **3 stars | 0 forks**
+     - 25 releases (v1.15.0)
+   * - **Scholarly Citations**
+     - **0**
+     - 1 tracked DOI(s)
+   * - **Distribution Channels**
+     - **3 channels**
+     - PyPI + conda-forge + GitHub + Zenodo
+```
+
+![Bar chart of chemparseplot cumulative downloads by distribution channel](/_static/adoption_summary.svg)
+
+*Cumulative tracked downloads as of 2026-12-13 UTC (updated weekly via GitHub Actions).*
+
+### Package Registries & Releases
+
+| Channel | Package / Artifact | Latest | Total Downloads | Recent / Notes |
+|---|---|---|---|---|
+| [PyPI](https://pypi.org/project/chemparseplot/) | `chemparseplot` | `1.15.0` | 7,626 | 1,351 (30d), 48 releases |
+| [conda-forge](https://anaconda.org/conda-forge/chemparseplot) | `chemparseplot` | `1.15.0` | 2,210 | 8 versions (noarch) |
+| [GitHub Releases](https://github.com/HaoZeke/chemparseplot/releases) | `Release assets & installers` | `v1.15.0` | 96 | 25 tagged releases |
+
+### Scholarly Impact & Reproducibility Archives
+
+| Source | Identifier | Citations / Downloads | Views / Notes |
+|---|---|---|---|
+| chemparseplot (Zenodo) | [doi:10.5281/zenodo.18529752](https://doi.org/10.5281/zenodo.18529752) | 0 (Crossref) / 0 (OpenAlex) | paper |
+| Zenodo Concept Archive | [doi:10.5281/zenodo.18529752](https://doi.org/10.5281/zenodo.18529752) | 43 unique downloads | 694 unique views all versions |
+
+### Documentation Traffic
+
+Documentation pages on `chemparseplot.rgoswami.me` use cookieless, privacy-respecting [Antics](https://antics.turtletech.us/) analytics. View the live read-only public dashboard: [Antics public dashboard](https://antics.turtletech.us).
+
+### Updating These Statistics
+
+This page and `docs/source/_static/stats.json` are regenerated automatically each week by `.github/workflows/update_stats.yml` using `TurtleTech-ehf/meerkat`.
+Last updated: **2026-12-13T17:07:15Z**.
 
 ## Overview
 
