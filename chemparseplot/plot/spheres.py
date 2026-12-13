@@ -36,7 +36,9 @@ def render_spheres(
     if not np.isfinite(r).all() or np.any(r <= 0):
         msg = "Sphere radii must be finite and positive"
         raise ValueError(msg)
-    if not all(isinstance(value, (int, np.integer)) and value >= 1 for value in (samples, size)):
+    if not all(
+        isinstance(value, (int, np.integer)) and value >= 1 for value in (samples, size)
+    ):
         msg = "Image size and samples must be positive integers"
         raise ValueError(msg)
     palette = np.broadcast_to(to_rgba_array(colors), (len(xyz), 4))

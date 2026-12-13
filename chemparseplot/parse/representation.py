@@ -146,17 +146,11 @@ def basin_coordinate(descriptors, ref_a, ref_b) -> np.ndarray:
     ref_a = np.asarray(ref_a, dtype=float).reshape(-1)
     ref_b = np.asarray(ref_b, dtype=float).reshape(-1)
     table_ndim = 2
-    if (
-        data.ndim != table_ndim
-        or data.shape[1] != ref_a.size
-        or ref_a.size != ref_b.size
-    ):
+    if data.ndim != table_ndim or data.shape[1] != ref_a.size or ref_a.size != ref_b.size:
         msg = "descriptors must be (n, d) with d matching both references"
         raise ValueError(msg)
     finite = (
-        np.isfinite(data).all()
-        and np.isfinite(ref_a).all()
-        and np.isfinite(ref_b).all()
+        np.isfinite(data).all() and np.isfinite(ref_a).all() and np.isfinite(ref_b).all()
     )
     if not finite:
         msg = "descriptors and references must be finite"

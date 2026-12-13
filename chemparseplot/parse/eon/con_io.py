@@ -75,9 +75,7 @@ def _clone_frame(frame: Any, *, metadata: dict | None = None) -> Any:
     """Keep row order and per-atom sections on a copy, including signed spreads."""
     readcon = _readcon()
     atoms = list(frame.atoms)
-    signed = any(
-        atom.has_spread and min(atom.sx, atom.sy, atom.sz) < 0 for atom in atoms
-    )
+    signed = any(atom.has_spread and min(atom.sx, atom.sy, atom.sz) < 0 for atom in atoms)
     if not signed and metadata is None and hasattr(readcon, "subframe"):
         return readcon.subframe(frame, list(range(len(atoms))))
     # A legacy signed section can exist in memory even though the CON writer

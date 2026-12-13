@@ -29,7 +29,9 @@ def test_nearest_surface_wins_regardless_of_input_order():
     np.testing.assert_array_equal(image, reverse)
 
 
-@pytest.mark.parametrize("kwargs", [{"radii": -1}, {"width": 0}, {"size": 0}, {"samples": 1.25}])
+@pytest.mark.parametrize(
+    "kwargs", [{"radii": -1}, {"width": 0}, {"size": 0}, {"samples": 1.25}]
+)
 def test_bad_render_geometry(kwargs):
     with pytest.raises(ValueError):
         render_spheres([[0, 0, 0]], **kwargs)

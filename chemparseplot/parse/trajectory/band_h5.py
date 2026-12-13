@@ -450,7 +450,11 @@ def read_band(
             arrays, file_z, file_cell = _read_chemgp_band(f)
         else:
             arrays = _read_gpridge_band(f)
-            file_z = f["metadata/atomic_numbers"][()] if "metadata/atomic_numbers" in f else None
+            file_z = (
+                f["metadata/atomic_numbers"][()]
+                if "metadata/atomic_numbers" in f
+                else None
+            )
             file_cell = f["metadata/cell"][()] if "metadata/cell" in f else None
         if "metadata/moving" in f:
             moving = np.asarray(f["metadata/moving"], dtype=bool).reshape(-1)
@@ -909,7 +913,11 @@ def write_band_h5(
     if layout not in (CHEMGP, GPRIDGE):
         msg = f"unknown layout {layout!r}: use {CHEMGP!r} or {GPRIDGE!r}"
         raise ValueError(msg)
-    if band.positions.ndim != 3 or band.positions.shape[-1] != 3 or not band.positions.size:
+    if (
+        band.positions.ndim != 3
+        or band.positions.shape[-1] != 3
+        or not band.positions.size
+    ):
         msg = "Expected nonempty band positions with shape (images, atoms, 3)"
         raise ValueError(msg)
     if band.energies.shape != (band.n_images,) or not np.isfinite(band.energies).all():
@@ -917,17 +925,24 @@ def write_band_h5(
         raise ValueError(msg)
     if not np.isfinite(band.positions).all() or (
         band.gradients is not None
-        and (band.gradients.shape != band.positions.shape or not np.isfinite(band.gradients).all())
+        and (
+            band.gradients.shape != band.positions.shape
+            or not np.isfinite(band.gradients).all()
+        )
     ):
         msg = "Expected finite Cartesian coordinates and matching gradients"
         raise ValueError(msg)
-    if band.atomic_numbers is not None and np.shape(band.atomic_numbers) != (band.natoms,):
+    if band.atomic_numbers is not None and np.shape(band.atomic_numbers) != (
+        band.natoms,
+    ):
         msg = "Expected one atomic number per atom"
         raise ValueError(msg)
     if band.moving is not None and np.shape(band.moving) != (band.natoms,):
         msg = "Expected one moving flag per atom"
         raise ValueError(msg)
-    if band.cell is not None and (np.shape(band.cell) != (3, 3) or not np.isfinite(band.cell).all()):
+    if band.cell is not None and (
+        np.shape(band.cell) != (3, 3) or not np.isfinite(band.cell).all()
+    ):
         msg = "Expected a finite 3 by 3 cell"
         raise ValueError(msg)
     if observations is not None:
@@ -942,7 +957,9 @@ def write_band_h5(
         ):
             msg = "Observation coordinates, gradients and energies must match the band"
             raise ValueError(msg)
-        if obs.atomic_numbers is not None and not np.array_equal(obs.atomic_numbers, band.atomic_numbers):
+        if obs.atomic_numbers is not None and not np.array_equal(
+            obs.atomic_numbers, band.atomic_numbers
+        ):
             msg = "Observation atom identities must match the band in file order"
             raise ValueError(msg)
         if obs.cell is not None and not np.array_equal(obs.cell, band.cell):
@@ -954,7 +971,9 @@ def write_band_h5(
         else:
             _write_gpridge(handle, band, observations)
             if band.atomic_numbers is not None:
-                handle["metadata/atomic_numbers"] = np.asarray(band.atomic_numbers, dtype=np.int32)
+                handle["metadata/atomic_numbers"] = np.asarray(
+                    band.atomic_numbers, dtype=np.int32
+                )
             if band.cell is not None:
                 handle["metadata/cell"] = np.asarray(band.cell).reshape(9)
         if band.moving is not None:
@@ -988,5 +1007,7 @@ def convert_layout(
         with _h5py().File(src, "r") as f:
             has_training = "training" in f
         if has_training:
-            obs = read_observations(src, atomic_numbers=band.atomic_numbers, cell=band.cell)
+            obs = read_observations(
+                src, atomic_numbers=band.atomic_numbers, cell=band.cell
+            )
     return write_band_h5(band, dst, layout=to, observations=obs)

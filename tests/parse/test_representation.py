@@ -131,9 +131,7 @@ def test_from_descriptor_cloud_is_landfold_field() -> None:
     s1 = np.array([0.0, 1.0, 2.0])
     s2 = np.array([1.0, 0.0, -1.0])
     desc = np.array([[1.0, 0.0], [0.5, 0.5], [0.0, 1.0]])
-    rep = from_descriptor_cloud(
-        s1, s2, desc, ref_a=[1.0, 0.0], ref_b=[0.0, 1.0]
-    )
+    rep = from_descriptor_cloud(s1, s2, desc, ref_a=[1.0, 0.0], ref_b=[0.0, 1.0])
     assert rep.frame == "landfold"
     np.testing.assert_allclose(rep.energy[0], 0.0, atol=1e-12)
     np.testing.assert_allclose(rep.energy[-1], 1.0, atol=1e-12)

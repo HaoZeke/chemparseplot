@@ -21,8 +21,9 @@ def test_missing_slope_preserves_values_and_monotone_ranges(slopes):
 
 def test_short_band_respects_supplied_slopes():
     rc = [2.0, 2.5, 3.0]
-    _, y = _energy_interpolant(rc, np.square(rc), 2 * np.array(rc), "hermite",
-                               SmoothingParams(), 31)
+    _, y = _energy_interpolant(
+        rc, np.square(rc), 2 * np.array(rc), "hermite", SmoothingParams(), 31
+    )
     np.testing.assert_allclose(y, np.square(np.linspace(2, 3, 31)), atol=1e-14)
 
 

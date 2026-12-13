@@ -12,13 +12,15 @@ pytestmark = pytest.mark.pure
 
 
 def sparse():
-    return LandfoldFesResult.from_mapping({
-        "x": [0.0, 1.0, 4.0],
-        "y": [-1.0, 1.0],
-        "free_energy": [[0, np.nan, 2], [np.nan, 1, np.nan]],
-        "density": [[1.0, 0, 0.25], [0, 0.5, 0]],
-        "kt": 0.168,
-    })
+    return LandfoldFesResult.from_mapping(
+        {
+            "x": [0.0, 1.0, 4.0],
+            "y": [-1.0, 1.0],
+            "free_energy": [[0, np.nan, 2], [np.nan, 1, np.nan]],
+            "density": [[1.0, 0, 0.25], [0, 0.5, 0]],
+            "kt": 0.168,
+        }
+    )
 
 
 def test_marginals_integrate_the_area_of_unequal_cells():

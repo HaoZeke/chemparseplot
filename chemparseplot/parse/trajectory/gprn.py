@@ -27,7 +27,11 @@ from chemparseplot.parse.trajectory.band_h5 import (
     _schema,
     read_band,
 )
-from chemparseplot.parse.trajectory.hdf5 import _band_path, _band_result, _path_to_profile_dat
+from chemparseplot.parse.trajectory.hdf5 import (
+    _band_path,
+    _band_result,
+    _path_to_profile_dat,
+)
 from chemparseplot.parse.types import ParserAttrs, TrajectoryNebPath, TrajectoryNebResult
 
 
@@ -108,8 +112,12 @@ def load_gprn_step(
             raise ValueError(msg)
         band = _trace_band(trace[ids[outer]])
     z, c = _resolve_structure(
-        h5_file, band.natoms, atomic_numbers=atomic_numbers, cell=cell,
-        file_z=None, file_cell=None,
+        h5_file,
+        band.natoms,
+        atomic_numbers=atomic_numbers,
+        cell=cell,
+        file_z=None,
+        file_cell=None,
     )
     band = replace(
         band, atomic_numbers=z, cell=c, summary={"source": "gprn", "trace_step": outer}

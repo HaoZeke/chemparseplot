@@ -37,7 +37,13 @@ from chemparseplot.plot.representer import (
 )
 from chemparseplot.plot.theme import RUHI_THEME, publication_style
 
-__all__ = ["cloud_observations", "fes_observations", "plot_energy", "plot_fes", "plot_fes_grid"]
+__all__ = [
+    "cloud_observations",
+    "fes_observations",
+    "plot_energy",
+    "plot_fes",
+    "plot_fes_grid",
+]
 
 log = logging.getLogger(__name__)
 
@@ -171,8 +177,16 @@ def plot_fes(
             msg = "The grid method needs a Landfold grid"
             raise ValueError(msg)
         return plot_fes_grid(
-            fes_result, on=on, floor=floor, fmax=fmax, xlabel=xlabel,
-            ylabel=ylabel, clabel=clabel, points=points, figsize=figsize, dpi=dpi,
+            fes_result,
+            on=on,
+            floor=floor,
+            fmax=fmax,
+            xlabel=xlabel,
+            ylabel=ylabel,
+            clabel=clabel,
+            points=points,
+            figsize=figsize,
+            dpi=dpi,
         )
     kt = 1.0
     if cloud is not None:
@@ -192,9 +206,7 @@ def plot_fes(
             else load_fes_result(fes_result)
         )
         kt = result.kt
-        s1, s2, g1, g2, z = fes_observations(
-            result, on=on, floor=floor, fmax=fmax
-        )
+        s1, s2, g1, g2, z = fes_observations(result, on=on, floor=floor, fmax=fmax)
     else:
         msg = "plot_fes needs fes_result or cloud"
         raise ValueError(msg)

@@ -302,9 +302,7 @@ def place_labels(centres, radii, segments, labels, size, *, style=None, extents=
     ]
     boxes, placed = [], {}
     for k, text in labels.items():
-        tw, th = (
-            text_extent(text, style.label_size) if extents is None else extents[k]
-        )
+        tw, th = text_extent(text, style.label_size) if extents is None else extents[k]
         tw += style.label_halo
         th += style.label_halo
         away = np.zeros(2)

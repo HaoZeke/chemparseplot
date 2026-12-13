@@ -110,16 +110,23 @@ def plot_fes_grid(
     ink, accent = "#172939", "#137b78"
     fig = plt.figure(figsize=figsize, dpi=dpi, layout="constrained", facecolor="white")
     spec = fig.add_gridspec(
-        3 if show_mass else 2, 2 if show_mass else 1,
+        3 if show_mass else 2,
+        2 if show_mass else 1,
         height_ratios=[0.21, 1, 0.055] if show_mass else [1, 0.055],
         width_ratios=[1, 0.19] if show_mass else [1],
-        hspace=0.035, wspace=0.035,
+        hspace=0.035,
+        wspace=0.035,
     )
     ax = fig.add_subplot(spec[-2, 0])
     ax.set_facecolor("#edf1f3")
     mesh = ax.pcolormesh(
-        ex, ey, np.ma.masked_invalid(z), cmap=cmap,
-        shading="flat", edgecolors="none", rasterized=z.size > 40000,
+        ex,
+        ey,
+        np.ma.masked_invalid(z),
+        cmap=cmap,
+        shading="flat",
+        edgecolors="none",
+        rasterized=z.size > 40000,
     )
     ax.set(xlabel=xlabel, ylabel=ylabel, xlim=(ex[0], ex[-1]), ylim=(ey[0], ey[-1]))
     for axis in (ax.xaxis, ax.yaxis):
@@ -127,8 +134,15 @@ def plot_fes_grid(
     if points:
         for index, (label, (xs, ys)) in enumerate(points.items()):
             ax.scatter(
-                xs, ys, label=label, facecolor="white", edgecolor=ink,
-                linewidth=1.2, s=35, marker="o^sD"[index % 4], zorder=5,
+                xs,
+                ys,
+                label=label,
+                facecolor="white",
+                edgecolor=ink,
+                linewidth=1.2,
+                s=35,
+                marker="o^sD"[index % 4],
+                zorder=5,
             )
         ax.legend(loc="best", framealpha=0.95, fontsize=8)
     if show_mass:
@@ -150,7 +164,9 @@ def plot_fes_grid(
             panel.set_axisbelow(True)
         note = fig.add_subplot(spec[0, 1])
         note.set_axis_off()
-        note.text(0.5, 0.67, "Bin mass", ha="center", color=accent, fontsize=9, weight="bold")
+        note.text(
+            0.5, 0.67, "Bin mass", ha="center", color=accent, fontsize=9, weight="bold"
+        )
         note.text(0.5, 0.28, f"$kT$ = {grid.kt:g}", ha="center", color=ink, fontsize=8)
     if title:
         fig.suptitle(title, x=0.02, ha="left", color=ink, weight="bold")

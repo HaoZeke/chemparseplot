@@ -90,7 +90,9 @@ def test_rejects_irregular_csv(tmp_path: Path) -> None:
         load_fes_csv(csv)
 
 
-def test_load_fes_csv_preserves_versioned_schema_kt_and_provenance(tmp_path: Path) -> None:
+def test_load_fes_csv_preserves_versioned_schema_kt_and_provenance(
+    tmp_path: Path,
+) -> None:
     import json
 
     provenance = {
@@ -156,4 +158,3 @@ def test_load_fes_csv_rejects_incompatible_schema_or_provenance(tmp_path: Path) 
     bad_json.write_text("# landfold-provenance: {not-json}\n# x y F rho\n0 0 0 1\n")
     with pytest.raises(ValueError, match="malformed JSON"):
         load_fes_csv(bad_json)
-

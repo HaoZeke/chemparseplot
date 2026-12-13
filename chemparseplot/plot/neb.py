@@ -22,7 +22,6 @@ from matplotlib.offsetbox import AnnotationBbox, OffsetImage
 from matplotlib.patches import ArrowStyle
 from matplotlib.ticker import MaxNLocator
 from scipy import ndimage
-from scipy.spatial import KDTree
 from scipy.interpolate import (
     CubicHermiteSpline,
     PchipInterpolator,
@@ -30,6 +29,7 @@ from scipy.interpolate import (
     splrep,
 )
 from scipy.signal import savgol_filter
+from scipy.spatial import KDTree
 
 from chemparseplot.parse.projection import (
     compute_projection_basis,
@@ -1693,9 +1693,7 @@ def plot_landscape_surface(
     else:
         grid_pts_eval = np.column_stack([xg.ravel(), yg.ravel()])
 
-    _grad_stack = (
-        np.column_stack([fit_grad_r, fit_grad_p]) if is_gradient_model else None
-    )
+    _grad_stack = np.column_stack([fit_grad_r, fit_grad_p]) if is_gradient_model else None
 
     # Convergence-based heteroscedastic noise: early (unconverged) NEB steps
     # get higher noise so the GP trusts the converged data more. This allows

@@ -13,11 +13,10 @@ from chemparseplot.parse.neb_utils import (
 )
 
 try:
+    from rgpycrumbs.api import ensure_import
     from rgpycrumbs.geom.api.alignment import (
         calculate_rmsd_from_ref,
     )
-
-    from rgpycrumbs.api import ensure_import
 
     ira_mod = ensure_import("ira_mod")
 except ImportError:

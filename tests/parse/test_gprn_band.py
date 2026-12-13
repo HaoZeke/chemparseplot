@@ -57,9 +57,7 @@ def _gprn_file(path: Path, *, trace: bool) -> None:
             geometry.create_dataset("n_images", data=np.array([3.0]))
             geometry.create_dataset("dof", data=np.array([6.0]))
             geometry.create_dataset("positions", data=stacked.reshape(-1))
-            geometry.create_dataset(
-                "gradients", data=np.vstack(gradients).reshape(-1)
-            )
+            geometry.create_dataset("gradients", data=np.vstack(gradients).reshape(-1))
 
 
 def test_gprn_profile_matches_the_library_tangent(tmp_path: Path):
@@ -134,7 +132,10 @@ def test_profile_matches_extract_profile_data(tmp_path: Path):
 
 
 def test_step_key_and_geometry_stay_together(tmp_path):
-    from chemparseplot.parse.trajectory.hdf5 import result_to_atoms_list, result_to_profile_dat
+    from chemparseplot.parse.trajectory.hdf5 import (
+        result_to_atoms_list,
+        result_to_profile_dat,
+    )
 
     path = tmp_path / "band.h5"
     _gprn_file(path, trace=True)
@@ -145,7 +146,9 @@ def test_step_key_and_geometry_stay_together(tmp_path):
         f["trace/12/global_gp/positions"][:] += 1
         f.move("converged/0", "converged/000")
     np.testing.assert_array_equal(result_to_profile_dat(path)[2], [0, 1, 0.2])
-    np.testing.assert_array_equal(result_to_profile_dat(path, trace_step=12)[2], [2.5, 3.5, 2.7])
+    np.testing.assert_array_equal(
+        result_to_profile_dat(path, trace_step=12)[2], [2.5, 3.5, 2.7]
+    )
     assert [step.energies[0] for step in load_gprn_history(path)] == [0.5, 2.5]
     with pytest.raises(ValueError, match="atomic numbers"):
         result_to_atoms_list(path, trace_step=3, require_species=True)

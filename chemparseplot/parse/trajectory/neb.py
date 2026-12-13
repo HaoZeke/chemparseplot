@@ -303,9 +303,7 @@ def extract_profile_data(
     indices = np.arange(n, dtype=float)
     distances = compute_cumulative_distance(atoms_list)
     energies = _extract_energies(atoms_list, missing_energy=missing_energy)
-    f_para = compute_tangent_force(
-        atoms_list, energies, missing_forces=missing_forces
-    )
+    f_para = compute_tangent_force(atoms_list, energies, missing_forces=missing_forces)
     return indices, distances, energies, f_para
 
 
@@ -363,9 +361,7 @@ def trajectory_to_landscape_df(
     rmsd_r, rmsd_p = calculate_landscape_coords(atoms_list, ira_instance, ira_kmax)
 
     energies = _extract_energies(atoms_list, missing_energy=missing_energy)
-    f_para = compute_tangent_force(
-        atoms_list, energies, missing_forces=missing_forces
-    )
+    f_para = compute_tangent_force(atoms_list, energies, missing_forces=missing_forces)
 
     grad_r, grad_p = compute_synthetic_gradients(rmsd_r, rmsd_p, f_para)
     return create_landscape_dataframe(rmsd_r, rmsd_p, grad_r, grad_p, energies, step)

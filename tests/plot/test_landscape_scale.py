@@ -5,9 +5,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
+from chemparseplot.parse.types import EnergyRepresentation
 from chemparseplot.plot.landfold import plot_fes
 from chemparseplot.plot.representation import plot_energy
-from chemparseplot.parse.types import EnergyRepresentation
 
 
 @pytest.mark.parametrize("kind", ["energy", "occupancy"])
@@ -27,12 +27,16 @@ def test_surface_scale_covers_observations(kind, monkeypatch):
     z = np.zeros_like(x)
     z[[1, 8]] = [-1.948471, 0.787659]
     options = dict(
-        method="rbf", show_pts=True, support_radius=0.4,
+        method="rbf",
+        show_pts=True,
+        support_radius=0.4,
         surface_fit={"auto_thin": True, "max_surface_points": 4},
     )
     with mpl.rc_context({"axes.linewidth": 3.125}):
         if kind == "energy":
-            fig = plot_energy(EnergyRepresentation(x=x, y=y, energy=z, frame="rmsd"), **options)
+            fig = plot_energy(
+                EnergyRepresentation(x=x, y=y, energy=z, frame="rmsd"), **options
+            )
         else:
             fig = plot_fes(cloud=(x, y, z), **options)
         assert mpl.rcParams["axes.linewidth"] == 3.125

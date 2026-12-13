@@ -17,7 +17,6 @@ import chemparseplot.parse.converter as conv
 import chemparseplot.parse.patterns as pat
 from chemparseplot.units import Q_
 
-
 _SCAN = re.compile(
     r"^\s*(Bond|Angle|Dihedral)\s*\([\d,\s]+\)\s*:\s*range\s*=",
     re.MULTILINE | re.IGNORECASE,

@@ -38,7 +38,9 @@ def load_fes_result(data: Mapping[str, Any]) -> LandfoldFesResult:
     return LandfoldFesResult.from_mapping(data)
 
 
-def _parse_fes_csv_headers(path: Path) -> tuple[str | None, float | None, dict[str, Any] | None]:
+def _parse_fes_csv_headers(
+    path: Path,
+) -> tuple[str | None, float | None, dict[str, Any] | None]:
     """Parse versioned ``# landfold-*`` comment headers from a landfold FES CSV."""
     header_schema: str | None = None
     header_kt: float | None = None

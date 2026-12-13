@@ -73,7 +73,9 @@ def test_plot_fes_uses_landscape_surface(monkeypatch) -> None:
         called["rbf_smooth"] = kwargs.get("rbf_smooth")
         called["n"] = len(r)
         called["has_grad"] = gr is not None and gp is not None
-        ax.contourf([[0.0, 1.0], [0.0, 1.0]], [[0.0, 0.0], [1.0, 1.0]], [[0.0, 1.0], [1.0, 2.0]])
+        ax.contourf(
+            [[0.0, 1.0], [0.0, 1.0]], [[0.0, 0.0], [1.0, 1.0]], [[0.0, 1.0], [1.0, 2.0]]
+        )
 
     monkeypatch.setattr(
         "chemparseplot.plot.landfold.plot_landscape_surface", fake_surface

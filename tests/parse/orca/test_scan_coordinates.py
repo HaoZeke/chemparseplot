@@ -24,7 +24,9 @@ def test_surface_axis_matches_all_hydrogen_separations():
         xyz = np.array([row.split() for row in rows], dtype=float)
         assert xyz.shape == (2, 3)
         distances.append(np.linalg.norm(xyz[0] - xyz[1]))
-    np.testing.assert_allclose(points.to("angstrom").magnitude, distances, atol=1e-6, rtol=0)
+    np.testing.assert_allclose(
+        points.to("angstrom").magnitude, distances, atol=1e-6, rtol=0
+    )
 
 
 @pytest.mark.parametrize("kind", ["Angle", "Dihedral"])

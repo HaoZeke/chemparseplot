@@ -12,8 +12,7 @@ pytestmark = pytest.mark.pure
 def test_coordinate_order_and_mask(tmp_path):
     grid = tmp_path / "shuffled.csv"
     grid.write_text(
-        "# landfold-kt: 0.168\n# x y F rho\n"
-        "1 5 1 11\n0 4 0 10\n0 5 nan 0\n1 4 2 12\n"
+        "# landfold-kt: 0.168\n# x y F rho\n1 5 1 11\n0 4 0 10\n0 5 nan 0\n1 4 2 12\n"
     )
     result = load_fes_csv(grid, kt=0.25)
     np.testing.assert_array_equal(result.x, [0, 1])

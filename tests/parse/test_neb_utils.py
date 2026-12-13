@@ -70,12 +70,8 @@ class TestComputeSyntheticGradients:
         rmsd_r = t + 0.08 * rng.standard_normal(t.size)
         rmsd_p = 1.0 - t + 0.08 * rng.standard_normal(t.size)
         f_para = np.ones_like(t)
-        raw_r, raw_p = compute_synthetic_gradients(
-            rmsd_r, rmsd_p, f_para, smooth=False
-        )
-        sm_r, sm_p = compute_synthetic_gradients(
-            rmsd_r, rmsd_p, f_para, smooth=True
-        )
+        raw_r, raw_p = compute_synthetic_gradients(rmsd_r, rmsd_p, f_para, smooth=False)
+        sm_r, sm_p = compute_synthetic_gradients(rmsd_r, rmsd_p, f_para, smooth=True)
         # Unit tangent: |grad| = |F| = 1 after normalization.
         np.testing.assert_allclose(np.hypot(sm_r, sm_p), 1.0, atol=1e-12)
         # Smoothing reduces high-frequency tangent jitter.

@@ -248,7 +248,9 @@ def load_neb_result(
     if trace_step is not None:
         from chemparseplot.parse.trajectory.gprn import load_gprn_step
 
-        return load_gprn_step(h5_file, trace_step, atomic_numbers=atomic_numbers, cell=cell)
+        return load_gprn_step(
+            h5_file, trace_step, atomic_numbers=atomic_numbers, cell=cell
+        )
     if _is_gpridge(h5_file):
         return _gpridge_result(h5_file, atomic_numbers, cell)
     with h5py.File(h5_file, "r") as f:
@@ -333,7 +335,11 @@ def result_to_profile_dat(h5_file: str, *, trace_step: int | None = None) -> np.
 
 
 def result_to_atoms_list(
-    h5_file: str, *, atomic_numbers=None, cell=None, trace_step: int | None = None,
+    h5_file: str,
+    *,
+    atomic_numbers=None,
+    cell=None,
+    trace_step: int | None = None,
     require_species: bool = False,
 ) -> list[Atoms]:
     """Reconstruct ASE Atoms from a result HDF5 file.
@@ -352,7 +358,9 @@ def result_to_atoms_list(
         h5_file, atomic_numbers=atomic_numbers, cell=cell, trace_step=trace_step
     )
     if require_species and "atomic_numbers" not in result.metadata:
-        msg = "Structure rendering needs atomic numbers in the file or a companion band.con"
+        msg = (
+            "Structure rendering needs atomic numbers in the file or a companion band.con"
+        )
         raise ValueError(msg)
     return _path_to_atoms_list(result.path, metadata=result.metadata)
 
