@@ -86,9 +86,11 @@ the figure.
 The two coordinates are the root mean square distances to the
 reactant and product of the last band. [[https://github.com/lode-org/readcon-ops][readcon-ops]] removes
 rigid motion at fixed correspondence. The projection preserves
-handedness. Without readcon-ops the package computes the rotation
-with NumPy and the minimum images with ASE. The energy zero is
-the final reactant for every band.
+handedness. NumPy supplies the rotation when readcon-ops is absent.
+For a periodic band, ASE selects the closest image of each atom. Keep
+these images fixed and subtract the mean displacement. A rigid shift
+then contributes zero to the gradient of either distance. The energy
+zero is the final reactant for every band.
 
 #+begin_src python
 from chemparseplot.plot.neb_map import fit_neb_map, plot_neb_map

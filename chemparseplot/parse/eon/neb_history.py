@@ -283,15 +283,8 @@ def _ops_frame(atoms):
     )
 
 
-def _id_displacement(frame, reference, periodic):
+def _id_displacement(frame, reference):
     """Match atom indices by least squares with a proper rotation in free space."""
-    if periodic is not None:
-        from ase.geometry import find_mic
-
-        shift, _ = find_mic(
-            reference.positions - frame.positions, periodic.cell, periodic.pbc
-        )
-        return frame.positions - reference.positions + shift.mean(axis=0)
     target = frame.positions - frame.positions.mean(axis=0)
     mobile = reference.positions - reference.positions.mean(axis=0)
     left, _, right = np.linalg.svd(mobile.T @ target)
@@ -302,19 +295,25 @@ def _id_displacement(frame, reference, periodic):
 
 def _aligned_delta(frame, reference):
     periodic = frame if frame.pbc.any() else reference if reference.pbc.any() else None
-    try:
-        from readcon_ops import internal_motion
-    except ModuleNotFoundError as error:
-        if error.name != "readcon_ops":
-            raise
-        delta = _id_displacement(frame, reference, periodic)
-    else:
-        aligned = internal_motion(_ops_frame(frame), _ops_frame(reference))
-        delta = frame.positions - aligned.r
     if periodic is not None:
         from ase.geometry import find_mic
 
-        delta, _ = find_mic(delta, periodic.cell, periodic.pbc)
+        # The centroid and the RMSD Jacobian must refer to the same images.
+        # Wrapping a centred vector can introduce a net translation.
+        delta, _ = find_mic(
+            frame.positions - reference.positions, periodic.cell, periodic.pbc
+        )
+        delta = delta - delta.mean(axis=0)
+    else:
+        try:
+            from readcon_ops import internal_motion
+        except ModuleNotFoundError as error:
+            if error.name != "readcon_ops":
+                raise
+            delta = _id_displacement(frame, reference)
+        else:
+            aligned = internal_motion(_ops_frame(frame), _ops_frame(reference))
+            delta = frame.positions - aligned.r
     rmsd = np.linalg.norm(delta) / np.sqrt(len(frame))
     return float(rmsd), delta
 
@@ -378,8 +377,9 @@ def native_rmsd(atoms, endpoints):
     """Two endpoint distances for one atom correspondence.
 
     Isolated molecules lose their rigid translation and proper rotation.
-    Periodic structures lose mean minimum-image translation. All inputs
-    must use the same atom order, as in :func:`read_neb_history`.
+    Periodic displacements use the nearest image of each atom. The mean
+    displacement is subtracted with those images fixed. All inputs must
+    use the same atom order, as in :func:`read_neb_history`.
     """
     first, last = endpoints
     sites = list(atoms)
@@ -401,8 +401,9 @@ def history_to_landscape_df(
 ):
     """Map all bands to a common pair of endpoints and a common energy zero.
 
-    Atom IDs fix the correspondence. Alignment uses readcon-ops when
-    installed and NumPy and ASE otherwise. Choose
+    Atom IDs fix the correspondence. Isolated structures use readcon-ops
+    when installed and NumPy otherwise. Periodic structures use ASE
+    minimum images with the mean displacement removed. Choose
     ``alignment="ira"`` for a permutation search. Each path's own arc
     length converts its parallel forces to minimum-norm plane gradients.
     """
