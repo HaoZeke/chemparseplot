@@ -237,7 +237,7 @@ def _badges(data):
     pos = data.positions
     yield ("o", "#155578", pos[0], "Reactant", 0)
     i = data.highest
-    yield ("D", _RED, pos[i], f"Image {i}", i)
+    yield ("D", _RED, pos[i], f"High image {i}", i)
     for j, (reference, xy) in enumerate(
         zip(data.references, data.reference_xy, strict=True)
     ):
@@ -308,6 +308,58 @@ def _draw_plan(ax, data, field, fade, norm, cmap):
     for spine in ax.spines.values():
         spine.set_color(_LINE)
     ax.tick_params(length=3, width=0.7, pad=4)
+    _close_up(ax, data)
+
+
+def _close_up(ax, data):
+    """Separate an almost coincident comparison and peak at their true positions."""
+    if not data.references:
+        return
+    top = data.positions[data.highest]
+    distances = np.linalg.norm(data.reference_xy - top, axis=1)
+    j = int(np.argmin(distances))
+    gap = distances[j]
+    span = np.ptp(data.field.x)
+    if gap >= 0.055 * span:
+        return
+    other = data.reference_xy[j]
+    # Choose the least occupied corner of the original field.
+    lo = np.array([data.field.x.min(), data.field.y.min()])
+    extent = np.array([span, np.ptp(data.field.y)])
+    points = (np.vstack([data.samples, data.reference_xy]) - lo) / extent
+    corners = np.array([[0.22, 0.79], [0.78, 0.79], [0.22, 0.21], [0.78, 0.21]])
+    scores = [np.linalg.norm(points - c, axis=1).min() for c in corners]
+    left, bottom = corners[np.argmax(scores)] - [0.18, 0.127]
+    detail = ax.inset_axes([left, bottom, 0.36, 0.254], zorder=20)
+    detail.set_facecolor("#ffffff")
+    detail.patch.set_alpha(0.95)
+    detail.set_aspect("equal", adjustable="box")
+    mid = (top + other) / 2
+    width = max(gap * 4.1, span * 0.004)
+    detail.set_xlim(mid[0] - width, mid[0] + width)
+    detail.set_ylim(mid[1] - width / 2, mid[1] + width / 2)
+    detail.set_xticks([])
+    detail.set_yticks([])
+    detail.grid(False)
+    for spine in detail.spines.values():
+        spine.set_color(_LINE)
+    detail.plot(*data.positions.T, color=_SLATE, alpha=0.85, lw=1.3, marker="o",
+                mfc="white", ms=5)
+    _marker(detail, top, "D", _RED)
+    symbol = ("*", "P", "X")[j]
+    _marker(detail, other, symbol, "#785018", zorder=11)
+    label = f"Separation  {gap:.4f} Å"
+    detail.text(
+        0.5, 0.97, label, ha="center", va="top", fontsize=9.6,
+        transform=detail.transAxes, color=_INK, zorder=12,
+        path_effects=[effects.withStroke(linewidth=2.4, foreground=_WHITE)],
+    )
+    ax.annotate(
+        "", xy=mid, xytext=(left + 0.18, bottom + 0.127),
+        textcoords="axes fraction",
+        arrowprops={"arrowstyle": "-", "shrinkB": 9, "lw": 0.9, "color": _SLATE},
+        zorder=8,
+    )
 
 
 def _draw_height(ax, data, field, fade, norm, cmap, unit):
@@ -356,6 +408,30 @@ def _draw_height(ax, data, field, fade, norm, cmap, unit):
     ax.tick_params(pad=0.5, labelsize=9.6)
 
 
+def _orient(frames, radii):
+    """Pick a single proper rotation that reduces atom occlusion across the strip."""
+    xyz = np.stack([frame.positions - frame.positions.mean(axis=0) for frame in frames])
+    i, j = np.triu_indices(len(radii), k=1)
+    diameter = radii[i] + radii[j]
+    best, rotation = np.inf, np.eye(3)
+    for yaw in (0, -18, 18, -36, 36):
+        y = np.deg2rad(yaw)
+        c, s = np.cos(y), np.sin(y)
+        side = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+        for pitch in (0, -18, 18, -34, 34):
+            x = np.deg2rad(pitch)
+            c, s = np.cos(x), np.sin(x)
+            tilt = np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+            matrix = side @ tilt
+            xy = xyz @ matrix[:, :2]
+            gap = np.linalg.norm(xy[:, i] - xy[:, j], axis=2)
+            score = np.sum(np.maximum(0, 1.15 - gap / diameter) ** 2)
+            if score < best:
+                best, rotation = score, matrix
+    for frame in frames:
+        frame.positions = frame.positions @ rotation
+
+
 def _molecules(data, atoms):
     if len(atoms) != len(data.positions):
         msg = "Supply exactly one geometry for each bead in the final band"
@@ -382,6 +458,15 @@ def _molecules(data, atoms):
     covalent = atom_radii(symbols, scale=1.0)
     radii = np.clip(0.52 * covalent, 0.22, 0.59)
     limit = 1.17 * (covalent[:, None] + covalent[None, :])
+    # Cluster sites labelled with noble gases have no covalent sticks.
+    noble = np.isin(symbols, ["He", "Ne", "Ar", "Kr", "Xe", "Rn"])
+    if noble.all():
+        distances = frames[1].get_all_distances()
+        nonzero = distances[distances > 0]
+        if nonzero.size:
+            radii[:] = 0.46 * np.min(nonzero)
+    limit[noble, :] = limit[:, noble] = 0
+    _orient(frames, radii)
     # Crop the square rendering with one common window for the whole strip.
     extents = []
     for frame in frames:
@@ -402,6 +487,8 @@ def _molecules(data, atoms):
 
 
 def _label(value, digits=3):
+    if round(float(value), digits) == 0:
+        value = 0.0
     return f"{value:.{digits}f}".replace("-", "\N{MINUS SIGN}")
 
 
@@ -411,7 +498,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
     rgba, size, centre, span = molecule
     pos = (left + 0.5 * width, bottom)
     axis = fig.add_axes(
-        [left + 0.02 * width, bottom + 0.215 * height, width * 0.96, height * 0.55],
+        [left + 0.02 * width, bottom + 0.209 * height, width * 0.96, height * 0.597],
         label=f"Geometry {name} {left:.4f}",
     )
     axis.imshow(
@@ -429,7 +516,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
         )
     )
     x = pos[0]
-    h = bottom + height * 0.88
+    h = bottom + height * 0.899
     # Centre the marker and the name as a single unit.
     marker = Line2D(
         [], [], marker=symbol, markeredgecolor=_INK, markeredgewidth=0.7,
@@ -445,7 +532,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
     description = (
         f"{symbols[0]}  {_label(xy[0])}    {symbols[1]}  {_label(xy[1])} Å"
     )
-    fig.text(x, bottom + height * 0.145, description, color=_SLATE, ha="center",
+    fig.text(x, bottom + height * 0.131, description, color=_SLATE, ha="center",
              va="center", size=10.4)
     value = f"{_label(data.energy[bead])} {unit}" if bead is not None else "Reference"
     fig.text(x, bottom + height * 0.018, value, color=_INK, ha="center",
