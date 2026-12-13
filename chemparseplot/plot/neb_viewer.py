@@ -13,7 +13,7 @@ import numpy as np
 from matplotlib.colors import to_rgb
 
 from chemparseplot import please_cite
-from chemparseplot.parse.eon.contacts import band_contacts
+from chemparseplot.parse.eon.contacts import _identity, band_contacts
 from chemparseplot.plot.neb_map import (
     _TERRAIN,
     BandMap,
@@ -21,16 +21,17 @@ from chemparseplot.plot.neb_map import (
     _field_display,
     _geometry_view,
     _names,
+    _site_colors,
 )
 
 
-def _atoms(data, atoms, cutoff):
+def _atoms(data, atoms, cutoff, color_by_id):
     frames, colors, radii, limits = _geometry_view(atoms, reference=data.highest)
-    labels = [str(int(i)) for i in atoms[0].arrays.get("atom_id", range(len(atoms[0])))]
-    if len(set(labels)) != len(labels):
-        msg = "Atom IDs must be unique"
-        raise ValueError(msg)
-    indices = {int(label): i for i, label in enumerate(labels)}
+    ids, _ = _identity(atoms[0])
+    labels = list(map(str, ids))
+    indices = {label: i for i, label in enumerate(ids)}
+    if color_by_id:
+        colors = _site_colors(atoms[0])
     graph = None if cutoff is None else band_contacts(atoms, cutoff=cutoff)
     geometries = []
     for i, frame in enumerate(frames):
@@ -44,8 +45,8 @@ def _atoms(data, atoms, cutoff):
             note = {
                 "count": len(pairs),
                 "rings": record.rings,
-                "entered": record.entered,
-                "left": record.left,
+                "entered": [(str(a), str(b)) for a, b in record.entered],
+                "left": [(str(a), str(b)) for a, b in record.left],
             }
             # A contact across a periodic face must not become a long stick
             # through the cell. The contact table retains the full graph.
@@ -58,6 +59,8 @@ def _atoms(data, atoms, cutoff):
         "colors": [[round(v * 255) for v in to_rgb(color)] for color in colors],
         "frames": geometries,
         "cutoff": cutoff,
+        "by_id": color_by_id,
+        "periodic": any(a.pbc.any() for a in atoms),
     }
 
 
@@ -101,6 +104,7 @@ def write_neb_explorer(
     title: str = "Nudged elastic band",
     energy_unit: str = "eV",
     contact_cutoff: float | None = None,
+    color_by_id: bool = False,
     cmap=None,
 ) -> Path:
     """Save a self-contained HTML explorer for a fitted map and its final band.
@@ -109,7 +113,8 @@ def write_neb_explorer(
     keyboard. Drag a molecular view to rotate all geometries in the same
     frame. The optional contact cutoff (angstrom) uses the d-SEAMS graph
     and retains atom IDs in the change list. Without it, molecular sticks
-    follow the same geometric convention as the printed map.
+    follow the same geometric convention as the printed map. For up to
+    eight atoms, use ``color_by_id`` to distinguish sites of the same element.
 
     Values in ``data`` must already be in the requested energy unit.
     The document contains all measured geometries and plotted coordinates.
@@ -118,7 +123,7 @@ def write_neb_explorer(
     _check_path(data, atoms)
     axes, names = _names(data.projected)
     packet = _values(data, cmap)
-    packet.update(_atoms(data, atoms, contact_cutoff))
+    packet.update(_atoms(data, atoms, contact_cutoff, color_by_id))
     packet.update(axes=axes, names=names, unit=energy_unit)
     # Script elements are parsed as HTML even when the type is application/json.
     payload = json.dumps(packet, allow_nan=False, separators=(",", ":")).replace(

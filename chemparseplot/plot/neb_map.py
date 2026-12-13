@@ -21,6 +21,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
 
 from chemparseplot import please_cite
+from chemparseplot.parse.eon.contacts import _identity
 from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.plot.molecule import ELEMENT_COLORS, atom_radii
 from chemparseplot.plot.neb import LandscapeSurface, plot_landscape_surface
@@ -38,6 +39,10 @@ _RED = "#b33223"
 _WHITE = "#ffffff"
 _MIN_BEADS = 3
 _MAX_REFS = 3
+_SITE_COLORS = (
+    "#196cb0", "#51bbd4", "#8268a5", "#da4e2c", "#e7a119",
+    "#009371", "#ca73a3", "#5b6976",
+)
 _ELEMENTS = {
     **ELEMENT_COLORS,
     "C": "#454f5e",
@@ -485,12 +490,28 @@ def _geometry_view(geom, reference):
     return frames, colors, radii, limit
 
 
-def _molecules(data, atoms):
+def _site_colors(frame):
+    """Use persistent IDs as the key even when site order differs across files."""
+    ids, _ = _identity(frame)
+    if len(ids) > len(_SITE_COLORS):
+        msg = f"Site colours support at most {len(_SITE_COLORS)} atoms"
+        raise ValueError(msg)
+    key = dict(zip(sorted(ids), _SITE_COLORS[:len(ids)], strict=True))
+    return [key[i] for i in ids]
+
+
+def _molecules(data, atoms, *, color_by_id=False):
     _check_path(data, atoms)
     key = data.highest
     # The same projection and physical magnification apply to all images.
     geom = [atoms[0], atoms[key], *(r.atoms for r in data.references), atoms[-1]]
     frames, colors, radii, limit = _geometry_view(geom, reference=1)
+    if color_by_id:
+        colors = _site_colors(atoms[0])
+        for ref in data.references:
+            if _identity(ref.atoms) != _identity(atoms[0]):
+                msg = "Reference panels must follow the same atom IDs as the path"
+                raise ValueError(msg)
     # Crop the square rendering with one common window for the whole strip.
     extents = []
     for frame in frames:
@@ -527,7 +548,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
     )
     axis.imshow(
         rgba, extent=(-size / 2, size / 2, -size / 2, size / 2),
-        interpolation="lanczos", aspect="equal",
+        interpolation="hanning", aspect="equal",
     )
     axis.set_xlim(centre[0] - span[0] / 2, centre[0] + span[0] / 2)
     axis.set_ylim(centre[1] - span[1] / 2, centre[1] + span[1] / 2)
@@ -596,12 +617,15 @@ def plot_neb_map(
     title="Nudged elastic band",
     energy_unit="eV",
     show_height: bool = False,
+    color_by_id: bool = False,
     cmap=None,
 ):
     """Draw the plan, optional energy relief and corresponding molecular views.
 
     Pass geometries in bead order. All geometries, including optional
     references, must have corresponding atom identities and the same order.
+    For up to eight sites, set ``color_by_id=True`` to track individual
+    atoms using the ``atom_id`` array or their zero-based indices.
     Contacts use a geometric cutoff of 1.17 times the sum of covalent radii.
     No bond order or saddle energy is inferred. The height polyline uses
     measured energies, drawn above the mesh even where that mesh would
@@ -625,10 +649,11 @@ def plot_neb_map(
             "grid.linewidth": 0.55,
         }
     ):
-        fig = plt.figure(figsize=(13.6, 9.4) if show_height else (10.4, 9.6),
+        fig = plt.figure(figsize=(13.6, 10.1) if show_height else (10.4, 10.0),
                          layout="none", facecolor=_WHITE)
         try:
-            _compose(fig, data, atoms, title, energy_unit, show_height, field, fade, norm, palette)
+            _compose(fig, data, atoms, title, energy_unit, show_height, field, fade, norm, palette,
+                     color_by_id)
         except Exception:
             plt.close(fig)
             raise
@@ -636,15 +661,26 @@ def plot_neb_map(
         return fig
 
 
-def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap):
+def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap, color_by_id):
     margin = 0.04
     fig.text(margin, 0.952, title, va="center", size=25, family="STIXGeneral",
              weight="bold")
     count = len(data.positions)
     fig.text(
-        1 - margin, 0.952, f"{len(data.samples):,} samples   /   {count} images",
+        1 - margin, 0.965 if color_by_id else 0.952, f"{len(data.samples):,} samples   /   {count} images",
         ha="right", va="center", size=11, color=_SLATE,
     )
+    if color_by_id:
+        ids, _ = _identity(atoms[0])
+        handles = [
+            Line2D([], [], marker="o", linestyle="", color=c, label=str(i), markersize=9)
+            for i, c in zip(ids, _site_colors(atoms[0]), strict=True)
+        ]
+        fig.legend(
+            handles=handles, loc="center right", bbox_to_anchor=(1 - margin, 0.932),
+            frameon=False, ncol=len(ids), fontsize=10.4, borderaxespad=0,
+            handletextpad=0.25, handlelength=1, columnspacing=0.8, borderpad=0,
+        )
     if height:
         left, width, key_x, key_w = 0.081, 0.431, 0.539, 0.425
         plane = [left, 0.444, width, 0.442]
@@ -678,6 +714,7 @@ def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap):
         cb.set_label(f"Relative energy  ({unit})")
     badges = list(_badges(data))
     slot = (1 - 2 * margin) / len(badges)
-    for k, (badge, molecule) in enumerate(zip(badges, _molecules(data, atoms), strict=True)):
-        box = (margin + k * slot, 0.047, slot, 0.199 if height else 0.21)
+    molecules = _molecules(data, atoms, color_by_id=color_by_id)
+    for k, (badge, molecule) in enumerate(zip(badges, molecules, strict=True)):
+        box = (margin + k * slot, 0.033, slot, 0.211 if height else 0.236)
         _panel(fig, box, badge, molecule, data, unit)
