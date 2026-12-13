@@ -7,6 +7,8 @@
 [Follow a five-site rearrangement](https://chemparseplot.rgoswami.me/tutorials/neb-corpus)
 from the calculation to a printable map, or [explore a Grignard addition](https://chemparseplot.rgoswami.me/grignard.html)
 and compare the 20 measured energies with the field fitted to 4,120 observations.
+[Generate both views from one fit](https://chemparseplot.rgoswami.me/tutorials/neb-corpus#keep-the-data-behind-the-figure)
+to keep the underlying data with the published figures.
 
 ### Added
 
