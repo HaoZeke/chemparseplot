@@ -87,7 +87,7 @@ test = [
   "pytest-cov>=4.1.0",
   "readcon>=0.17.1",
   "readcon-db>=0.3.1",
-  "rgpycrumbs",
+  "rgpycrumbs>=1.15.0",
   "scipy>=1.11",
   "xyzrender>=0.3.8",
   "solvis-tools>=0.1.5",
