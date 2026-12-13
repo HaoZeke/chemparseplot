@@ -1016,294 +1016,143 @@ The peak in the upper trace describes the route the optimizer took.
 
 Data from [rgpycrumbs](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/LICENSE), © Rohit Goswami, MIT.
 
-## Tutorial: ORCA NEB Parsing and Plotting
+## ORCA NEB Parsing and Plotting
 
 Source: https://chemparseplot.rgoswami.me/tutorials/orca_neb
 
-> **Added in version 0.2.0:** OPI-based ORCA NEB parsing and plotting.
+### Which energy goes on the plot?
 
-### Prerequisites
+The path below has seven images. The highest one is 0.010 Hartree
+above the reactant. Farther down the input file there is a larger
+number, 0.012. Taking the maximum over the entire file would give a
+barrier 20% too high for the sampled images.
 
-- ORCA 6.1+ installed and on PATH
-- Python 3.10+
-- chemparseplot installed: `pip install chemparseplot`
-- OPI (ORCA Python Interface): `pip install orca-pi`
+![Seven points on a curve. Image three peaks at 0.272 eV and the product lies 0.054 eV below the reactant.](/_figures/chemparseplot/orca-images-web.png)
 
-### Learning Objectives
+*The square marks the highest image. The line interpolates the seven energies. Select the figure for the vector PDF.*
 
-By the end of this tutorial you will be able to:
+#### Read one iteration
 
-1. Parse ORCA NEB calculation output using OPI
-2. Create publication-quality energy profile plots
-3. Create 2D reaction landscape plots
-4. Understand the data format for custom plotting
-
-### Step 1: Run ORCA NEB Calculation
-
-First, run an ORCA NEB calculation. Example input file (`job.inp`):
-
-```text
-! B3LYP def2-SVP NEB-CI
-%neb
-  nimages = 7
-  Product "prod.xyz"
-end
-*xyzfile 0 1 react.xyz
-```
-
-Run ORCA:
+The small table here is a worked example. Its numbers are chosen to
+make the arithmetic easy to check by hand. The example runs without an
+ORCA executable. Install the plotting dependencies and run the Python
+blocks in order in the same interpreter.
 
 ```bash
-orca job.inp > job.out
+uv add 'chemparseplot[plot,neb,compute]' scipy
 ```
 
-This creates output files:
-- `job.json` - Main output data (ORCA 6.1+)
-- `job.property.json` - Properties and energies
-- `job.gbw` - Wavefunction file
-- `job.001.gbw`, `job.002.gbw`, ... - NEB image wavefunctions
-
-### Step 2: Parse ORCA NEB Output
-
-Create a Python script (`plot_neb.py`):
+The `Images` table holds the image energies. The short `Interp` table
+represents points on a fitted curve. ORCA writes both to the same
+[interpolation file](https://www.faccts.de/docs/orca/6.1/manual/contents/structurereactivity/neb.html). Give the reader the basename without the suffix.
 
 ```python
-# SKIP-DOCTEST -- requires ORCA output files
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
 from chemparseplot.parse.orca.neb import parse_orca_neb
 
-# Parse the ORCA NEB calculation
-data = parse_orca_neb("job", working_dir=Path("."))
+table = """Iteration: 12
+Images: Distance  (Bohr), Energy (Eh)
+0   0.000   0.000
+1   0.800   0.001
+2   1.770   0.005
+3   2.300   0.010
+4   3.200   0.008
+5   4.100   0.003
+6   5.400  -0.002
+Interp: Distance (Bohr), Energy (Eh)
+0   0.000   0.000
+1   2.500   0.012
+2   5.400  -0.002
+"""
 
-# Inspect the typed result (mapping-style access is preserved)
-print(f"Number of images: {data['n_images']}")
-print(f"Converged: {data['converged']}")
-print(f"Energies (eV): {data['energies']}")
-print(f"Barrier (forward): {data['barrier_forward']:.2f} eV")
-print(f"Barrier (reverse): {data['barrier_reverse']:.2f} eV")
+with TemporaryDirectory() as folder:
+    Path(folder, "demo.interp").write_text(table)
+    band = parse_orca_neb("demo", Path(folder), backend="legacy")
+
+print(band.n_images, band.energies.argmax())
+print(f"{band.barrier_forward:.6f} eV forward")
+print(f"{band.barrier_reverse:.6f} eV reverse")
+print(f"{band.path_length[-1]:.3f} Å along the path")
 ```
 
-Run the script:
-
-```bash
-python plot_neb.py
-```
-
-Expected output:
+The first line gives the number of images and the zero-based index
+of the highest one. The final image is lower than the first, so the
+reverse barrier is larger.
 
 ```text
-Number of images: 8
-Converged: True
-Energies (eV): [0.0, 0.52, 0.89, 1.15, 0.98, 0.67, 0.34, 0.0]
-Barrier (forward): 1.15 eV
-Barrier (reverse): 1.15 eV
+7 3
+0.272114 eV forward
+0.326537 eV reverse
+2.858 Å along the path
 ```
 
-### Step 3: Create Energy Profile Plot
+The energy differences are 0.010 and 0.012 Hartree. The latter is
+the difference between the peak and the product, which lies at
+−0.002 Hartree. The 0.012 in the interpolation table plays no part
+in either calculation.
 
-Add plotting code to your script:
+#### Draw the profile
+
+The file has path lengths in Bohr and energies in Hartree. The reader
+converts these to angstrom and eV. The profile uses the measured
+spacing, so the points are unevenly spaced on the page. A piecewise
+cubic Hermite interpolating polynomial (PCHIP) preserves the shape
+between images without requiring forces.
 
 ```python
-# SKIP-DOCTEST -- requires ORCA output files
 from chemparseplot.plot.neb import plot_orca_neb_energy_profile
 
-# Create energy profile plot
-plot_orca_neb_energy_profile(
-    data,
-    output=Path("neb_profile.pdf"),
-    width=5.37,      # inches
-    height=5.37,     # inches
-    dpi=200,         # resolution
-    method="hermite" # interpolation: 'hermite' or 'spline'
-)
-
-print("Created neb_profile.pdf")
-```
-
-Run the script again:
-
-```bash
-python plot_neb.py
-```
-
-This creates `neb_profile.pdf` with:
-- Energy profile with Hermite spline interpolation
-- Reactant (green), Product (red), and Saddle (yellow) labeled
-- Barrier height annotated
-- Professional styling with ruhi theme
-
-### Step 4: Create 2D Landscape Plot (Optional)
-
-If your ORCA calculation includes geometry output, you can create a 2D landscape:
-
-```python
-# SKIP-DOCTEST -- requires ORCA output files
-from chemparseplot.plot.neb import plot_orca_neb_landscape
-
-# Create 2D landscape plot
-plot_orca_neb_landscape(
-    data,
-    output=Path("neb_landscape.pdf"),
-    width=5.37,
-    height=5.37,
-    dpi=200,
-    method="grad_matern",  # Surface interpolation
-    project_path=True,      # Project to reaction valley coordinates
-)
-
-print("Created neb_landscape.pdf")
-```
-
-The landscape plot shows:
-- 2D surface in RMSD coordinates (or reaction valley)
-- NEB path overlaid with energy coloring
-- Saddle point marked
-
-### Step 5: Customize the Plot
-
-You can customize plots using matplotlib after creation:
-
-```python
-# SKIP-DOCTEST -- requires ORCA output files
-import matplotlib.pyplot as plt
-from chemparseplot.plot.neb import plot_orca_neb_energy_profile
-
-# Create figure and axis
-fig, ax = plt.subplots(figsize=(5.37, 5.37), dpi=200)
-
-# Plot using our function
-plot_orca_neb_energy_profile(data, output=Path("tmp.pdf"), width=5.37, height=5.37)
-
-# Now customize with matplotlib
-ax.set_title("My Custom NEB Profile", fontsize=14, fontweight='bold')
-ax.set_xlabel("Reaction Coordinate", fontsize=12)
-ax.set_ylabel("Relative Energy (eV)", fontsize=12)
-
-# Save
-fig.savefig("custom_neb_profile.pdf", dpi=300, bbox_inches="tight")
-plt.close(fig)
-```
-
-### Complete Example Script
-
-Here's a complete script you can use as a template:
-
-```python
-# SKIP-DOCTEST -- requires ORCA output files
-#!/usr/bin/env python3
-"""Plot ORCA NEB calculation results."""
-
-from pathlib import Path
-from chemparseplot.parse.orca.neb import parse_orca_neb
-from chemparseplot.plot.neb import (
-    plot_orca_neb_energy_profile,
-    plot_orca_neb_landscape,
-)
-
-def main():
-    # Configuration
-    basename = "job"
-    work_dir = Path(".")
-    output_dir = Path("figures")
-    output_dir.mkdir(exist_ok=True)
-
-    # Parse ORCA output
-    print(f"Parsing {basename}...")
-    data = parse_orca_neb(basename, working_dir=work_dir)
-
-    # Print summary
-    print(f"\nNEB Calculation Summary:")
-    print(f"  Images: {data['n_images']}")
-    print(f"  Converged: {data['converged']}")
-    print(f"  Barrier (forward): {data['barrier_forward']:.2f} eV")
-    print(f"  Barrier (reverse): {data['barrier_reverse']:.2f} eV")
-
-    # Create energy profile
-    profile_out = output_dir / "neb_profile.pdf"
-    print(f"\nCreating energy profile: {profile_out}")
+for extension in ("pdf", "png"):
     plot_orca_neb_energy_profile(
-        data,
-        output=profile_out,
-        width=5.37,
-        height=5.37,
-        dpi=300,
+        band, Path(f"orca-images.{extension}"),
+        width=6.4, height=3.8, dpi=240, method="pchip",
     )
-
-    # Create landscape (if RMSD data available)
-    if data['rmsd_r'] is not None:
-        landscape_out = output_dir / "neb_landscape.pdf"
-        print(f"Creating landscape: {landscape_out}")
-        plot_orca_neb_landscape(
-            data,
-            output=landscape_out,
-            width=5.37,
-            height=5.37,
-            dpi=300,
-            project_path=True,
-        )
-    else:
-        print("\nNo RMSD data available - skipping landscape plot")
-        print("Re-run ORCA with geometry output enabled.")
-
-    print("\nDone!")
-
-if __name__ == "__main__":
-    main()
 ```
 
-### Troubleshooting
-
-#### ImportError: No module named 'opi'
-
-Install OPI:
-
-```bash
-pip install orca-pi
-```
-
-#### ORCA version < 6.1
-
-OPI requires ORCA 6.1+. For older versions, use the legacy parser:
+Open `orca-images.pdf` to inspect the line close up, or use
+`orca-images.png` in slides. Compare the plotted barrier with the
+difference between the largest energy and the first one.
 
 ```python
-# SKIP-DOCTEST -- requires ORCA output files
-from chemparseplot.parse.orca.neb import parse_orca_neb_fallback
+import numpy as np
 
-data = parse_orca_neb_fallback("job", Path("."))
+np.testing.assert_allclose(band.barrier_forward, 0.010 * 27.211386245988)
+np.testing.assert_allclose(band.barrier_reverse, 0.012 * 27.211386245988)
+assert band.n_images == 7
+assert band.converged is None
 ```
 
-This parses `.interp` files instead of JSON.
+#### Put it in a journal column
 
-#### No RMSD data for landscape plot
+For a composite figure, keep the figure object. Here the energy zero is
+the first image and the page has the width of one JCTC column.
 
-RMSD coordinates require geometry output. Ensure your ORCA calculation includes:
+```python
+from chemparseplot.plot.journal import save_figure
+from chemparseplot.plot.neb import plot_neb_profile
 
-```text
-%output
-  Print[P_Molden] true
-  Print[MOs] true
-end
+relative = band.energies - band.energies[0]
+fig = plot_neb_profile(band.path_length, relative, journal="jctc", method="pchip")
+save_figure(fig, "orca-column.pdf")
 ```
 
-#### Calculation did not converge
+#### Use a calculation
 
-Check `data['converged']`. If False, the NEB optimization may not have finished. Check the ORCA output file for errors.
+For `calculation/job.interp`, replace the temporary directory block
+with the first call in [Parse ORCA NEB calculations](https://chemparseplot.rgoswami.me/howto/parse_orca_neb). The last iteration
+supplies the images. A file can be written during a running job, so
+check the convergence messages in the output separately.
 
-### Next Steps
+With a property table containing the geometries of one band, the
+ORCA Python Interface can also read Cartesian coordinates and gradients.
+An ordinary geometry optimisation has a series of steps as well.
+Check that the records correspond to the images you intend to compare.
 
-- [Parse eOn NEB calculations](https://chemparseplot.rgoswami.me/howto/parse_eon_neb) - Similar workflow for eOn
-- [Create publication-quality NEB figures](https://chemparseplot.rgoswami.me/howto/create_neb_figures) - Advanced plotting tips
-- [ORCA NEB API Reference](https://chemparseplot.rgoswami.me/reference/orca_neb_api) - Complete API documentation
-
-### Summary
-
-You learned to:
-1. ✓ Parse ORCA NEB output using OPI
-2. ✓ Create energy profile plots
-3. ✓ Create 2D landscape plots
-4. ✓ Customize plots with matplotlib
-
-The parsed data format is compatible with eOn NEB plotting, allowing consistent visualization across different quantum chemistry codes.
+- [How the reader handles units and signed work](https://chemparseplot.rgoswami.me/explanation/orca_neb_design)
+- [ORCA NEB API reference](https://chemparseplot.rgoswami.me/reference/orca_neb_api)
+- [Calculate a band and measure the printed width](https://chemparseplot.rgoswami.me/tutorials/journal_figure)
 
 ## Tutorial: A Journal Figure from a Nudged Elastic Band
 
@@ -1383,6 +1232,8 @@ for image in images:
 band = NEB(images, method="improvedtangent")
 band.interpolate()
 converged = BFGS(band, logfile=None).run(fmax=0.05)
+if not converged:
+    raise RuntimeError("The band did not reach 0.05 eV/Å")
 ```
 
 The two lower layers of the slab are fixed.
@@ -1446,6 +1297,7 @@ from PIL import Image
 
 with Image.open(png) as image:
     width = image.width / get_preset("jctc").raster_dpi  # 3.33
+    assert abs(width - fig.get_figwidth()) <= 1 / get_preset("jctc").raster_dpi
 ```
 
 ### Step 5: Another journal
@@ -1573,277 +1425,156 @@ and decide which interpolation to use.
 
 Source: https://chemparseplot.rgoswami.me/howto/install
 
-### Installation Guide
+### Start with a figure
 
-Install chemparseplot using your preferred package manager.
-
-#### Requirements
-
-- Python 3.10, 3.11, or 3.12
-- pip, uv, pixi, or conda
-
-#### Quick Install
-
-##### Using pip
+Use Python 3.11 or newer. In a project managed with uv, add the
+plotting and band readers together. The compute extra provides
+rgpycrumbs. SciPy supplies the interpolator.
 
 ```bash
-# Basic installation
-pip install chemparseplot
-
-# With plotting support
-pip install "chemparseplot[plot]"
-
-# With all optional dependencies
-pip install "chemparseplot[all]"
+uv add 'chemparseplot[plot,neb,compute]' scipy
 ```
 
-##### Using uv
+For a single script, run the [seven-image example](https://chemparseplot.rgoswami.me/tutorials/orca_neb) in a file called
+`band.py`. The following command also works outside a project.
 
 ```bash
-uv add chemparseplot
+uv run --no-project --with 'chemparseplot[plot,neb,compute]' --with scipy band.py
 ```
 
-##### Using pixi
+![Seven points on a curve. Image three peaks at 0.272 eV and the product lies 0.054 eV below the reactant.](/_figures/chemparseplot/orca-images-web.png)
+
+*The square marks the highest image. The line interpolates the seven energies. Select the figure for the vector PDF.*
+
+The example writes `orca-images.pdf` and `orca-images.png`. It needs
+no ORCA executable. For an example that calculates its own energies,
+[move a gold atom across aluminium](https://chemparseplot.rgoswami.me/tutorials/journal_figure).
+
+#### Other environments
+
+Choose the command for your package manager.
 
 ```bash
-pixi add chemparseplot
+# pip in the active environment
+python -m pip install 'chemparseplot[plot,neb,compute]' scipy
+
+# pixi in a project with Python
+pixi add --pypi 'chemparseplot[plot,neb,compute]' scipy
 ```
 
-##### Using conda
+#### Select the dependencies for your data
+
+| Input or output | Extra | What it provides |
+|---|---|---|
+| Text tables | Base package | Numerical arrays and quantities with units |
+| Profiles | `plot` | Matplotlib and scientific colour maps |
+| NEB bands | `neb` | ASE, h5py, Polars, readcon and readcon-db |
+| Optional computations | `compute` | The public rgpycrumbs interface |
+| ORCA property table | `opi` | The ORCA Python Interface |
+| Ring tracks | `rings` | d-SEAMS bindings and xyzrender |
+| Structure strips | `xyzrender` | Molecular images in the xyzrender styles |
+
+Install `chemparseplot[all]` for the combined extras. JAX is needed
+for gradient kernels. A compiled IRA module is required for operations
+that match atoms across structures. The sphere renderer can draw
+orthographic views without a separate graphics program.
+
+For ORCA, [choose the interface that reads your output](https://chemparseplot.rgoswami.me/howto/parse_orca_neb). For example,
+in an ORCA 6.1 workflow request `orca-pi>=2,<3` alongside the OPI extra.
+
+#### Verify the imports
 
 ```bash
-conda install -c conda-forge chemparseplot
+uv run python -c "from chemparseplot.parse.orca.neb import parse_orca_neb"
+uv run python -c "from chemparseplot.plot.neb import plot_neb_profile"
 ```
 
-#### Platform-Specific Instructions
+A successful import returns silently. If Python cannot locate a package,
+check `sys.executable` in the interpreter that runs the script and
+install into that environment.
 
-##### Linux
-
-No special requirements. All features work on Linux.
-
-```bash
-# Recommended: use uv for fastest installation
-curl -LsSf https://astral.sh/uv/install.sh | sh
-uv add chemparseplot
-```
-
-##### macOS
-
-No special requirements. All features work on macOS.
+#### Development checkout
 
 ```bash
-# Using Homebrew Python
-brew install python
-pip install chemparseplot
-```
-
-##### Windows
-
-Most features work on Windows. Note:
-- OPI requires ORCA 6.1+ for Windows
-- Some parallel features work best with WSL2
-
-```bash
-# Using pip
-pip install chemparseplot
-
-# Or using conda
-conda install -c conda-forge chemparseplot
-```
-
-#### Optional Dependencies
-
-##### Plotting (Recommended)
-
-```bash
-pip install "chemparseplot[plot]"
-```
-
-Includes:
-- matplotlib
-- cmcrameri (scientific colormaps)
-
-##### NEB Processing
-
-```bash
-pip install "chemparseplot[neb]"
-```
-
-Includes:
-- ase (Atomic Simulation Environment)
-- h5py (HDF5 support)
-- polars (fast dataframes)
-
-##### ORCA 6.1+ Support
-
-```bash
-pip install orca-pi
-```
-
-Official ORCA Python Interface for parsing ORCA 6.1+ JSON output.
-
-##### All Dependencies
-
-```bash
-pip install "chemparseplot[all]"
-```
-
-#### Verification
-
-Test your installation:
-
-```bash
-python -c "import chemparseplot; print(chemparseplot.__version__)"
-```
-
-Expected output: version number (e.g., "0.2.0")
-
-#### Troubleshooting
-
-##### "ModuleNotFoundError: No module named 'chemparseplot'"
-
-Ensure you installed in the correct Python environment:
-
-```bash
-# Check which Python is being used
-which python
-python --version
-
-# Install in correct environment
-/path/to/python -m pip install chemparseplot
-```
-
-##### "ImportError: No module named 'matplotlib'"
-
-Install plotting dependencies:
-
-```bash
-pip install "chemparseplot[plot]"
-```
-
-##### "ImportError: No module named 'opi'"
-
-Install OPI for ORCA 6.1+ support:
-
-```bash
-pip install orca-pi
-```
-
-Or use legacy parser for ORCA < 6.1.
-
-##### Installation fails with permission error
-
-Use user installation:
-
-```bash
-pip install --user chemparseplot
-```
-
-Or use virtual environment:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install chemparseplot
-```
-
-#### Development Installation
-
-For contributing to chemparseplot:
-
-```bash
-# Clone repository
 git clone https://github.com/HaoZeke/chemparseplot
 cd chemparseplot
-
-# Install in editable mode with all dependencies
-uv sync --all-extras
-
-# Run tests
-uv run pytest
+uv sync --locked --all-extras
+uv run --locked --all-extras python -m pytest tests/
 ```
 
-See: [Contributing Guidelines](https://chemparseplot.rgoswami.me/dev/contributing)
-
-#### Next Steps
-
-- [Tutorials](https://chemparseplot.rgoswami.me/tutorials/) - Learn how to use chemparseplot
-- [FAQ](https://chemparseplot.rgoswami.me/howto/faq) - Common questions
-- [Reference](https://chemparseplot.rgoswami.me/reference/) - API documentation
-
-#### See Also
-
-- [Official Documentation](https://chemparseplot.rgoswami.me)
-- [GitHub Repository](https://github.com/HaoZeke/chemparseplot)
-- [Glossary](https://chemparseplot.rgoswami.me/reference/glossary) - Terms and definitions
+- [Run the individual test environments](https://chemparseplot.rgoswami.me/howto/dev_testing)
+- [Contribute a reader](https://chemparseplot.rgoswami.me/dev/contributing)
+- [Look up the plotting and parsing interfaces](https://chemparseplot.rgoswami.me/reference/)
 
 ## How-to: Parse ORCA NEB Calculations
 
 Source: https://chemparseplot.rgoswami.me/howto/parse_orca_neb
 
-### Problem
+### Choose the record that contains the images
 
-You have an ORCA NEB calculation and want to extract energies, geometries, and barriers.
+#### A profile from `job.interp`
 
-### Solution
-
-#### For ORCA 6.1+ (Recommended)
-
-Use OPI-based parser:
+Place `job.interp` in a directory called `calculation`. The result
+contains one energy per image in the final iteration. This route
+works without the ORCA Python Interface (OPI).
 
 ```python
 from pathlib import Path
 from chemparseplot.parse.orca.neb import parse_orca_neb
+from chemparseplot.plot.neb import plot_orca_neb_energy_profile
 
-data = parse_orca_neb("job", working_dir=Path("calculation"))
-
-# Access parsed data
-energies = data["energies"]  # eV
-n_images = data["n_images"]
-barrier = data["barrier_forward"]
-converged = data["converged"]
+band = parse_orca_neb("job", Path("calculation"), backend="legacy")
+print(band.barrier_forward, band.barrier_reverse)
+plot_orca_neb_energy_profile(band, "profile.pdf")
 ```
 
-#### For ORCA < 6.1
+![Seven points on a curve. Image three peaks at 0.272 eV and the product lies 0.054 eV below the reactant.](/_figures/chemparseplot/orca-images-web.png)
 
-Use legacy .interp file parser:
+*The square marks the highest image. The line interpolates the seven energies. Select the figure for the vector PDF.*
+
+[Work through the seven-image table](https://chemparseplot.rgoswami.me/tutorials/orca_neb) to reproduce the figure.
+
+#### A property table with geometries
+
+For a `job.property.json` containing one record per image in band order,
+install `chemparseplot[opi,plot,neb,compute]` with SciPy. Match OPI to
+the ORCA output. For example, [OPI 2](https://pypi.org/project/orca-pi/2.0.0/) reads ORCA 6.1 output, while
+[OPI 3](https://pypi.org/project/orca-pi/3.0.0/) requires ORCA 7 or newer.
 
 ```python
-from pathlib import Path
-from chemparseplot.parse.orca.neb import parse_orca_neb_fallback
+from chemparseplot.plot.neb import plot_orca_neb_landscape
 
-data = parse_orca_neb_fallback("job", Path("calculation"))
-
-if data is None:
-    print("Parsing failed - check .interp file exists")
+band = parse_orca_neb("job", Path("calculation"), backend="opi")
+if band.rmsd_r is not None and band.rmsd_p is not None:
+    plot_orca_neb_landscape(band, Path("landscape.pdf"))
 ```
 
-#### Automatic Fallback
+Check the atom order and the coordinate frame. The two distances use
+Cartesian differences, so translating or rotating an image changes both.
+A profile still works when the file contains only energies.
 
-Let the parser choose automatically:
+#### Choose automatically
 
-```python
-from chemparseplot.parse.orca.neb import parse_orca_neb, HAS_OPI
-
-if HAS_OPI:
-    data = parse_orca_neb("job", Path("calc"))
-else:
-    data = parse_orca_neb_fallback("job", Path("calc"))
-```
+The default `parse_orca_neb("job", Path("calculation"))` reads a lone
+`.interp` directly. With structured output it tries OPI and falls back
+on an import error. A parse error in installed OPI is reported to the caller.
+Select the backend explicitly to compare the two files.
 
 ### Data Format
 
-Returned dictionary contains:
+The result is an `OrcaNebResult`. Both `band.energies` and
+`band["energies"]` refer to the same array.
 
 | Key | Type | Description |
 |---|---|---|
 | `energies` | `np.ndarray` | Energies in eV |
+| `path_length` | `np.ndarray` or `None` | Arc length in angstrom from the image table |
 | `rmsd_r` | `np.ndarray` or `None` | RMSD from reactant |
 | `rmsd_p` | `np.ndarray` or `None` | RMSD from product |
 | `grad_r` | `np.ndarray` or `None` | Gradients (RMSD-r) |
 | `grad_p` | `np.ndarray` or `None` | Gradients (RMSD-p) |
-| `forces` | `list` or `None` | Force vectors |
-| `converged` | `bool` | Normal termination |
+| `forces` | `list` or `None` | Cartesian forces in eV/Å, absent entries are `None` |
+| `converged` | `bool` or `None` | Normal termination reported by OPI, unknown for a text table |
 | `n_images` | `int` | Number of NEB images |
 | `barrier_forward` | `float` or `None` | Forward barrier (eV) |
 | `barrier_reverse` | `float` or `None` | Reverse barrier (eV) |
@@ -2268,7 +1999,10 @@ Source: https://chemparseplot.rgoswami.me/howto/create_neb_figures
 
 ### Problem
 
-You have parsed NEB data (eOn or ORCA) and want publication-quality figures for energy profiles, 2D landscapes, and structure galleries.
+In a Diels–Alder reaction the two new bonds can change length at
+different rates. Pick the image with the highest energy and compare
+its structure to the endpoints. Start with one band, then decide
+whether you need a landscape as well.
 
 ![Four Diels–Alder energy profiles accompany the structure of the cycloaddition and its two forming bonds.](/_figures/atlas/reaction-web.png)
 
@@ -2278,7 +2012,28 @@ You have parsed NEB data (eOn or ORCA) and want publication-quality figures for 
 
 #### Journal Profile
 
-`plot_neb_profile` draws the whole figure in a journal's style: band, barrier, earlier bands and any reference energy.
+Run the example in a checkout of [the rgpycrumbs Diels–Alder data](https://github.com/HaoZeke/rgpycrumbs/tree/de87b87a6d6781fd59cb842ef33adf2fa7c98a9e/docs/orgmode/tutorials/data/diels_alder).
+The table gives the image number, cumulative path length in angstrom,
+relative energy in eV and parallel force in eV per angstrom. The CON
+movie supplies one structure per row. Install
+`chemparseplot[plot,neb,compute]` and SciPy.
+
+```python
+from pathlib import Path
+import matplotlib.pyplot as plt
+import numpy as np
+from chemparseplot.parse.eon.con_io import read_con_as_ase
+
+data = Path("docs/orgmode/tutorials/data/diels_alder")
+atoms_list = read_con_as_ase(data / "neb_path_014.con")
+image, rc, energy, f_para = np.loadtxt(data / "neb_014.dat", skiprows=1, unpack=True)
+peak = int(energy.argmax())
+print(f"Image {image[peak]:.0f} at {rc[peak]:.3f} Å is {energy[peak]:.3f} eV up")
+```
+
+The result is image 14 at 3.720 Å and 0.788 eV. For a one-column
+profile use the journal preset. The figure can also include a
+reference energy and a sequence of bands.
 
 ```python
 from chemparseplot.plot.journal import save_figure
@@ -2292,7 +2047,11 @@ save_figure(fig, "profile.pdf")
 
 #### Hermite Spline (Default)
 
-Uses cubic Hermite splines with Savitzky-Golay smoothed force derivatives:
+Cubic Hermite interpolation uses the derivative of energy with respect
+to the coordinate on the horizontal axis. Here that derivative is the
+negative parallel force. The example smooths the derivatives over five
+images. A missing force switches the curve to PCHIP. To compare the
+effect on the barrier, [withhold one image at a time](https://chemparseplot.rgoswami.me/howto/create_energy_representation).
 
 ```python
 from chemparseplot.plot.journal import journal_figure, save_figure
@@ -2303,9 +2062,9 @@ fig, ax = journal_figure("jctc")
 
 plot_energy_path(
     ax,
-    rc=rmsd_r,             # reaction coordinate (RMSD from reactant)
-    energy=energies,       # energy array
-    f_para=f_parallel,     # parallel force component
+    rc=rc,
+    energy=energy,
+    f_para=f_para,
     color=RUHI_COLORS["teal"],
     alpha=1.0,
     zorder=10,
@@ -2313,9 +2072,9 @@ plot_energy_path(
     smoothing=SmoothingParams(window_length=5, polyorder=2),
 )
 
-ax.set_xlabel("RMSD from reactant (\u00c5)")
+ax.set_xlabel("Path length (Å)")
 ax.set_ylabel("Energy (eV)")
-save_figure(fig, "profile.pdf")
+save_figure(fig, "hermite.pdf")
 ```
 
 #### Standard Cubic Spline
@@ -2332,14 +2091,15 @@ plot_energy_path(
 
 #### Eigenvalue Profile
 
-Plot the lowest eigenvalue along the path (useful for saddle point characterization):
+With the lowest eigenvalue of the Hessian at each image in `eigenvalues`,
+plot it against the same path length on a fresh axis.
 
 ```python
 from chemparseplot.plot.neb import plot_eigenvalue_path
 
 plot_eigenvalue_path(
     ax,
-    rc=rmsd_r,
+    rc=rc,
     eigenvalue=eigenvalues,
     color=RUHI_COLORS["magenta"],
     alpha=0.8,
@@ -2367,12 +2127,17 @@ flowchart LR
 
 #### Gradient-Enhanced Matern (Default)
 
+For several iterations, take `df` from [the eOn reader](https://chemparseplot.rgoswami.me/howto/parse_eon_neb).
+The last iteration supplies the path over the surface. Both layers
+use the same colour scale and the same projection.
+
 ```python
+import matplotlib.pyplot as plt
 from chemparseplot.plot.neb import plot_landscape_surface, plot_landscape_path_overlay
 
 fig, ax = plt.subplots(figsize=(5.37, 5.37), dpi=200)
 
-plot_landscape_surface(
+surface = plot_landscape_surface(
     ax,
     rmsd_r=df["r"].to_numpy(),
     rmsd_p=df["p"].to_numpy(),
@@ -2386,10 +2151,11 @@ plot_landscape_surface(
     project_path=True,       # reaction valley projection
 )
 
-# Overlay the colored NEB path
+latest = df.filter(df["step"] == df["step"].max())
 plot_landscape_path_overlay(
     ax,
-    r=latest_r, p=latest_p, z=latest_z,
+    r=latest["r"].to_numpy(), p=latest["p"].to_numpy(), z=latest["z"].to_numpy(),
+    norm=surface.norm,
     cmap="ruhi_diverging",   # the surface's default map
     z_label="Energy (eV)",
     project_path=True,
@@ -2489,16 +2255,18 @@ fig, (ax_energy, ax_struct) = plt.subplots(
     2, 1, figsize=(7, 6), height_ratios=[3, 1]
 )
 
+plot_neb_profile(rc, energy, f_para, ax=ax_energy)
 plot_structure_strip(
     ax_struct,
-    atoms_list=[atoms_list[0], atoms_list[3], atoms_list[-1]],
-    labels=["Reactant", "TS", "Product"],
+    atoms_list=[atoms_list[0], atoms_list[peak], atoms_list[-1]],
+    labels=["Reactant", f"Image {peak}", "Product"],
     zoom=0.3,
     rotation="0x,90y,0z",
     theme_color="black",
     max_cols=6,
-    renderer="ase",          # or "xyzrender" for ray-traced images
+    renderer="spheres",
 )
+fig.savefig("structures.pdf")
 ```
 
 #### Inset Structure Annotation
@@ -2511,25 +2279,25 @@ from chemparseplot.plot.neb import plot_structure_inset
 plot_structure_inset(
     ax,
     atoms=atoms_list[3],
-    x=rmsd_r[3],             # data x coordinate
-    y=energies[3],           # data y coordinate
+    x=rc[3],             # data x coordinate
+    y=energy[3],           # data y coordinate
     xybox=(40, 40),          # offset in points
     rad=0.3,                 # arrow curvature
     zoom=0.4,
     rotation="0x,90y,0z",
-    renderer="ase",          # or "xyzrender"
+    renderer="spheres",
 )
 ```
 
 #### xyzrender Backend
 
-For ray-traced structure images, use the xyzrender renderer:
+Install `chemparseplot[xyzrender]` for the xyzrender Python renderer.
+To select it explicitly, replace the strip call above with this one.
 
 ```python
-# xyzrender stages via rgpycrumbs ensure_import when AUTO_DEPS is on
-# (or: pip install 'xyzrender>=0.1.3'). Uses the Python API, not a PATH binary.
 plot_structure_strip(
-    ax, atoms_list, labels,
+    ax_struct, [atoms_list[0], atoms_list[peak], atoms_list[-1]],
+    ["Reactant", f"Image {peak}", "Product"],
     renderer="xyzrender",
 )
 ```
@@ -2615,24 +2383,22 @@ The same 2D reaction valley projection works for dimer/saddle search and minimiz
 Requires eOn output with `write_movies=true` and a `climb` movie file.
 Metadata-rich full CON movies are treated as the canonical structured source;
 `climb.dat` remains available as a fallback/export table when the embedded
-metadata is incomplete.
+metadata is incomplete. Provide the compiled IRA module for alignment.
+The parallel force here is a finite difference estimate along the projected
+arc of the movie. Treat it as an estimate when interpreting the surface.
 
 ```python
+from pathlib import Path
+from rgpycrumbs.api import ensure_import
 from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
 from chemparseplot.parse.neb_utils import calculate_landscape_coords, compute_synthetic_gradients
-from chemparseplot.plot.optimization import plot_optimization_landscape
+from chemparseplot.plot.optimization import estimate_parallel_force, plot_optimization_landscape
 import numpy as np
 import matplotlib.pyplot as plt
 
 traj = load_dimer_trajectory(Path("saddle_job/"))
 
-# Use IRA for RMSD (if available)
-try:
-    from rgpycrumbs._aux import _import_from_parent_env
-    ira_mod = _import_from_parent_env("ira_mod")
-    ira_instance = ira_mod.IRA()
-except ImportError:
-    ira_instance = None
+ira_instance = ensure_import("ira_mod").IRA()
 
 rmsd_a, rmsd_b = calculate_landscape_coords(
     traj.atoms_list, ira_instance, ira_kmax=1.8,
@@ -2641,7 +2407,7 @@ rmsd_a, rmsd_b = calculate_landscape_coords(
 )
 
 energies = traj.dat_df["delta_e"].to_numpy()
-f_para = -np.gradient(energies)
+f_para = estimate_parallel_force(rmsd_a, rmsd_b, energies)
 grad_a, grad_b = compute_synthetic_gradients(rmsd_a, rmsd_b, f_para)
 
 fig, ax = plt.subplots(figsize=(5.37, 5.37), dpi=200)
@@ -3459,11 +3225,10 @@ See: [Installation Guide](https://chemparseplot.rgoswami.me/howto/install)
 ##### How do I install with conda/pixi?
 
 ```bash
-# Using pixi
-pixi add chemparseplot
+pixi add --pypi chemparseplot
 
-# Using conda (via conda-forge)
-conda install -c conda-forge chemparseplot
+# In an active conda environment with pip
+python -m pip install chemparseplot
 ```
 
 ##### I get "ModuleNotFoundError: No module named 'chemparseplot'"
@@ -3488,7 +3253,8 @@ from chemparseplot.parse.orca.neb import parse_orca_neb
 
 data = parse_orca_neb("job", working_dir=Path("calculation"))
 print(f"Energies: {data['energies']}")
-print(f"Barrier: {data['barrier_forward']:.2f} eV")
+if data.barrier_forward is not None:
+    print(f"Barrier: {data.barrier_forward:.2f} eV")
 ```
 
 See: [ORCA NEB Tutorial](https://chemparseplot.rgoswami.me/tutorials/orca_neb)
@@ -3522,10 +3288,16 @@ See: [Journal Figure Tutorial](https://chemparseplot.rgoswami.me/tutorials/journ
 
 ##### How do I parse eOn NEB output?
 
+Order the `.dat` and CON files in matching pairs. The third column
+contains the energy in this example. With IRA installed, passing
+`None` lets the reader construct its own alignment object.
+
 ```python
 from chemparseplot.parse.eon.neb import aggregate_neb_landscape_data
 
-data = aggregate_neb_landscape_data(dat_paths, con_paths, y_col=2)
+data = aggregate_neb_landscape_data(
+    dat_paths, con_paths, y_data_column=2, ira_instance=None,
+)
 ```
 
 See: [Parse eOn NEB Calculations](https://chemparseplot.rgoswami.me/howto/parse_eon_neb)
@@ -3534,30 +3306,22 @@ See: [Parse eOn NEB Calculations](https://chemparseplot.rgoswami.me/howto/parse_
 
 ##### "ImportError: No module named 'opi'"
 
-OPI (ORCA Python Interface) is required for ORCA 6.1+ parsing:
-
-```bash
-pip install orca-pi
-```
-
-Or use legacy parser for ORCA < 6.1:
+Install `chemparseplot[opi]` for a property table. If you have
+`job.interp`, read it directly without OPI.
 
 ```python
-from chemparseplot.parse.orca.neb import parse_orca_neb_fallback
+from pathlib import Path
+from chemparseplot.parse.orca.neb import parse_orca_neb
 
-data = parse_orca_neb_fallback("job", Path("calc"))
+data = parse_orca_neb("job", Path("calc"), backend="legacy")
 ```
 
 ##### "RMSD coordinates required for landscape plot"
 
-Landscape plots require geometry output. Ensure your calculation includes:
-
-```text
-%output
-  Print[P_Molden] true
-  Print[MOs] true
-end
-```
+A text table supplies the path and its energies. A two-dimensional
+landscape also needs geometries. Use a band property file with
+coordinates and ASE installed, or plot the one-dimensional profile.
+[The ORCA guide](https://chemparseplot.rgoswami.me/howto/parse_orca_neb) shows both routes.
 
 ##### "Contour levels must be increasing"
 
@@ -3604,19 +3368,13 @@ Default `auto_thin` is `False` so existing scripts keep full-cloud fits.
 
 ##### Which ORCA versions are supported?
 
-- ORCA 6.1+: Full support via OPI
-- ORCA < 6.1: Limited support via .interp file parsing
+Read a text image table directly. For property tables match the
+[OPI release to the calculation](https://chemparseplot.rgoswami.me/howto/parse_orca_neb).
 
 ##### Which Python versions are supported?
 
-Python 3.10, 3.11, 3.12
-
-##### Does chemparseplot work on Windows?
-
-Yes, but some features may have limited support:
-- Plotting works on all platforms
-- OPI requires ORCA 6.1+ (Windows available)
-- Some parallel features work best on Linux/macOS
+The package requires Python 3.11 or newer. Check native dependencies
+such as readcon and IRA for your Python interpreter and platform.
 
 #### Development
 
@@ -3894,15 +3652,20 @@ You want to run tests and check coverage across all optional dependency sets.
 
 #### Single Environment (uv)
 
-For basic development without the heavier optional plotting stacks:
+Run the full Python suite in the locked environment.
 
 ```shell
-cd chemparseplot
-uv sync --extra test
-uv run pytest tests/ --ignore=tests/tutorials
+uv run --locked --all-extras python -m pytest tests/
 ```
 
-This installs the base test floor used by the main parser and NEB suites. The remaining coverage still needs the heavier optional stacks: jax, pandas, and plotnine.
+The renderer checks also exercise installations without optional
+graphics libraries. To test that case in isolation, use a separate
+environment containing just the plotting and band dependencies.
+
+```shell
+uv run --no-project --with-editable '.[plot,neb,compute]' --with pytest --with scipy \
+  python -m pytest tests/plot/test_strip_rendering.py
+```
 
 #### Full Coverage (pixi)
 
@@ -3921,7 +3684,7 @@ This runs:
 | chemgp | + pandas, plotnine | ChemGP HDF5/JSONL parsers, plotnine plots |
 | plumed | + pandas | PLUMED FES parsing and reconstruction |
 
-The `cov` task cleans stale files, runs all four env tasks, then calls `coverage combine` and `coverage report --fail-under=90`.
+The `cov` task cleans stale files, runs all four env tasks, then calls `coverage combine` and `coverage report`.
 
 #### Individual Environments
 
@@ -3949,12 +3712,9 @@ uv run coverage html
 
 ### How Coverage Combine Works
 
-1. Each pixi env task runs `pytest --cov` which writes `.coverage`
-2. The task renames it to `.coverage.<env>` (e.g. `.coverage.test`)
-3. `coverage combine` merges all `.coverage.*` into one `.coverage`
-4. `coverage report` reads the combined file
-
-The `[tool.coverage.run]` in `pyproject.toml` has `parallel = true` and `source_pkgs = ["chemparseplot"]`. The `[tool.coverage.paths]` maps different install prefixes back to the source tree.
+Each environment sets `COVERAGE_FILE` to a distinct path.
+For example, the plotting run writes `.coverage.plot`.
+The `cov` task combines the four files and prints the report.
 
 ### Writing Tests
 
@@ -3963,8 +3723,21 @@ The `[tool.coverage.run]` in `pyproject.toml` has `parallel = true` and `source_
 ```python
 import pytest
 
-@pytest.mark.neb       # needs ase, polars, h5py
-@pytest.mark.pure      # needs only numpy
+@pytest.mark.neb
+def test_band_has_endpoints():
+    from chemparseplot.parse.types import OrcaNebResult
+    import numpy as np
+
+    band = OrcaNebResult(energies=np.array([0.0, 0.3, 0.1]))
+    assert band.n_images == 3
+
+
+@pytest.mark.pure
+def test_energy_scale():
+    from chemparseplot.units import convert_energy_magnitude
+
+    result = convert_energy_magnitude(0.01, "eV", source_unit="hartree")
+    assert float(result) == pytest.approx(0.27211386246)
 ```
 
 #### Smoke Tests for Plot Functions
@@ -3978,7 +3751,9 @@ import matplotlib.pyplot as plt
 
 def test_some_plot():
     fig, ax = plt.subplots()
-    some_plot_function(ax, data)
+    from chemparseplot.plot.neb import plot_energy_path
+
+    plot_energy_path(ax, [0, 1, 2], [0, 0.3, 0.1], None, "teal", 1, 1, method="linear")
     assert len(ax.lines) > 0
     plt.close(fig)
 ```
@@ -3986,7 +3761,7 @@ def test_some_plot():
 ### Quality Guidelines
 
 - New modules must have tests in the same PR
-- Coverage threshold: 90% (enforced by `pixi run cov`)
+- The [coverage workflow](https://github.com/HaoZeke/chemparseplot/blob/main/.github/workflows/ci_coverage.yml) sets the threshold for the combined report.
 - Plot functions: at least smoke tests (figure creation + basic assertions)
 - Parsers: synthetic input data + output schema validation
 - Keep base-env tests free of the heavier optional stacks (jax, pandas, plotnine)
@@ -4166,22 +3941,16 @@ PDF/PNG Figure
 
 ##### Lazy Imports
 
-Optional dependencies loaded on first use:
+The ORCA reader loads the optional interface for property tables.
+A text profile needs only the columns in the interpolation file.
 
 ```python
-from rgpycrumbs._aux import ensure_import
+from chemparseplot.parse.orca.neb import parse_orca_neb
 
-def _get_opi():
-    global _opi
-    if _opi is None:
-        _opi = ensure_import("opi.output.core")
-    return _opi
+band = parse_orca_neb("job", backend="legacy")
 ```
 
-Benefits:
-- Smaller installation
-- Graceful degradation
-- Auto-install option
+[Optional dependencies](https://chemparseplot.rgoswami.me/explanation/lazy_imports) describes how alignment and rendering are selected.
 
 ##### Unified Data Format
 
@@ -4256,127 +4025,75 @@ plot.chemgp     ---->  interpolation
 
 Source: https://chemparseplot.rgoswami.me/explanation/lazy_imports
 
-### Overview
+### What has to be installed to read a band?
 
-chemparseplot uses lazy imports to keep its installation footprint small while supporting optional features. This document explains how the pattern works and why it exists.
-
-### The `ensure_import` Pattern
-
-`ensure_import()` from `rgpycrumbs._aux` handles optional dependency loading:
+A collaborator sends you `job.interp`. The file contains columns of
+numbers. To read them you need neither a local ORCA installation nor a
+renderer. Select the text reader directly.
 
 ```python
-from rgpycrumbs._aux import ensure_import
+from pathlib import Path
+from chemparseplot.parse.orca.neb import parse_orca_neb
 
-_opi_output = None
-
-def _get_opi_output():
-    global _opi_output
-    if _opi_output is None:
-        _opi_output = ensure_import("opi.output.core").Output
-    return _opi_output
+band = parse_orca_neb("job", Path("calculation"), backend="legacy")
+print(band.energies)
 ```
 
-On first call:
-1. Attempts `importlib.import_module("opi.output.core")`
-2. If the module is missing and `RGPYCRUMBS_AUTO_DEPS=1` is set, runs `pip install orca-pi` in a subprocess
-3. Retries the import
-4. Raises `ImportError` with a clear message if both attempts fail
+The [seven-image example](https://chemparseplot.rgoswami.me/tutorials/orca_neb) supplies a table you can paste into a notebook.
+The parser preserves the units in the low-level result and converts the
+public band to eV and angstrom. Plotting is a separate import.
 
-The module-level global (`_opi_output`) ensures the import and any auto-install happen exactly once.
+#### Reading a property table
 
-### The `_import_from_parent_env` Pattern
-
-For compiled extensions that cannot be pip-installed (e.g., `ira_mod`), a different function handles environment discovery:
+The structured backend loads the ORCA Python Interface (OPI) on demand.
+Install `chemparseplot[opi]` in the environment that will read the file.
+The parser leaves package installation to you.
 
 ```python
-from rgpycrumbs._aux import _import_from_parent_env
+from chemparseplot.parse.orca.neb import opi_available
 
-ira_mod = _import_from_parent_env("ira_mod")
+print(opi_available())
 ```
 
-This searches parent conda/pixi environments for the module. If not found, `ira_mod` is `None` and callers fall back to alternative implementations.
+This checks for a package. A successful import alone tells you nothing
+about the version of ORCA that wrote the property file. Choose an
+interface compatible with your calculation. The [ORCA guide](https://chemparseplot.rgoswami.me/howto/parse_orca_neb) shows both
+ways of reading the same job.
 
-### Why Lazy Loading
+#### Alignment and surfaces
 
-#### Installation Size
-
-chemparseplot's core requirement is numpy and pint. Making all optional dependencies hard requirements would pull in:
-- `orca-pi`: ORCA 6.1+ only, useless without ORCA installed
-- `ase`: large package, only needed for structure handling
-- `matplotlib`: only needed for plotting (some users only parse)
-- `polars`: only needed for landscape DataFrames
-- `jax`: large GPU-capable package, only needed for GP surface fitting (via rgpycrumbs)
-
-#### Graceful Degradation
-
-Users who only parse eOn output never need OPI. Users who only make 1D profiles never need polars or jax. Lazy loading means each feature activates only the dependencies it requires.
-
-#### Auto-Install Mechanism
-
-Setting `RGPYCRUMBS_AUTO_DEPS=1` enables automatic installation of missing Python packages. This is useful in notebook environments where users want to run examples without manual pip commands.
-
-The mechanism only triggers for packages that can be pip-installed. Compiled extensions like `ira_mod` (which requires a Fortran compiler and specific build setup) are never auto-installed.
-
-### Fallback Strategies
-
-#### OPI to Legacy Parsing
-
-`parse/orca/neb/opi_parser.py` uses `ensure_import` for OPI. If OPI is unavailable, `parse_orca_neb_fallback()` parses `.interp` text files instead:
+Two structures may have the same chemical composition and different
+atom orders. An RMSD computed between the wrong pairs of atoms can
+still look quite plausible. The eOn landscape code requires IRA to
+establish that correspondence. Supply the compiled module in the
+active environment. The public helper in rgpycrumbs reports an
+import error if it cannot find it.
 
 ```python
-from chemparseplot.parse.orca.neb import parse_orca_neb, parse_orca_neb_fallback, HAS_OPI
+from rgpycrumbs.api import ensure_import
 
-if HAS_OPI:
-    data = parse_orca_neb("job", Path("calc"))
-else:
-    data = parse_orca_neb_fallback("job", Path("calc"))
+ira_mod = ensure_import("ira_mod")
+alignment = ira_mod.IRA()
 ```
 
-The fallback produces the same dict format, with `source`"legacy_interp"= instead of `source`"opi"`. RMSD fields are =None` because `.interp` files do not contain geometry data.
+For Gaussian process fits the surface model can require JAX.
+Install the numerical dependencies in the environment that runs the
+fit. `RGPKGS_AUTO_DEPS` controls optional Python package installation
+by rgpycrumbs. It does not build IRA or select the ORCA backend.
 
-#### IRA to Simple RMSD
+#### Structure strips
 
-`parse/eon/neb.py` tries to import `ira_mod` at module level:
-
-```python
-try:
-    from rgpycrumbs._aux import _import_from_parent_env
-    from rgpycrumbs.geom.api.alignment import calculate_rmsd_from_ref
-    ira_mod = _import_from_parent_env("ira_mod")
-except ImportError:
-    ira_mod = None
-```
-
-When `ira_mod` is `None`, functions that create an IRA instance get `None` and fall through to simpler RMSD calculations. The `opi_parser.py` fallback uses a direct coordinate-difference RMSD (`_calculate_rmsd()`) that does not require IRA.
-
-#### ASE Optional for Some Paths
-
-The ORCA parser converts OPI geometry data to ASE Atoms for RMSD calculation. If ASE is not installed, the parser still returns valid energy data -- the RMSD and gradient fields are `None`. Plotting functions check for `None` and adjust accordingly (using image index as reaction coordinate instead of RMSD).
-
-### Where Lazy Imports Are Used
-
-| Module | Lazy Dependency | Fallback |
-|---|---|---|
-| `parse/orca/neb/opi_parser.py` | `opi.output.core` | `parse_orca_neb_fallback()` |
-| `parse/eon/neb.py` | `ira_mod` | `ira_instance = None` |
-| `parse/trajectory/neb.py` | `ira_mod` | `ira_instance = None` |
-| `parse/trajectory/hdf5.py` | `ira_mod` | `ira_instance = None` |
-| `plot/neb.py` | `rgpycrumbs.surfaces` | hard import (required for surface fitting) |
+The default strip uses xyzrender when available and the sphere renderer
+otherwise. Set `renderer`"spheres"= to use the same orthographic view on
+a workstation and on a headless compute node. An explicit request for
+an optional renderer requires that package. This makes a misspelt or
+missing backend visible when reproducing a figure.
 
 ### Related
 
-- [ORCA NEB Integration Design](https://chemparseplot.rgoswami.me/explanation/orca_neb_design)
-- [NEB Parsing Design](https://chemparseplot.rgoswami.me/explanation/neb_parsing_design)
-- [Architecture Overview](https://chemparseplot.rgoswami.me/explanation/architecture)
-
-### Plot stack (structure strips and surfaces)
-
-Structure strips use the `xyzrender` **Python API** via `ensure_import("xyzrender")`
-when `RGPYCRUMBS_AUTO_DEPS=1` (rgpycrumbs library plot entry points enable that
-by default). Gradient surfaces (`grad_imq`, …) call `ensure_import("jax")`
-through `rgpycrumbs.surfaces`. Feature extras such as `chemparseplot[neb,plot]`
-remain transitional install convenience; prefer bare install + suite pins /
-AUTO_DEPS for new work.
+- [ORCA energies and projected work](https://chemparseplot.rgoswami.me/explanation/orca_neb_design)
+- [NEB parsing design](https://chemparseplot.rgoswami.me/explanation/neb_parsing_design)
+- [Architecture overview](https://chemparseplot.rgoswami.me/explanation/architecture)
 
 ## NEB Parsing Design
 
@@ -4483,148 +4200,75 @@ The (s, d) rotation math was duplicated in `plot/neb.py` (surface and overlay fu
 
 Source: https://chemparseplot.rgoswami.me/explanation/orca_neb_design
 
-### Overview
+### The height of an image and the height of a curve
 
-This document explains the design decisions behind ORCA NEB integration in chemparseplot.
+The ORCA interpolation file contains both. The distinction matters
+when the maximum of the interpolant falls between two images. The
+[worked example](https://chemparseplot.rgoswami.me/tutorials/orca_neb) gives a larger maximum if you include interpolated
+rows. Use the images for a sampled barrier and label a maximum of
+the curve separately.
 
-### Why OPI?
+![Seven points on a curve. Image three peaks at 0.272 eV and the product lies 0.054 eV below the reactant.](/_figures/chemparseplot/orca-images-web.png)
 
-#### Problem: Fragile Text Parsing
+*The square marks the highest image. The line interpolates the seven energies. Select the figure for the vector PDF.*
 
-Previous ORCA parsing used regex-based text extraction:
+#### Why the parser has two entry points
 
-```python
-# Old approach - fragile
-pattern = r"Iteration:\s*(?P<iteration>\d+)\s*\n.*?" + THREE_COL_NUM
-match = re.search(pattern, text, re.DOTALL)
-```
+`extract_interp_points` returns every iteration, with the original
+Bohr and Hartree units attached. Use it to compare the motion of the
+images as the band relaxes. The higher level `parse_orca_neb` returns
+one band and converts lengths to angstrom and energies to eV.
 
-Issues:
-- Breaks when ORCA output format changes
-- Hard to maintain
-- No type safety
-- Manual unit conversion
+For a text file the last image table supplies the band. In a property
+file the energies, coordinates and gradients share a geometry index.
+A count of orbital files can be quite different. Give the property
+reader a table for a single band in image order.
 
-#### Solution: OPI JSON Parsing
+#### The derivative that belongs on the path
 
-OPI (ORCA Python Interface) is the official FACCTs package for ORCA 6.1+:
+A Cartesian gradient has a sign. Reversing the direction of a path
+reverses the work of a force along it. A norm would lose this sign.
+The structured reader changes Hartree per Bohr to eV per angstrom
+and negates the gradient to obtain the force.
 
-```python
-# New approach - robust
-from opi.output.core import Output
-output = Output("job")
-output.parse()
-energies = [output.get_final_energy(i) for i in range(output.num_results_gbw)]
-```
+Write the two distances from the endpoints as *r* and *p*. For an
+increment in the full Cartesian coordinates, the projected gradient
+must satisfy
 
-Benefits:
-- Official support from ORCA developers
-- JSON-based (stable format)
-- Type-safe with Pydantic models
-- Automatic unit handling
-- Actively maintained
+$$
+g_r\,\Delta r + g_p\,\Delta p = -\mathbf F \cdot \Delta \mathbf X .
+$$
 
-### Why Lazy Loading?
+This is one equation for two unknowns. The minimum norm solution lies
+along the observed tangent. The path alone gives no information about
+the slope perpendicular to it. If the projected tangent vanishes, that
+image supplies no directional constraint. A fit without a complete set
+of gradients uses energies alone.
 
-#### Problem: Hard Dependencies
+When *r* increases monotonically the force conjugate to it on the path
+is the negative of the total derivative. This includes the variation of
+*p*. If *r* turns back, sorting on *r* would change the order of the
+images. The profile keeps the order and uses the image index in that
+case. The text reader has an additional option, the measured arc length.
 
-Making OPI a hard dependency would:
-- Force all users to install orca-pi
-- Break installations without ORCA
-- Increase package size
+#### What the geometry can tell us
 
-#### Solution: Lazy Loading via `ensure_import()`
+OPI returns coordinates in angstrom. The endpoint distances use the
+atom correspondence and coordinate frame in the file. The reader
+rejects a change in the sequence of elements. It cannot detect a
+permutation of two atoms of the same element. Align the structures
+before interpreting these distances if their frames differ.
 
-```python
-from rgpycrumbs._aux import ensure_import
-
-_opi_output = None
-
-def _get_opi_output():
-    global _opi_output
-    if _opi_output is None:
-        _opi_output = ensure_import("opi.output.core").Output
-    return _opi_output
-```
-
-Benefits:
-- No hard dependency
-- Auto-installs if `RGPYCRUMBS_AUTO_DEPS=1`
-- Clear error messages if missing
-- Follows existing chemparseplot pattern
-
-### Why Compatible Data Format?
-
-#### Problem: Code Duplication
-
-eOn NEB and ORCA NEB produce similar data:
-- Energy profiles
-- RMSD coordinates
-- Gradients
-
-Without compatible format:
-- Separate plotting code for each
-- Duplicate effort
-- Inconsistent figures
-
-#### Solution: Unified Data Format
-
-Both parsers return compatible dict:
-
-```python
-# eOn NEB data
-data_eon = parse_eon_neb(...)
-# ORCA NEB data
-data_orca = parse_orca_neb(...)
-
-# Same plotting functions work for both!
-plot_energy_path(ax, data_eon['rc'], data_eon['energies'], ...)
-plot_energy_path(ax, data_orca['rmsd_r'], data_orca['energies'], ...)
-```
-
-Benefits:
-- Single plotting codebase
-- Consistent figures across methods
-- Easy to add new parsers (VASP, Quantum ESPRESSO, etc.)
-- Users learn one API
-
-### Design Trade-offs
-
-#### RMSD Calculation
-
-- `parse_orca_neb()` calculates RMSD from geometries
-- Requires ASE library
-- Falls back to `None` if ASE unavailable
-- Alternative: Use IRA for proper alignment (future work)
-
-#### Synthetic Gradients
-
-- Projected forces onto RMSD coordinates
-- Simplified version (not full IRA)
-- Sufficient for landscape visualization
-- Full implementation would require IRA integration
-
-#### ORCA Version Support
-
-- OPI: ORCA 6.1+ only
-- Legacy: ORCA < 6.1 via .interp files
-- Automatic fallback
-- Clear version reporting in output
-
-### Future Improvements
-
-1. **IRA Integration**: Proper reaction path alignment
-2. **More Parsers**: VASP, Quantum ESPRESSO, Gaussian NEB
-3. **Batch Processing**: Parse multiple calculations at once
-4. **Caching**: Cache parsed results for faster re-plots
-5. **Interactive Plots**: Plotly/Bokeh backend option
+An interpolation table gives no evidence that optimisation converged.
+Normal program termination and satisfaction of a force threshold are
+also separate checks. Inspect the final NEB convergence table before
+reporting a stationary point.
 
 ### Related
 
-- [Tutorial: ORCA NEB Parsing and Plotting](https://chemparseplot.rgoswami.me/tutorials/orca_neb)
-- [How-to: Parse ORCA NEB Calculations](https://chemparseplot.rgoswami.me/howto/parse_orca_neb)
-- [ORCA NEB API Reference](https://chemparseplot.rgoswami.me/reference/orca_neb_api)
-- [Lazy Import Pattern](https://chemparseplot.rgoswami.me/explanation/lazy_imports)
+- [Choose an input file](https://chemparseplot.rgoswami.me/howto/parse_orca_neb)
+- [ORCA NEB API reference](https://chemparseplot.rgoswami.me/reference/orca_neb_api)
+- [Optional dependencies](https://chemparseplot.rgoswami.me/explanation/lazy_imports)
 
 ## Figure Style
 
@@ -5225,72 +4869,42 @@ Source: https://chemparseplot.rgoswami.me/reference/orca_neb_api
 
 ### Module: `chemparseplot.parse.orca.neb`
 
-#### `parse_orca_neb(basename, working_dir=None)`
+#### `parse_orca_neb(basename, working_dir=None, *, backend`"auto")=
 
-Parse ORCA NEB calculation using OPI (ORCA 6.1+).
+Pass a basename without an extension and a directory (the default is the
+current directory). Read [the field and unit table](https://chemparseplot.rgoswami.me/howto/parse_orca_neb) for the returned
+`OrcaNebResult`, which offers attributes and mapping access.
 
-##### Parameters
+| Backend | Input | Missing input |
+|---|---|---|
+| `legacy` | Final image block of `.interp` | `FileNotFoundError` |
+| `opi` | Property records ordered by image | `ImportError` for missing OPI, otherwise the reader error |
+| `auto` | Standalone `.interp` or structured output | Falls back to the text table on import failure |
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `basename` | `str` | - | ORCA job basename (without extension) |
-| `working_dir` | `Path` | `None` | Working directory (default: cwd) |
-
-##### Returns
-
-`dict` - Structured NEB data (see [Data Format](https://chemparseplot.rgoswami.me/howto/parse_orca_neb))
-
-##### Raises
-
-| Exception | Condition |
-|---|---|
-| `ImportError` | OPI (orca-pi) not installed |
-| `FileNotFoundError` | ORCA output files not found |
-
-##### Example
-
-```python
-from pathlib import Path
-from chemparseplot.parse.orca.neb import parse_orca_neb
-
-data = parse_orca_neb("job", working_dir=Path("calculation"))
-print(f"Energies: {data['energies']}")
-print(f"Barrier: {data['barrier_forward']:.2f} eV")
-```
-
-##### Notes
-
-- Requires ORCA 6.1+ with JSON output
-- Uses lazy loading via `ensure_import()`
-- OPI package installed on first use if `RGPYCRUMBS_AUTO_DEPS=1`
+Invalid backends and malformed image records raise `ValueError`.
+The lower level `extract_interp_points(text)` returns the iterations
+with Pint quantities in Bohr and Hartree.
 
 #### `parse_orca_neb_fallback(basename, working_dir=None)`
 
-Parse ORCA NEB using legacy .interp file parsing (ORCA < 6.1).
+Read just the text table. An absent file or missing table returns
+`None`. Incomplete or non-finite rows raise `ValueError`. A text
+table carries no evidence of convergence.
 
-##### Parameters
+#### `opi_available()` and `HAS_OPI`
 
-Same as `parse_orca_neb()`
-
-##### Returns
-
-`dict` or `None` - NEB data if successful, `None` if parsing fails
-
-##### Notes
-
-- Parses `.interp` files from ORCA NEB calculations
-- Less robust than OPI-based parsing
-- Use for ORCA versions < 6.1
-
-#### `HAS_OPI`
-
-`bool` - True if OPI package is available (lazy-loaded).
+`opi_available()` probes for the optional package. `HAS_OPI` reflects
+the probe when the module was imported. Neither confirms compatibility
+with a particular calculation. Use the public parser to test a file.
 
 ### Module: `chemparseplot.plot.neb`
 
 #### `plot_orca_neb_energy_profile(neb_data, output, ...)`
 
-Plot ORCA NEB energy profile using eOn-style plotting.
+The horizontal coordinate is increasing path length, increasing distance
+from the reactant, or image index, in that order. With no derivatives,
+the default Hermite request uses a shape-preserving cubic. Pass
+`method`"linear"= for straight segments.
 
 ##### Parameters
 
@@ -5301,6 +4915,7 @@ Plot ORCA NEB energy profile using eOn-style plotting.
 | `width` | `float` | `5.37` | Figure width (inches) |
 | `height` | `float` | `5.37` | Figure height (inches) |
 | `dpi` | `int` | `200` | Output resolution |
+| `energy_unit` | `str` | `eV` | Display unit for energies and barrier |
 | `method` | `str` | `'hermite'` | Interpolation method |
 | `smoothing` | `Any` | `None` | Smoothing parameters |
 
@@ -5331,6 +4946,7 @@ Plot ORCA NEB 2D landscape using eOn-style plotting.
 | `width` | `float` | `5.37` | Figure width (inches) |
 | `height` | `float` | `5.37` | Figure height (inches) |
 | `dpi` | `int` | `200` | Output resolution |
+| `energy_unit` | `str` | `eV` | Display unit for energies and barrier |
 | `method` | `str` | `'grad_matern'` | Surface interpolation |
 | `project_path` | `bool` | `True` | Project to reaction valley |
 
@@ -5635,11 +5251,11 @@ Dataclass for Savitzky-Golay smoothing of NEB force profiles.
 
 ##### `plot_energy_path`
 
-```python
+```text
 plot_energy_path(
-    ax, rc, energy, f_para, color, alpha, zorder,
-    method="hermite", smoothing=None, label=None, *,
-    markersize=None, markeredgewidth=None, markeredgecolor=None, samples=None,
+    ax, rc, energy, f_para, color, alpha, zorder, method='hermite',
+    smoothing=None, label=None, *, markersize=None,
+    markeredgewidth=None, markeredgecolor=None, samples=None,
 )
 ```
 
@@ -5666,7 +5282,7 @@ Plots a 1D energy profile with optional Hermite spline interpolation.
 
 ###### Notes
 
-- `hermite`: CubicHermiteSpline using Savitzky-Golay smoothed force derivatives. Produces physically meaningful interpolation when forces are available.
+- `hermite`: CubicHermiteSpline using Savitzky-Golay smoothed force derivatives. Missing force information selects PCHIP.
 - `spline`: Standard B-spline via `splrep/splev` (cubic, k=3). Does not use force information.
 - `none`: markers joined by straight segments.
 - Normalizes reaction coordinate to [0, 1] before fitting, then maps back.
@@ -5675,17 +5291,16 @@ Plots a 1D energy profile with optional Hermite spline interpolation.
   Before 1.14.0 they were fixed at 6 and 0.5 points.
 - With `samples` left at `None` the curve has a point for every pixel column at `savefig.dpi`.
   `apply_style` sets that to the journal's line-art resolution, so the count matches `plot_neb_profile`.
-  Before 1.14.0 the curve always had 300 points.
 
 ##### `plot_neb_profile`
 
-```python
+```text
 plot_neb_profile(
     rc, energy, f_para=None, *, history=None, iterations=None,
-    reference=None, reference_label="Reference", ax=None, journal=None,
-    columns="single", method="hermite", smoothing=None, color=None,
-    label=None, energy_unit="eV", xlabel="Path length (\u00c5)", ylabel=None,
-    barrier=True,
+    reference=None, reference_label='Reference', ax=None, journal=None,
+    columns='single', method='hermite', smoothing=None, color=None,
+    label=None, energy_unit='eV', xlabel='Path length (Å)',
+    ylabel=None, barrier=True,
 )
 ```
 
@@ -5729,8 +5344,10 @@ All but `rc` and `energy` have defaults:
 
 ##### `plot_eigenvalue_path`
 
-```python
-plot_eigenvalue_path(ax, rc, eigenvalue, color, alpha, zorder, grid_color="white")
+```text
+plot_eigenvalue_path(
+    ax, rc, eigenvalue, color, alpha, zorder, grid_color='white',
+)
 ```
 
 Plots a 1D eigenvalue profile with cubic spline interpolation.
@@ -5756,6 +5373,21 @@ Plots a 1D eigenvalue profile with cubic spline interpolation.
 
 ##### `chemparseplot.plot.representation.plot_energy(rep, ...)`
 
+```text
+plot_energy(
+    rep, *, project_path=None, xlabel=None, ylabel=None, clabel=None,
+    method='grad_imq', surface_fit=None, rbf_smooth=None,
+    n_inducing=None, show_pts=True, support_radius=None,
+    extra_points=None, figsize=(5.6, 4.8), dpi=170,
+    return_surface=False,
+)
+```
+
+Pass `return_surface=True` for the pair of figure and fitted surface.
+The signed residuals compare predictions at every observation with its
+input value. [The Diels–Alder example](https://chemparseplot.rgoswami.me/howto/create_energy_representation) compares those residuals
+with an error measured by withholding a complete image.
+
 Potential energy on a metric 2D plane. `rep` is
 `chemparseplot.energy.v1` / `EnergyRepresentation`: `(x, y, energy)`
 plus optional `f_para` (synthetic path-tangent gradients, Savitzky-Golay
@@ -5771,10 +5403,10 @@ Build a path representation with
 `chemparseplot.parse.representation.from_path_forces` or load
 `# x y energy [f_para] [step]` via `load_energy_table`.
 
-Dispatch::
-
-  rgpycrumbs landfold plot-energy --input cloud.energy.csv \
-      --output energy.png --frame rmsd --method grad_imq
+```bash
+rgpycrumbs landfold plot-energy --input cloud.energy.csv \
+    --output energy.png --frame rmsd --method grad_imq
+```
 
 #### Landfold occupancy FES
 
@@ -5790,26 +5422,29 @@ target is the observation cloud, not a clipped histogram of `F`.
 - `cloud=(s1, s2, z[, gs1, gs2])`: frames, landmarks, or minima
   energies
 
-`fmax` drops `z >` fmax= from the fit set; it does not clip `z`.
+`fmax` excludes observations at or above the cutoff from the fit.
 `project_path` is false: the plane is already the sketch-map.
 
-```python
+```text
 plot_fes(
-    fes_result, on="density", floor=0.0, cloud=None,
-    xlabel=r"$s_1$", ylabel=r"$s_2$",
-    clabel=None, fmax=None, points=None,
-    method="grad_imq", surface_fit=None, n_inducing=None,
-    show_pts=False, figsize=(5.6, 4.8), dpi=170,
+    fes_result=None, *, on='density', floor=0.006, cloud=None,
+    xlabel='$s_1$', ylabel='$s_2$', clabel=None, fmax=None,
+    points=None, method='grad_imq', surface_fit=None, rbf_smooth=None,
+    n_inducing=None, show_pts=False, support_radius=None, figsize=(5.6, 4.8), dpi=170, return_surface=False,
 )
 ```
 
 Default `method` is `grad_imq` (eOn NEB plot TOML). A value-only
 cloud falls back to `rbf`. Default `surface_fit` thins to 300 points.
 
-Dispatch from the suite CLI::
+The returned surface includes the fit method and distance to the nearest
+observation. Use [the LJ38 example](https://chemparseplot.rgoswami.me/howto/create_landfold_fes) to compare with the original grid.
+The CLI accepts the same energy cutoff.
 
-  rgpycrumbs landfold plot-fes --input fes.csv --output fes.png \
-      --kt 0.168 --fmax 2 --method grad_imq
+```bash
+rgpycrumbs landfold plot-fes --input fes.csv --output fes.png \
+    --kt 0.168 --fmax 2 --method grad_imq
+```
 
 #### 2D Landscape Functions
 
@@ -5817,18 +5452,20 @@ Dispatch from the suite CLI::
 
 Plots a 2D landscape surface using gradient-enhanced GP/RBF interpolation.
 
-The signature below shows the core arguments only.
+Use `fade_distance_above` to limit how far the field extends from observations.
+`evaluate_observations=True` also evaluates the fit at the original sites.
 
-```python
+```text
 plot_landscape_surface(
-    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
-    step_data=None, method="grad_matern", rbf_smooth=None,
-    cmap="ruhi_diverging", show_pts=True, variance_threshold=0.05,
-    project_path=True, extra_points=None, n_inducing=None,
-    xlim=None, ylim=None, basis=None,
-    auto_thin=False, max_surface_points=64,
-    surface_fit=None,
-    show_variance_contours=True, fade_distance_above=None,
+    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data, step_data=None,
+    method='grad_matern', rbf_smooth=None, cmap='ruhi_diverging',
+    show_pts=True, variance_threshold=0.05, project_path=True,
+    extra_points=None, n_inducing=None, xlim=None, ylim=None,
+    basis=None, auto_thin=False, max_surface_points=64,
+    surface_fit=None, variance_label=None, show_variance_contours=True,
+    fade_variance_above=None, fade_distance_above=None,
+    color_observations=False, observations=None,
+    evaluate_observations=False,
 )
 ```
 
@@ -5875,7 +5512,8 @@ plot_landscape_surface(
 )
 ```
 
-Defaults keep historical behaviour (~auto_thin=False=).
+The default keeps all observations. Set `optimize=False` to hold kernel
+parameters fixed. Set `smoothing` for the diagonal regularisation.
 
 ###### Interpolation Methods
 
@@ -5885,6 +5523,7 @@ Defaults keep historical behaviour (~auto_thin=False=).
 | `"grad_imq"` | Gradient-enhanced Inverse MultiQuadric |
 | `"grad_imq_ny"` | Nystrom-approximated `grad_imq` (auto for large N) |
 | `"rbf"` | Value-only RBF (no gradients) |
+| `"idw"` | Inverse distance weighting with coincident values averaged |
 
 ###### Notes
 
@@ -5893,8 +5532,8 @@ Defaults keep historical behaviour (~auto_thin=False=).
 - When Nystrom is active, non-inducing points are drawn with reduced opacity (alpha=0.15)
 - Reaction valley projection rotates (RMSD-R, RMSD-P) into (progress `s`, deviation `d`) along the R-to-P line
 - Surface models come from `rgpycrumbs.surfaces`
-- With `auto_thin`, the GP trains on a thinned set; scatter and viewport still use the full cloud
-- Dense force-eval movies can yield non-finite `grad_imq` grids without thinning; opt in explicitly
+- With `auto_thin`, only the fit uses a subset. The points and viewport include the full cloud.
+- For large force-evaluation movies inspect the residuals at the points omitted from the fit.
 
 ##### `plot_landscape_path_overlay(ax, r, p, z, cmap, z_label, project_path=True)`
 
@@ -5942,11 +5581,15 @@ Renders an ASE Atoms object to a numpy RGBA image array using ASE's built-in PNG
 
 ##### `plot_structure_strip`
 
-```python
+```text
 plot_structure_strip(
-    ax, atoms_list, labels=None, zoom=0.3, rotation="0x,90y,0z", theme_color="black",
-    max_cols=6, renderer="xyzrender", label_ax=None,
-    label_fontsize=None, label_padding_px=3.0
+    ax, atoms_list, labels=None, zoom=0.3, rotation='0x,90y,0z',
+    theme_color='black', max_cols=6, renderer=None, col_spacing=1.5,
+    show_dividers=False, xyzrender_config='paton',
+    divider_color='gray', divider_style='--', perspective_tilt=0.0,
+    max_display_height_px=None, width_fill_fraction=0.82,
+    prefer_single_row=True, label_ax=None, label_fontsize=None,
+    label_padding_px=3.0,
 )
 ```
 
@@ -5963,7 +5606,7 @@ Renders a horizontal gallery of atomic structures.
 | `rotation` | `str` | `"0x,90y,0z"` | ASE rotation string |
 | `theme_color` | `str` | `"black"` | Label text color |
 | `max_cols` | `int` | `6` | Maximum columns before wrapping |
-| `renderer` | `str` | `"xyzrender"` | Structure rendering backend |
+| `renderer` | `str` or `None` | `None` | Use xyzrender if available, otherwise spheres |
 | `label_ax` | `matplotlib.axes.Axes` or `None` | `None` | Optional caption-only axis aligned with the structure gallery |
 | `label_fontsize` | `float` or `None` | `None` | Caption size in points; `None` keeps the adaptive size |
 | `label_padding_px` | `float` | `3.0` | Inset in pixels from the bottom of the row; ignored when `label_ax` is set |
@@ -5972,16 +5615,17 @@ Renders a horizontal gallery of atomic structures.
 
 - Adaptive font size: shrinks for more than 4 items
 - Multi-row layout with `max_cols` wrapping
-- `xyzrender` renderer requires `pip install 'xyzrender>=0.1.3'`
+- Use `renderer`"spheres"= for the built-in renderer. The xyzrender backend is available with `chemparseplot[xyzrender]`.
 - `StructurePlacement` lets callers pass a typed strip payload instead of parallel `atoms_list` / `labels` lists
 - Supplying `label_ax` keeps captions out of the structure-image axis and uses matching normalized row and column positions
 
 ##### `plot_structure_inset`
 
-```python
+```text
 plot_structure_inset(
-    ax, atoms, x, y, xybox, rad, zoom=0.4, rotation="0x,90y,0z", arrow_props=None,
-    renderer="ase"
+    ax, atoms, x, y, xybox, rad, zoom=0.4, rotation='0x,90y,0z',
+    arrow_props=None, renderer=None, perspective_tilt=0.0,
+    xyzrender_config='paton',
 )
 ```
 
@@ -6000,7 +5644,7 @@ Plots a single structure as an annotation inset with an arrow.
 | `zoom` | `float` | `0.4` | Image zoom level |
 | `rotation` | `str` | `"0x,90y,0z"` | ASE rotation string |
 | `arrow_props` | `dict` or `None` | `None` | Override default arrow properties |
-| `renderer` | `str` | `"ase"` | `"ase"` or `"xyzrender"` |
+| `renderer` | `str` or `None` | `None` | Same renderer selection as the structure strip |
 
 ###### Notes
 
@@ -6011,9 +5655,11 @@ Plots a single structure as an annotation inset with an arrow.
 
 ##### `plot_mmf_peaks_overlay`
 
-```python
-plot_mmf_peaks_overlay(ax, peak_rmsd_r, peak_rmsd_p, peak_energies, project_path=True,
-                       path_rmsd_r=None, path_rmsd_p=None, cmap="ruhi_diverging")
+```text
+plot_mmf_peaks_overlay(
+    ax, peak_rmsd_r, peak_rmsd_p, peak_energies, project_path=True,
+    path_rmsd_r=None, path_rmsd_p=None, cmap='ruhi_diverging',
+)
 ```
 
 Overlays MMF (mode-following) refinement peak positions on the landscape. Used for OCI-NEB/RONEB to show where dimer refinement was applied.
@@ -6066,10 +5712,10 @@ Simple ORCA NEB energy profile. Plots image index vs energy with labeled reactan
 
 ##### `plot_orca_neb_energy_profile`
 
-```python
+```text
 plot_orca_neb_energy_profile(
-    neb_data, output, *, width=5.37, height=5.37, dpi=200, method="hermite",
-    smoothing=None
+    neb_data, output, *, width=5.37, height=5.37, dpi=200,
+    method='hermite', smoothing=None, energy_unit='eV',
 )
 ```
 
@@ -6095,10 +5741,10 @@ Publication ORCA NEB energy profile using the eOn-style `plot_energy_path()` fun
 
 ##### `plot_orca_neb_landscape`
 
-```python
+```text
 plot_orca_neb_landscape(
-    neb_data, output, *, width=5.37, height=5.37, dpi=200, method="grad_matern",
-    project_path=True
+    neb_data, output, *, width=5.37, height=5.37, dpi=200,
+    method='grad_matern', project_path=True, energy_unit='eV',
 )
 ```
 
@@ -6313,8 +5959,8 @@ Looks up a preset by key or alias, case-insensitively; raises `ValueError` for u
 
 #### `figure_style`
 
-```python
-figure_style(journal="acs", *, font=None, theme="ruhi")
+```text
+figure_style(journal='acs', *, font=None, theme='ruhi')
 ```
 
 Returns a `JournalStyle`, the lengths derived from the preset.
@@ -6340,9 +5986,9 @@ Missing ones give way to their metric clones (Nimbus Sans, Liberation Sans, Arim
 
 #### `apply_style` and `journal_style`
 
-```python
-apply_style(journal="acs", **kwargs)
-journal_style(journal="acs", **kwargs)
+```text
+apply_style(journal='acs', **kwargs)
+journal_style(journal='acs', **kwargs)
 ```
 
 `apply_style` puts the style into the global rcParams and returns it.
@@ -6351,9 +5997,11 @@ Keyword arguments go to `figure_style`.
 
 #### `journal_figure`
 
-```python
-journal_figure(journal="acs", columns="single", *, nrows=1, ncols=1,
-               aspect=None, height=None, style=None, **subplots_kw)
+```text
+journal_figure(
+    journal='acs', columns='single', *, nrows=1, ncols=1,
+    aspect=None, height=None, style=None, **subplots_kw,
+)
 ```
 
 Returns `(fig, axes)` as `plt.subplots` does, for a constrained-layout figure at the exact column width.
@@ -6377,8 +6025,11 @@ Returns the path.
 
 #### `label_panels`
 
-```python
-label_panels(target, labels=None, *, fmt=None, journal=None, fontweight="normal")
+```text
+label_panels(
+    target, labels=None, *, fmt=None, journal=None,
+    fontweight='normal',
+)
 ```
 
 Letters the panels of a figure, or a sequence of panels, in order from "(a)".
@@ -6448,8 +6099,8 @@ The Ruhi palette (Ruhila Goswami), the colour science used to check it and the c
 
 ##### `palette_report`
 
-```python
-palette_report(colors=None, background="white", reference=OKABE_ITO)
+```text
+palette_report(colors=None, background='white', reference=OKABE_ITO)
 ```
 
 Returns a `PaletteReport` of `colors` (default `RUHI_COLORS`).
@@ -6466,7 +6117,7 @@ Its methods `lightness_monotonic(kind)`, `arms_monotonic(kind)` (for diverging m
 
 #### Element colours
 
-```python
+```text
 assign_element_colors(reference, colors, anchors=CPK_ANCHORS)
 ```
 
@@ -6505,11 +6156,12 @@ Functions for single-ended method (dimer, minimization) visualization.
 
 #### `plot_optimization_landscape`
 
-```python
+```text
 plot_optimization_landscape(
-    ax, rmsd_a, rmsd_b, grad_a, grad_b, z_data, *, label_mode="optimization",
-    project_path=True, method="grad_matern", cmap="ruhi_diverging", energy_unit="eV",
-    z_label=None, **surface_kwargs,
+    ax, rmsd_a, rmsd_b, grad_a, grad_b, z_data, *,
+    label_mode='optimization', project_path=True, method='grad_matern',
+    cmap='ruhi_diverging', energy_unit='eV', z_label=None,
+    **surface_kwargs,
 )
 ```
 
@@ -6532,10 +6184,10 @@ See `plot_landscape_surface` above.
 
 #### `plot_optimization_profile`
 
-```python
+```text
 plot_optimization_profile(
-    ax, iterations, energies, *, eigenvalues=None, ax_eigen=None, color="#004D40",
-    eigen_color="#FF655D"
+    ax, iterations, energies, *, eigenvalues=None, ax_eigen=None,
+    color='#004D40', eigen_color='#FF655D', energy_unit='eV',
 )
 ```
 
@@ -6543,9 +6195,11 @@ Plots energy (and optionally eigenvalue) vs iteration.
 
 #### `plot_convergence_panel`
 
-```python
-plot_convergence_panel(ax_force, ax_step, dat_df, *, force_col="convergence",
-                       step_col="step_size", iter_col="iteration", color="#004D40")
+```text
+plot_convergence_panel(
+    ax_force, ax_step, dat_df, *, force_col='convergence',
+    step_col='step_size', iter_col='iteration', color='#004D40',
+)
 ```
 
 Plots convergence metrics (force norm and step size) from a trajectory DataFrame.
@@ -6554,11 +6208,11 @@ Steps of zero length are left out, and a marker shows the last iteration.
 
 #### `plot_single_ended_convergence`
 
-```python
+```text
 plot_single_ended_convergence(
-    trajs, labels, output, dpi, *, journal=None, columns="double",
-    threshold=None, threshold_label="Threshold",
-    force_label="Convergence", step_label="Step size",
+    trajs, labels, output, dpi, *, journal=None, columns='double',
+    threshold=None, threshold_label='Threshold',
+    force_label='Convergence', step_label='Step size',
 )
 ```
 
@@ -6572,9 +6226,11 @@ The global rcParams are left as they were.
 
 #### `plot_relative_error`
 
-```python
-plot_relative_error(ax, x, values, reference, *, label=None, index=0,
-                    xlabel="Iteration", ylabel="Relative error")
+```text
+plot_relative_error(
+    ax, x, values, reference, *, label=None, index=0,
+    xlabel='Iteration', ylabel='Relative error',
+)
 ```
 
 Plots `abs(values - reference) / abs(reference)` on a log scale with decades labelled as powers of ten.
@@ -6584,8 +6240,8 @@ Returns the line.
 
 #### `plot_dimer_mode_evolution`
 
-```python
-plot_dimer_mode_evolution(ax, mode_vectors, *, color="#004D40")
+```text
+plot_dimer_mode_evolution(ax, mode_vectors, *, color='#004D40')
 ```
 
 Plots alignment of per-iteration dimer mode with the final converged mode (`|cos(mode, final)|`).
@@ -6594,13 +6250,12 @@ Plots alignment of per-iteration dimer mode with the final converged mode (`|cos
 
 #### `plot_surface_contour`
 
-```python
+```text
 plot_surface_contour(
-    grid_x, grid_y, grid_z, paths=None, points=None,
-    clamp_lo=None, clamp_hi=None, levels=None, contour_step=None,
-    _point_style="star", width=None, height=None, *,
-    journal=None, columns="single", cmap=None,
-    xlabel=r"$x$", ylabel=r"$y$", zlabel=r"$E$ (eV)",
+    grid_x, grid_y, grid_z, paths=None, points=None, clamp_lo=None,
+    clamp_hi=None, levels=None, contour_step=None, _point_style='star',
+    width=None, height=None, *, journal=None, columns='single',
+    cmap=None, xlabel='$x$', ylabel='$y$', zlabel='$E$ (eV)',
 )
 ```
 
