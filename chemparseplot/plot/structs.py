@@ -8,6 +8,7 @@ _ENERGY_FACTORS = {
     "eV": 1.0,
     "kcal/mol": 23.06054783061903,
     "kJ/mol": 96.48533212331002,
+    "hartree": 1.0 / 27.211386245988,
 }
 
 
@@ -49,7 +50,10 @@ def convert_energy(values: Any, unit: str, *, source_unit: str = "eV") -> np.nda
     Delegates to :func:`chemparseplot.units.convert_energy_magnitude` (pint-backed).
     Accepts plain arrays or pint ``Quantity`` instances (converted via ``.to``).
     """
-    from chemparseplot.units import convert_energy_magnitude, normalize_energy_unit
+    from chemparseplot.units import (
+        _PINT_TO_ENERGY_UNIT,
+        convert_energy_magnitude,
+    )
 
     # Pint Quantity with a compatible unit → magnitude in target presentation unit.
     to_method = getattr(values, "to", None)
@@ -58,10 +62,14 @@ def convert_energy(values: Any, unit: str, *, source_unit: str = "eV") -> np.nda
     if callable(to_method) and magnitude is not None and units is not None:
         try:
             # Prefer chemical presentation units when already tagged.
-            unit_s = str(units)
+            unit_s = str(units).strip()
+            if unit_s in _PINT_TO_ENERGY_UNIT:
+                return convert_energy_magnitude(
+                    magnitude, unit, source_unit=_PINT_TO_ENERGY_UNIT[unit_s]
+                )
             if "chem_" in unit_s or "chem_eV" in unit_s:
                 return convert_energy_magnitude(magnitude, unit, source_unit=source_unit)
-            # Generic energy Quantity: convert to eV then to presentation unit.
+            # Generic energy Quantity (e.g. hartree, eV): convert to eV then target unit.
             in_eV = np.asarray(values.to("eV").magnitude, dtype=float)
             return convert_energy_magnitude(in_eV, unit, source_unit="eV")
         except Exception:

@@ -7,9 +7,9 @@
 ```
 
 Pint is imported on first access so a bare package import stays light. Energy
-presentation units (``eV``, ``kcal/mol``, ``kJ/mol``) are defined on a small
-chemical-energy dimension so conversions used by plot/parse helpers go through
-``Quantity.to`` instead of ad-hoc floats.
+presentation units (``eV``, ``kcal/mol``, ``kJ/mol``, ``hartree``) are defined
+on a small chemical-energy dimension so conversions used by plot/parse helpers
+go through ``Quantity.to`` instead of ad-hoc floats.
 """
 
 from __future__ import annotations
@@ -30,20 +30,25 @@ __all__ = [
 ]
 
 # Canonical presentation names used across CLIs and plot APIs.
-ENERGY_UNITS = ("eV", "kcal/mol", "kJ/mol")
+ENERGY_UNITS = ("eV", "kcal/mol", "kJ/mol", "hartree")
 
 # Pint names for the chemical-energy dimension (plot/presentation, not SI molar).
 _ENERGY_PINT_NAME = {
     "eV": "chem_eV",
     "kcal/mol": "chem_kcal_mol",
     "kJ/mol": "chem_kJ_mol",
+    "hartree": "chem_hartree",
 }
 
-# Factors relative to eV (ASE / chemical convention).
+_PINT_TO_ENERGY_UNIT = {v: k for k, v in _ENERGY_PINT_NAME.items()}
+
+# Factors relative to eV (CODATA / ASE chemical convention).
+_HARTREE_TO_EV = 27.211386245988
 _ENERGY_TO_EV = {
     "eV": 1.0,
     "kcal/mol": 1.0 / 23.06054783061903,
     "kJ/mol": 1.0 / 96.48533212331002,
+    "hartree": _HARTREE_TO_EV,
 }
 
 _ureg = None
@@ -62,6 +67,13 @@ def normalize_energy_unit(unit: str) -> str:
         "kj/mol": "kJ/mol",
         "kJ/mol": "kJ/mol",
         "kJ_mol": "kJ/mol",
+        "hartree": "hartree",
+        "Hartree": "hartree",
+        "eh": "hartree",
+        "Eh": "hartree",
+        "E_h": "hartree",
+        "ha": "hartree",
+        "Ha": "hartree",
     }
     try:
         return aliases[key]
@@ -85,6 +97,7 @@ def _ensure_registry():
     _ureg.define("chem_eV = [chem_energy]")
     _ureg.define("chem_kcal_mol = chem_eV / 23.06054783061903")
     _ureg.define("chem_kJ_mol = chem_eV / 96.48533212331002")
+    _ureg.define(f"chem_hartree = chem_eV * {_HARTREE_TO_EV}")
     _Q = _ureg.Quantity
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
