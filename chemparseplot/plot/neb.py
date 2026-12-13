@@ -24,6 +24,7 @@ from matplotlib.ticker import MaxNLocator
 from scipy import ndimage
 from scipy.interpolate import (
     CubicHermiteSpline,
+    PchipInterpolator,
     splev,
     splrep,
 )
@@ -932,7 +933,8 @@ def plot_energy_path(
     ----------
     method :
         ``"hermite"`` — cubic Hermite using ``-f_para`` as dE/d(rc) (path-length
-        coordinates only; meaningless when ``rc`` is image index).
+        coordinates only). Missing slopes select the shape-preserving curve.
+        ``"pchip"`` — shape-preserving cubic through the measured energies.
         ``"spline"`` — cubic spline through the energy points.
         ``"none"`` — markers joined by straight segments only (no interpolant).
     markersize, markeredgewidth :
@@ -981,7 +983,7 @@ def plot_energy_path(
         return
 
     # Derivative is negative force
-    deriv = -f_para
+    deriv = None if f_para is None else -np.asarray(f_para, dtype=float)
     if samples is None:
         dpi = mpl.rcParams["savefig.dpi"]
         dpi = ax.figure.dpi if dpi == "figure" else dpi
@@ -1004,6 +1006,9 @@ def _energy_interpolant(rc, energy, deriv, method, smoothing, samples):
     images, ``samples`` points long. ``smoothing`` None uses ``deriv`` as given."""
     rc = np.asarray(rc, dtype=float)
     energy = np.asarray(energy, dtype=float)
+    if len(rc) < 2 or not np.all(np.isfinite(rc)) or not np.all(np.isfinite(energy)):
+        msg = "Interpolation requires two or more finite coordinates and energies"
+        raise ValueError(msg)
     idx = np.argsort(rc)
     rc_s = rc[idx]
     e_s = energy[idx]
@@ -1011,20 +1016,24 @@ def _energy_interpolant(rc, energy, deriv, method, smoothing, samples):
     rc_min, rc_max = rc_s.min(), rc_s.max()
     path_length = rc_max - rc_min
 
-    # Normalize
-    if path_length > MIN_PATH_LENGTH:
-        rc_norm = (rc_s - rc_min) / path_length
-    else:
-        rc_norm = rc_s
+    if path_length <= MIN_PATH_LENGTH or np.any(np.diff(rc_s) <= 0):
+        return rc, energy
+    rc_norm = (rc_s - rc_min) / path_length
 
     rc_fine_norm = np.linspace(0, 1, samples)
 
-    if method == "hermite":
-        deriv = np.asarray(deriv, dtype=float)
-        if smoothing is not None:
+    # A missing force carries no slope information. Interpolate the measured
+    # energy values without assigning zero slopes to unmeasured frames.
+    if method == "hermite" and (deriv is None or not np.isfinite(deriv).all()):
+        method = "pchip"
+    if method == "pchip":
+        y_fine = PchipInterpolator(rc_norm, e_s)(rc_fine_norm)
+    elif method == "hermite":
+        deriv = np.asarray(deriv, dtype=float)[idx]
+        if smoothing is not None and smoothing.window_length <= len(deriv):
             deriv = savgol_filter(deriv, smoothing.window_length, smoothing.polyorder)
-        # Scale derivative to normalized coordinate
-        deriv_scaled = deriv[idx] * path_length
+        # Scale derivative to the normalized coordinate.
+        deriv_scaled = deriv * path_length
         y_fine = CubicHermiteSpline(rc_norm, e_s, deriv_scaled)(rc_fine_norm)
     else:
         tck = splrep(rc_norm, e_s, k=3)
@@ -1038,10 +1047,9 @@ _SPLINE_MIN_POINTS = 4
 
 
 def _band_curve(ax, rc, energy, f_para, *, method, smoothing, samples, **line_kw):
-    """Draw one band as a smooth curve, or straight segments when the
-    interpolant is undefined (no forces for Hermite, too few images)."""
-    if method == "hermite" and f_para is None:
-        method = "spline"
+    """Draw a band with straight segments for undersampled cubic splines."""
+    if len(rc) < 2:
+        return ax.plot(rc, energy, **line_kw)[0]
     if method == "spline" and len(rc) < _SPLINE_MIN_POINTS:
         method = "none"
     if method in ("none", "linear", "raw"):
@@ -1107,7 +1115,7 @@ def plot_neb_profile(
     The band is a wide line in the first Ruhi line colour through its images,
     drawn as markers outlined in the background colour. The curve is a cubic
     Hermite interpolant whose slopes are minus the forces along the path
-    (``-f_para``), or a cubic spline when no forces are given; ``smoothing``
+    (``-f_para``), or a shape-preserving cubic if any force is missing. ``smoothing``
     applies a Savitzky-Golay filter to the forces first (default: forces as
     computed). It is sampled once per output pixel at the journal's raster
     resolution, so no segment shows.
@@ -2446,11 +2454,11 @@ def plot_orca_neb_energy_profile(
     if payload.rmsd_r is not None and payload.rmsd_p is not None:
         # Use progress coordinate (similar to eOn)
         rc = payload.rmsd_r
-        f_para = payload.grad_r if payload.grad_r is not None else np.zeros_like(rc)
+        f_para = payload.grad_r
         xlabel = r"RMSD from Reactant ($\AA$)"
     else:
         rc = np.arange(n_images)
-        f_para = np.zeros(n_images)
+        f_para = None
         xlabel = "Image Index"
 
     # Create figure
