@@ -171,8 +171,8 @@ def _gpridge_result(h5_file: str, atomic_numbers, cell) -> TrajectoryNebResult:
     return _band_result(band, h5_file)
 
 
-def _band_result(band, h5_file) -> TrajectoryNebResult:
-    """Project a resolved band into the shared trajectory representation."""
+def _band_path(band) -> TrajectoryNebPath:
+    """Project a band into the shared trajectory representation."""
     from chemparseplot.parse.trajectory.band_h5 import path_coordinates
 
     rxn_coord, f_para = path_coordinates(band)
@@ -182,6 +182,18 @@ def _band_result(band, h5_file) -> TrajectoryNebResult:
         if band.gradients is not None
         else np.zeros((n, 3 * band.natoms))
     )
+    return TrajectoryNebPath(
+        images=band.positions.reshape(n, -1),
+        energies=band.energies,
+        gradients=gradients,
+        f_para=f_para,
+        rxn_coord=rxn_coord,
+    )
+
+
+def _band_result(band, h5_file) -> TrajectoryNebResult:
+    """Attach the available structure and run metadata to a resolved band."""
+    path = _band_path(band)
     metadata: dict[str, object] = dict(band.summary)
     metadata["has_gradients"] = band.gradients is not None
     if band.atomic_numbers is not None:
@@ -194,13 +206,6 @@ def _band_result(band, h5_file) -> TrajectoryNebResult:
         )
     if band.cell is not None:
         metadata["cell"] = band.cell.reshape(9)
-    path = TrajectoryNebPath(
-        images=band.positions.reshape(n, -1),
-        energies=band.energies,
-        gradients=gradients,
-        f_para=f_para,
-        rxn_coord=rxn_coord,
-    )
     return TrajectoryNebResult(
         path=path, convergence=ArrayGroup(), metadata=ParserAttrs(data=metadata)
     )
@@ -222,7 +227,7 @@ def _with_structure(metadata: ParserAttrs, atomic_numbers, cell) -> ParserAttrs:
 
 
 def load_neb_result(
-    h5_file: str, *, atomic_numbers=None, cell=None
+    h5_file: str, *, atomic_numbers=None, cell=None, trace_step: int | None = None
 ) -> TrajectoryNebResult:
     """Read a ChemGP ``neb_result.h5`` file or a gpridge ``band.h5``.
 
@@ -236,13 +241,19 @@ def load_neb_result(
     :param h5_file: Path to the HDF5 result file.
     :param atomic_numbers: Atomic numbers in file order, for files without them.
     :param cell: ``(3, 3)`` lattice vectors (or 9 values) for periodic systems.
+    :param trace_step: Explicit gprn outer iteration. Omit for the final band.
     :return: Structured result with keys ``path`` (from :func:`_read_path_group`),
         ``convergence`` (array mapping), and ``metadata`` (metadata mapping).
     """
+    if trace_step is not None:
+        from chemparseplot.parse.trajectory.gprn import load_gprn_step
+
+        return load_gprn_step(h5_file, trace_step, atomic_numbers=atomic_numbers, cell=cell)
     if _is_gpridge(h5_file):
         return _gpridge_result(h5_file, atomic_numbers, cell)
     with h5py.File(h5_file, "r") as f:
-        path_data = _read_path_group(f["path"])
+        group = f["path"] if "path" in f else _step_groups(f)[-1]
+        path_data = _read_path_group(group)
 
         convergence: dict[str, np.ndarray] = {}
         if "convergence" in f:
@@ -265,6 +276,19 @@ def load_neb_result(
     )
 
 
+def _step_groups(handle):
+    from chemparseplot.parse.trajectory.band_h5 import _numeric_keys
+
+    if "steps" not in handle:
+        return [handle["path"]]
+    group = handle["steps"]
+    keys = _numeric_keys(group)
+    if not keys:
+        msg = "NEB history has no numeric steps"
+        raise ValueError(msg)
+    return [group[key] for key in keys]
+
+
 def load_neb_history(h5_file: str) -> list[TrajectoryNebPath]:
     """Read a ChemGP ``neb_history.h5`` file.
 
@@ -272,8 +296,8 @@ def load_neb_history(h5_file: str) -> list[TrajectoryNebPath]:
     ```
 
     ```{versionchanged} 1.15.0
-    A gpridge band file stores no per-step bands: its history is the
-    converged band alone.
+    A gpridge band contributes its final path. Explicit optimizer snapshots
+    are available through :func:`chemparseplot.parse.trajectory.gprn.gprn_trace_steps`.
     ```
 
     :param h5_file: Path to the HDF5 history file.
@@ -283,18 +307,14 @@ def load_neb_history(h5_file: str) -> list[TrajectoryNebPath]:
     """
     if _is_gpridge(h5_file):
         return [_gpridge_result(h5_file, None, None).path]
-    steps = []
     with h5py.File(h5_file, "r") as f:
-        steps_grp = f["steps"]
-        step_keys = sorted(steps_grp.keys(), key=int)
-        for key in step_keys:
-            steps.append(_read_path_group(steps_grp[key]))
+        steps = [_read_path_group(group) for group in _step_groups(f)]
 
     log.info("Loaded NEB history: %d steps from %s", len(steps), h5_file)
     return steps
 
 
-def result_to_profile_dat(h5_file: str) -> np.ndarray:
+def result_to_profile_dat(h5_file: str, *, trace_step: int | None = None) -> np.ndarray:
     """Convert a result HDF5 to a (5, N) profile array.
 
     ```{versionadded} 1.2.0
@@ -308,11 +328,14 @@ def result_to_profile_dat(h5_file: str) -> np.ndarray:
     :param h5_file: Path to ``neb_result.h5`` or a gpridge ``band.h5``.
     :return: Array of shape ``(5, n_images)``.
     """
-    result = load_neb_result(h5_file)
+    result = load_neb_result(h5_file, trace_step=trace_step)
     return _path_to_profile_dat(result.path)
 
 
-def result_to_atoms_list(h5_file: str, *, atomic_numbers=None, cell=None) -> list[Atoms]:
+def result_to_atoms_list(
+    h5_file: str, *, atomic_numbers=None, cell=None, trace_step: int | None = None,
+    require_species: bool = False,
+) -> list[Atoms]:
     """Reconstruct ASE Atoms from a result HDF5 file.
 
     ```{versionadded} 1.2.0
@@ -325,7 +348,12 @@ def result_to_atoms_list(h5_file: str, *, atomic_numbers=None, cell=None) -> lis
     :param h5_file: Path to ``neb_result.h5`` or a gpridge ``band.h5``.
     :return: List of Atoms with SinglePointCalculators attached.
     """
-    result = load_neb_result(h5_file, atomic_numbers=atomic_numbers, cell=cell)
+    result = load_neb_result(
+        h5_file, atomic_numbers=atomic_numbers, cell=cell, trace_step=trace_step
+    )
+    if require_species and "atomic_numbers" not in result.metadata:
+        msg = "Structure rendering needs atomic numbers in the file or a companion band.con"
+        raise ValueError(msg)
     return _path_to_atoms_list(result.path, metadata=result.metadata)
 
 

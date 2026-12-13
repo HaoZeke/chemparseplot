@@ -23,10 +23,11 @@ from chemparseplot.parse.trajectory.band_h5 import (
     NebBand,
     _h5py,
     _numeric_keys,
+    _resolve_structure,
     _schema,
     read_band,
 )
-from chemparseplot.parse.trajectory.hdf5 import _band_result, _path_to_profile_dat
+from chemparseplot.parse.trajectory.hdf5 import _band_path, _band_result, _path_to_profile_dat
 from chemparseplot.parse.types import ParserAttrs, TrajectoryNebPath, TrajectoryNebResult
 
 
@@ -80,7 +81,7 @@ def _dimension(group, field) -> int:
     return int(value)
 
 
-def _trace_path(step) -> TrajectoryNebPath:
+def _trace_band(step) -> NebBand:
     geom = step["global_gp"]
     n = _dimension(geom, "n_images")
     dof = _dimension(geom, "dof")
@@ -90,8 +91,30 @@ def _trace_path(step) -> TrajectoryNebPath:
     positions = _values(geom, "positions", n * dof).reshape(n, -1, 3)
     gradients = _values(geom, "gradients", n * dof).reshape(n, -1, 3)
     energies = _values(step if "energies" in step else geom, "energies", n)
-    band = NebBand(GPRIDGE, positions, energies, gradients)
-    return _band_result(band, step.name).path
+    return NebBand(GPRIDGE, positions, energies, gradients)
+
+
+def load_gprn_step(
+    h5_file: str | Path, outer: int, *, atomic_numbers=None, cell=None
+) -> TrajectoryNebResult:
+    """Read one outer iteration without materializing other snapshots."""
+    with _h5py().File(h5_file, "r") as handle:
+        trace = handle.get("trace")
+        keys = _numeric_keys(trace) if trace is not None else []
+        ids = {int(key): key for key in keys if "global_gp/positions" in trace[key]}
+        if outer not in ids:
+            available = ", ".join(map(str, ids)) or "none"
+            msg = f"No gprn trace step {outer}. Available steps are {available}"
+            raise ValueError(msg)
+        band = _trace_band(trace[ids[outer]])
+    z, c = _resolve_structure(
+        h5_file, band.natoms, atomic_numbers=atomic_numbers, cell=cell,
+        file_z=None, file_cell=None,
+    )
+    band = replace(
+        band, atomic_numbers=z, cell=c, summary={"source": "gprn", "trace_step": outer}
+    )
+    return _band_result(band, str(h5_file))
 
 
 def gprn_trace_steps(h5_file: str | Path) -> dict[int, TrajectoryNebPath]:
@@ -103,7 +126,7 @@ def gprn_trace_steps(h5_file: str | Path) -> dict[int, TrajectoryNebPath]:
             for key in _numeric_keys(trace):
                 step = trace[key]
                 if "global_gp" in step and "positions" in step["global_gp"]:
-                    paths[int(key)] = _trace_path(step)
+                    paths[int(key)] = _band_path(_trace_band(step))
     return paths
 
 
