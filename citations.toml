@@ -1,0 +1,24 @@
+schema_version = 1
+
+[meta]
+software = "chemparseplot"
+slug = "chemparseplot"
+env_disable = "CHEMPARSEPLOT_NO_CITE"
+bibtex_filename = "chemparseplot_citations.bib"
+banner_header = "Please cite the following works for the parsers/plots used in this chemparseplot run:"
+
+[[entries]]
+key = "chemparseplot_software"
+label = "chemparseplot (Zenodo)"
+own = true
+always = true
+doi = "10.5281/zenodo.18529752"
+citation = "Goswami, chemparseplot: parsers and plotting tools for computational chemistry (Zenodo)"
+trigger = "Base chemparseplot library (always included)"
+bibtex = '''@software{goswami_chemparseplot,
+  author = {Goswami, Rohit},
+  title  = {chemparseplot: Parsers and plotting tools for computational chemistry},
+  year   = {2026},
+  doi    = {10.5281/zenodo.18529752},
+  url    = {https://chemparseplot.rgoswami.me}
+}'''

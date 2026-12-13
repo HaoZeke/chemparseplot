@@ -24,7 +24,15 @@ except ImportError:
     except PackageNotFoundError:
         __version__ = "0.0.0+unknown"
 
-__all__ = ["__version__", "parse", "units"]
+__all__ = ["__version__", "citation_bibtex", "parse", "units"]
+
+from chemparseplot._citations import (
+    enable_atexit_citations as _enable_atexit_citations,
+    format_bibtex as citation_bibtex,
+    please_cite as _please_cite,
+)
+
+_enable_atexit_citations()
 
 if TYPE_CHECKING:
     from chemparseplot import parse as parse

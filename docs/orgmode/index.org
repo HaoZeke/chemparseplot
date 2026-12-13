@@ -191,6 +191,7 @@ This documentation follows the [[https://diataxis.fr/][Diataxis]] framework.
 
    apidocs/index
    used_by
+   stats
    worklog/graphTrials
 
 .. toctree::
