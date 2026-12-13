@@ -22,6 +22,8 @@ from typing import Any
 
 import numpy as np
 
+from chemparseplot import please_cite
+
 __all__ = [
     "CON_SUFFIXES",
     "frame_energy_ev",
@@ -64,6 +66,7 @@ def _readcon():
         import readcon
     except ImportError as exc:  # pragma: no cover - exercised when extra missing
         raise ImportError(_READCON_HINT) from exc
+    please_cite("readcon")
     return readcon
 
 
@@ -136,6 +139,7 @@ def iter_corpus_frames(
     from readcon_db import ConCorpus
 
     corpus = ConCorpus(str(path), readonly=True)
+    please_cite("readcon_db")
     readcon = _readcon()
     keys = corpus.select(
         traj_id=trajectory, require_energy=require_energy, require_forces=require_forces
@@ -164,11 +168,13 @@ def observation_archive_writer(
     """
     from readcon_db import ObservationArchive
 
-    return ObservationArchive(
+    archive = ObservationArchive(
         str(directory),
         atomic_numbers=[int(z) for z in atomic_numbers],
         cell=[float(x) for x in cell],
     )
+    please_cite("readcon_db")
+    return archive
 
 
 def read_observation_frame(directory: str | Path, index: int = 0) -> Any | None:
@@ -184,6 +190,7 @@ def read_observation_frame(directory: str | Path, index: int = 0) -> Any | None:
     from readcon_db import ArchiveReader
 
     with ArchiveReader(str(directory)) as reader:
+        please_cite("readcon_db")
         if index >= len(reader):
             return None
         return reader[index].frame
@@ -201,6 +208,7 @@ def iter_band_trajectories(
     from readcon_db import ArchiveReader
 
     with ArchiveReader(str(path)) as reader:
+        please_cite("readcon_db")
         ids = set(reader.trajectory_ids())
         selected = sorted(ids) if trajectory_ids is None else list(trajectory_ids)
         if len(set(selected)) != len(selected):
@@ -240,6 +248,7 @@ def write_corpus_trajectory(
         msg = "Cannot store an empty trajectory"
         raise ValueError(msg)
     store = ConCorpus(str(path))
+    please_cite("readcon_db")
     store.append_trajectory_frames(trajectory, list(frames), source=source)
     if metadata is not None:
         store.set_trajectory_metadata(trajectory, metadata)
@@ -270,6 +279,7 @@ def read_corpus_trajectory(
     from readcon_db import ArchiveReader
 
     with ArchiveReader(str(path)) as reader:
+        please_cite("readcon_db")
         ids = reader.trajectory_ids()
         if not ids:
             return [], None
@@ -297,6 +307,7 @@ def read_observation_rows(directory: str | Path) -> dict[str, Any]:
     positions, forces, energies = [], [], []
     z = cell = None
     with ArchiveReader(str(directory)) as reader:
+        please_cite("readcon_db")
         for obs in reader:
             order = obs.caller_order
             frame = obs.frame

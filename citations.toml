@@ -116,3 +116,34 @@ bibtex = '''@article{tribello2014plumed,
   year = {2014},
   doi = {10.1016/j.cpc.2013.09.018}
 }'''
+
+[[entries]]
+key = "readcon"
+label = "readcon-core"
+own = false
+always = false
+doi = "10.5281/zenodo.18753567"
+citation = "Goswami, readcon-core: a CON/convel reader/writer with FFI bindings (2026)"
+trigger = "Structure I/O or native frame conversion with readcon"
+bibtex = '''@software{goswami_readcon,
+  author = {Goswami, Rohit},
+  title = {{readcon-core: a CON/convel reader/writer with FFI bindings}},
+  year = {2026},
+  doi = {10.5281/zenodo.18753567},
+  url = {https://github.com/lode-org/readcon-core}
+}'''
+
+[[entries]]
+key = "readcon_db"
+label = "readcon-db"
+own = false
+always = false
+doi = ""
+citation = "Goswami, readcon-db: mmap CON corpus store with multi-language bindings (2026) https://github.com/lode-org/readcon-db"
+trigger = "NEB paths or oracle evaluations stored in readcon-db"
+bibtex = '''@software{goswami_readcon_db,
+  author = {Goswami, Rohit},
+  title = {{readcon-db: mmap CON corpus store with multi-language bindings}},
+  year = {2026},
+  url = {https://github.com/lode-org/readcon-db}
+}'''

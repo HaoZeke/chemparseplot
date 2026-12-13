@@ -92,6 +92,26 @@ ENTRIES: tuple[CitationEntry, ...] = (
         always=False,
         trigger="Free energy reconstructed from PLUMED hills",
     ),
+    CitationEntry(
+        key="readcon",
+        label="readcon-core",
+        doi="10.5281/zenodo.18753567",
+        citation="Goswami, readcon-core: a CON/convel reader/writer with FFI bindings (2026)",
+        bibtex="@software{goswami_readcon,\n  author = {Goswami, Rohit},\n  title = {{readcon-core: a CON/convel reader/writer with FFI bindings}},\n  year = {2026},\n  doi = {10.5281/zenodo.18753567},\n  url = {https://github.com/lode-org/readcon-core}\n}",
+        own=False,
+        always=False,
+        trigger="Structure I/O or native frame conversion with readcon",
+    ),
+    CitationEntry(
+        key="readcon_db",
+        label="readcon-db",
+        doi="",
+        citation="Goswami, readcon-db: mmap CON corpus store with multi-language bindings (2026) https://github.com/lode-org/readcon-db",
+        bibtex="@software{goswami_readcon_db,\n  author = {Goswami, Rohit},\n  title = {{readcon-db: mmap CON corpus store with multi-language bindings}},\n  year = {2026},\n  url = {https://github.com/lode-org/readcon-db}\n}",
+        own=False,
+        always=False,
+        trigger="NEB paths or oracle evaluations stored in readcon-db",
+    ),
 )
 
 _BY_KEY: dict[str, CitationEntry] = {e.key: e for e in ENTRIES}

@@ -704,6 +704,7 @@ def _readcon():
     except ImportError as exc:  # pragma: no cover - exercised without the extra
         msg = "readcon is required for frames: pip install 'chemparseplot[neb]'"
         raise ImportError(msg) from exc
+    please_cite("readcon")
     return readcon
 
 

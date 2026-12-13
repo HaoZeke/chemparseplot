@@ -232,7 +232,7 @@ def read_neb_history(
         ):
             msg = f"Atom identity or species changed at band {step.band}"
             raise ValueError(msg)
-    please_cite()
+    please_cite("readcon")
     return tuple(steps)
 
 
