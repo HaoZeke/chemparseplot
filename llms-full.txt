@@ -1044,10 +1044,12 @@ individual images. You can inspect each one in the table.
 
 #### Read the calculation
 
-Use the [cluster script](https://github.com/HaoZeke/rgpycrumbs/blob/26b8ad40c65648bbd1a6a97c542381429dab35ce/examples/neb/cluster_rotation.py) from the [rgpycrumbs tutorial](https://rgpycrumbs.rgoswami.me/tutorials/neb-corpus). Save it as
+Use the [cluster script](https://github.com/HaoZeke/rgpycrumbs/blob/a9c67f6056a09437fbea2b5aebbbbaade8f63e10/examples/neb/cluster_rotation.py) from the [rgpycrumbs tutorial](https://rgpycrumbs.rgoswami.me/tutorials/neb-corpus). Save it as
 `cluster_rotation.py` and choose a new directory called `cluster`.
+The checksum below also identifies the file used in the documentation tests.
 
 ```bash
+echo '7b385f0ef638c0855c33e6b92d089a02109c6d31beb063f51b431d0c676255bd  cluster_rotation.py' | sha256sum -c -
 uv run --script cluster_rotation.py cluster
 ```
 
@@ -1109,7 +1111,9 @@ the figure.
 The two coordinates are the root mean square distances to the
 reactant and product of the last band. [readcon-ops](https://github.com/lode-org/readcon-ops) removes
 rigid motion at fixed correspondence. The projection preserves
-handedness. The energy zero is the final reactant for every band.
+handedness. Without readcon-ops the package computes the rotation
+with NumPy and the minimum images with ASE. The energy zero is
+the final reactant for every band.
 
 ```python
 from chemparseplot.plot.neb_map import fit_neb_map, plot_neb_map
@@ -1160,8 +1164,7 @@ dependencies in a uv environment.
 
 ```bash
 JAX_ENABLE_X64=True uv run --no-project --python 3.12 \
-  --with 'chemparseplot[plot,neb,compute,rings] @ git+https://github.com/HaoZeke/chemparseplot.git@70dd824f6041bcce0d780e6f6a97d66a63afbcde' \
-  --with 'rgpycrumbs @ git+https://github.com/HaoZeke/rgpycrumbs.git@26b8ad40c65648bbd1a6a97c542381429dab35ce' \
+  --with 'chemparseplot[plot,neb,compute,rings]==1.16.0' \
   --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
   --with scipy --with jax python map_band.py
 ```
