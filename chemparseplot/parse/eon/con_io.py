@@ -26,9 +26,11 @@ __all__ = [
     "CON_SUFFIXES",
     "frame_energy_ev",
     "frame_positions_angstrom",
+    "frame_unit_scales",
     "frame_with_energy",
     "frame_with_positions",
     "is_con_path",
+    "iter_band_trajectories",
     "iter_con_frames",
     "iter_corpus_frames",
     "observation_archive_writer",
@@ -41,6 +43,7 @@ __all__ = [
     "read_observation_rows",
     "write_atoms_as_con",
     "write_con_frames",
+    "write_corpus_trajectory",
 ]
 
 CON_SUFFIXES = (".con", ".convel")
@@ -184,6 +187,71 @@ def read_observation_frame(directory: str | Path, index: int = 0) -> Any | None:
         if index >= len(reader):
             return None
         return reader[index].frame
+
+
+def iter_band_trajectories(
+    path: str | Path, trajectory_ids: Sequence[int] | None = None
+) -> Iterator[tuple[int, str, dict, list[Any]]]:
+    """Read NEB trajectories from a mixed, read-only job corpus.
+
+    Trajectory ids can be hashes. They identify records, not the order of
+    optimization steps. Inspect just the first frame of unrelated records.
+    A supplied id selects a specific trajectory and must identify a band.
+    """
+    from readcon_db import ArchiveReader
+
+    with ArchiveReader(str(path)) as reader:
+        ids = set(reader.trajectory_ids())
+        selected = sorted(ids) if trajectory_ids is None else list(trajectory_ids)
+        if len(set(selected)) != len(selected):
+            msg = "Each trajectory id may be selected only once"
+            raise ValueError(msg)
+        for tid in selected:
+            if tid not in ids:
+                msg = f"No trajectory {tid} in {path}"
+                raise KeyError(msg)
+            count = reader.n_frames(tid)
+            first = reader.frame(tid, 0) if count else None
+            source = reader.source(tid) or ""
+            # eOn's maximum-image movie collects one bead from each band.
+            bead = first.metadata.get("neb_bead") if first is not None else None
+            movie = first.metadata.get("movie_kind") if first is not None else None
+            if movie == "neb_maximage" or bead is None:
+                if trajectory_ids is not None:
+                    msg = f"Trajectory {tid} is not a stamped NEB band"
+                    raise ValueError(msg)
+                continue
+            frames = [first, *(reader.frame(tid, i) for i in range(1, count))]
+            yield tid, source, reader.trajectory_metadata(tid) or {}, frames
+
+
+def write_corpus_trajectory(
+    path: str | Path,
+    trajectory: int,
+    frames: Sequence[Any],
+    *,
+    source: str = "memory",
+    metadata: dict | None = None,
+) -> None:
+    """Append one named, nonempty sequence without replacing a trajectory."""
+    from readcon_db import ConCorpus
+
+    if not frames:
+        msg = "Cannot store an empty trajectory"
+        raise ValueError(msg)
+    store = ConCorpus(str(path))
+    store.append_trajectory_frames(trajectory, list(frames), source=source)
+    if metadata is not None:
+        store.set_trajectory_metadata(trajectory, metadata)
+
+
+def frame_unit_scales(frame: Any) -> tuple[float, float]:
+    """Factors converting a native length to angstrom and energy to eV."""
+    units = frame.metadata.get("units", {})
+    return (
+        _unit_factor(units.get("length", "angstrom"), "angstrom"),
+        _unit_factor(units.get("energy", "eV"), "eV"),
+    )
 
 
 def read_corpus_trajectory(
