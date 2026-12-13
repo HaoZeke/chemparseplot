@@ -172,13 +172,14 @@ Run the block as one bash script, since it exits at the first failing command.
 
     # 1. Run the same checks the tag workflow expects
     #    --frozen uses uv.lock as committed and never rewrites it
-    uv sync --frozen --extra test --extra plot --extra release
+    uv sync --frozen --extra test --extra plot --extra lint --extra doc --extra release
     uv run --frozen pytest --cov=chemparseplot tests
     uv run --frozen ruff check .
     uv run --frozen ruff format --check .
     # Emacs 30 writes doc/source/index.rst. Sphinx reads that file.
     (cd docs && emacs --batch --load export.el)
-    uv run --frozen sphinx-build doc/source/ doc/build
+    uv run --no-project python docs/fetch_figures.py --output doc/source/_figures
+    uv run --frozen --extra doc --group manual sphinx-build -W doc/source/ doc/build
 
     # 2. Preview the next semantic version from Conventional Commits
     #    towncrier headings use X.Y.Z, while the git tag stays vX.Y.Z
