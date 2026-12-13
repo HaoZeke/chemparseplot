@@ -1,292 +1,142 @@
-#+TITLE: Tutorial: ORCA NEB Parsing and Plotting
+#+TITLE: ORCA NEB Parsing and Plotting
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
-#+EMAIL: rgoswami@ieee.org
-#+OPTIONS: toc:nil num:nil author:t title:t
+#+OPTIONS: toc:nil num:nil ^:nil
+
+* Which energy goes on the plot?
+
+The path below has seven images. The highest one is 0.010 Hartree
+above the reactant. Farther down the input file there is a larger
+number, 0.012. Taking the maximum over the entire file would give a
+barrier 20% too high for the sampled images.
 
 #+begin_export rst
-.. versionadded:: 0.2.0
-   OPI-based ORCA NEB parsing and plotting.
+.. figure:: /_figures/chemparseplot/orca-images-web.png
+   :alt: Seven points on a curve. Image three peaks at 0.272 eV and the product lies 0.054 eV below the reactant.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/3a1e02d85183334af7cc4c4a9aa7291e37a957f5/chemparseplot/orca-images.pdf
+
+   The square marks the highest image. The line interpolates the seven
+   energies. Select the figure for the vector PDF.
 #+end_export
 
-* Prerequisites
+** Read one iteration
 
-- ORCA 6.1+ installed and on PATH
-- Python 3.10+
-- chemparseplot installed: =pip install chemparseplot=
-- OPI (ORCA Python Interface): =pip install orca-pi=
-
-* Learning Objectives
-
-By the end of this tutorial you will be able to:
-
-1. Parse ORCA NEB calculation output using OPI
-2. Create publication-quality energy profile plots
-3. Create 2D reaction landscape plots
-4. Understand the data format for custom plotting
-
-* Step 1: Run ORCA NEB Calculation
-
-First, run an ORCA NEB calculation. Example input file (=job.inp=):
-
-#+begin_src text
-! B3LYP def2-SVP NEB-CI
-%neb
-  nimages = 7
-  Product "prod.xyz"
-end
-*xyzfile 0 1 react.xyz
-#+end_src
-
-Run ORCA:
+The small table here is a worked example. Its numbers are chosen to
+make the arithmetic easy to check by hand. The example runs without an
+ORCA executable. Install the plotting dependencies and run the Python
+blocks in order in the same interpreter.
 
 #+begin_src bash
-orca job.inp > job.out
+uv add 'chemparseplot[plot,neb,compute]' scipy
 #+end_src
 
-This creates output files:
-- =job.json= - Main output data (ORCA 6.1+)
-- =job.property.json= - Properties and energies
-- =job.gbw= - Wavefunction file
-- =job.001.gbw=, =job.002.gbw=, ... - NEB image wavefunctions
-
-* Step 2: Parse ORCA NEB Output
-
-Create a Python script (=plot_neb.py=):
+The =Images= table holds the image energies. The short =Interp= table
+represents points on a fitted curve. ORCA writes both to the same
+[[https://www.faccts.de/docs/orca/6.1/manual/contents/structurereactivity/neb.html][interpolation file]]. Give the reader the basename without the suffix.
 
 #+begin_src python
-# SKIP-DOCTEST -- requires ORCA output files
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
 from chemparseplot.parse.orca.neb import parse_orca_neb
 
-# Parse the ORCA NEB calculation
-data = parse_orca_neb("job", working_dir=Path("."))
+table = """Iteration: 12
+Images: Distance  (Bohr), Energy (Eh)
+0   0.000   0.000
+1   0.800   0.001
+2   1.770   0.005
+3   2.300   0.010
+4   3.200   0.008
+5   4.100   0.003
+6   5.400  -0.002
+Interp: Distance (Bohr), Energy (Eh)
+0   0.000   0.000
+1   2.500   0.012
+2   5.400  -0.002
+"""
 
-# Inspect the typed result (mapping-style access is preserved)
-print(f"Number of images: {data['n_images']}")
-print(f"Converged: {data['converged']}")
-print(f"Energies (eV): {data['energies']}")
-print(f"Barrier (forward): {data['barrier_forward']:.2f} eV")
-print(f"Barrier (reverse): {data['barrier_reverse']:.2f} eV")
+with TemporaryDirectory() as folder:
+    Path(folder, "demo.interp").write_text(table)
+    band = parse_orca_neb("demo", Path(folder), backend="legacy")
+
+print(band.n_images, band.energies.argmax())
+print(f"{band.barrier_forward:.6f} eV forward")
+print(f"{band.barrier_reverse:.6f} eV reverse")
+print(f"{band.path_length[-1]:.3f} Å along the path")
 #+end_src
 
-Run the script:
-
-#+begin_src bash
-python plot_neb.py
-#+end_src
-
-Expected output:
+The first line gives the number of images and the zero-based index
+of the highest one. The final image is lower than the first, so the
+reverse barrier is larger.
 
 #+begin_example
-Number of images: 8
-Converged: True
-Energies (eV): [0.0, 0.52, 0.89, 1.15, 0.98, 0.67, 0.34, 0.0]
-Barrier (forward): 1.15 eV
-Barrier (reverse): 1.15 eV
+7 3
+0.272114 eV forward
+0.326537 eV reverse
+2.858 Å along the path
 #+end_example
 
-* Step 3: Create Energy Profile Plot
+The energy differences are 0.010 and 0.012 Hartree. The latter is
+the difference between the peak and the product, which lies at
+−0.002 Hartree. The 0.012 in the interpolation table plays no part
+in either calculation.
 
-Add plotting code to your script:
+** Draw the profile
+
+The file has path lengths in Bohr and energies in Hartree. The reader
+converts these to angstrom and eV. The profile uses the measured
+spacing, so the points are unevenly spaced on the page. A piecewise
+cubic Hermite interpolating polynomial (PCHIP) preserves the shape
+between images without requiring forces.
 
 #+begin_src python
-# SKIP-DOCTEST -- requires ORCA output files
 from chemparseplot.plot.neb import plot_orca_neb_energy_profile
 
-# Create energy profile plot
-plot_orca_neb_energy_profile(
-    data,
-    output=Path("neb_profile.pdf"),
-    width=5.37,      # inches
-    height=5.37,     # inches
-    dpi=200,         # resolution
-    method="hermite" # interpolation: 'hermite' or 'spline'
-)
-
-print("Created neb_profile.pdf")
-#+end_src
-
-Run the script again:
-
-#+begin_src bash
-python plot_neb.py
-#+end_src
-
-This creates =neb_profile.pdf= with:
-- Energy profile with Hermite spline interpolation
-- Reactant (green), Product (red), and Saddle (yellow) labeled
-- Barrier height annotated
-- Professional styling with ruhi theme
-
-* Step 4: Create 2D Landscape Plot (Optional)
-
-If your ORCA calculation includes geometry output, you can create a 2D landscape:
-
-#+begin_src python
-# SKIP-DOCTEST -- requires ORCA output files
-from chemparseplot.plot.neb import plot_orca_neb_landscape
-
-# Create 2D landscape plot
-plot_orca_neb_landscape(
-    data,
-    output=Path("neb_landscape.pdf"),
-    width=5.37,
-    height=5.37,
-    dpi=200,
-    method="grad_matern",  # Surface interpolation
-    project_path=True,      # Project to reaction valley coordinates
-)
-
-print("Created neb_landscape.pdf")
-#+end_src
-
-The landscape plot shows:
-- 2D surface in RMSD coordinates (or reaction valley)
-- NEB path overlaid with energy coloring
-- Saddle point marked
-
-* Step 5: Customize the Plot
-
-You can customize plots using matplotlib after creation:
-
-#+begin_src python
-# SKIP-DOCTEST -- requires ORCA output files
-import matplotlib.pyplot as plt
-from chemparseplot.plot.neb import plot_orca_neb_energy_profile
-
-# Create figure and axis
-fig, ax = plt.subplots(figsize=(5.37, 5.37), dpi=200)
-
-# Plot using our function
-plot_orca_neb_energy_profile(data, output=Path("tmp.pdf"), width=5.37, height=5.37)
-
-# Now customize with matplotlib
-ax.set_title("My Custom NEB Profile", fontsize=14, fontweight='bold')
-ax.set_xlabel("Reaction Coordinate", fontsize=12)
-ax.set_ylabel("Relative Energy (eV)", fontsize=12)
-
-# Save
-fig.savefig("custom_neb_profile.pdf", dpi=300, bbox_inches="tight")
-plt.close(fig)
-#+end_src
-
-* Complete Example Script
-
-Here's a complete script you can use as a template:
-
-#+begin_src python
-# SKIP-DOCTEST -- requires ORCA output files
-#!/usr/bin/env python3
-"""Plot ORCA NEB calculation results."""
-
-from pathlib import Path
-from chemparseplot.parse.orca.neb import parse_orca_neb
-from chemparseplot.plot.neb import (
-    plot_orca_neb_energy_profile,
-    plot_orca_neb_landscape,
-)
-
-def main():
-    # Configuration
-    basename = "job"
-    work_dir = Path(".")
-    output_dir = Path("figures")
-    output_dir.mkdir(exist_ok=True)
-
-    # Parse ORCA output
-    print(f"Parsing {basename}...")
-    data = parse_orca_neb(basename, working_dir=work_dir)
-
-    # Print summary
-    print(f"\nNEB Calculation Summary:")
-    print(f"  Images: {data['n_images']}")
-    print(f"  Converged: {data['converged']}")
-    print(f"  Barrier (forward): {data['barrier_forward']:.2f} eV")
-    print(f"  Barrier (reverse): {data['barrier_reverse']:.2f} eV")
-
-    # Create energy profile
-    profile_out = output_dir / "neb_profile.pdf"
-    print(f"\nCreating energy profile: {profile_out}")
+for extension in ("pdf", "png"):
     plot_orca_neb_energy_profile(
-        data,
-        output=profile_out,
-        width=5.37,
-        height=5.37,
-        dpi=300,
+        band, Path(f"orca-images.{extension}"),
+        width=6.4, height=3.8, dpi=240, method="pchip",
     )
-
-    # Create landscape (if RMSD data available)
-    if data['rmsd_r'] is not None:
-        landscape_out = output_dir / "neb_landscape.pdf"
-        print(f"Creating landscape: {landscape_out}")
-        plot_orca_neb_landscape(
-            data,
-            output=landscape_out,
-            width=5.37,
-            height=5.37,
-            dpi=300,
-            project_path=True,
-        )
-    else:
-        print("\nNo RMSD data available - skipping landscape plot")
-        print("Re-run ORCA with geometry output enabled.")
-
-    print("\nDone!")
-
-if __name__ == "__main__":
-    main()
 #+end_src
 
-* Troubleshooting
-
-** ImportError: No module named 'opi'
-
-Install OPI:
-
-#+begin_src bash
-pip install orca-pi
-#+end_src
-
-** ORCA version < 6.1
-
-OPI requires ORCA 6.1+. For older versions, use the legacy parser:
+Open =orca-images.pdf= to inspect the line close up, or use
+=orca-images.png= in slides. Compare the plotted barrier with the
+difference between the largest energy and the first one.
 
 #+begin_src python
-# SKIP-DOCTEST -- requires ORCA output files
-from chemparseplot.parse.orca.neb import parse_orca_neb_fallback
+import numpy as np
 
-data = parse_orca_neb_fallback("job", Path("."))
+np.testing.assert_allclose(band.barrier_forward, 0.010 * 27.211386245988)
+np.testing.assert_allclose(band.barrier_reverse, 0.012 * 27.211386245988)
+assert band.n_images == 7
+assert band.converged is None
 #+end_src
 
-This parses =.interp= files instead of JSON.
+** Put it in a journal column
 
-** No RMSD data for landscape plot
+For a composite figure, keep the figure object. Here the energy zero is
+the first image and the page has the width of one JCTC column.
 
-RMSD coordinates require geometry output. Ensure your ORCA calculation includes:
+#+begin_src python
+from chemparseplot.plot.journal import save_figure
+from chemparseplot.plot.neb import plot_neb_profile
 
-#+begin_src text
-%output
-  Print[P_Molden] true
-  Print[MOs] true
-end
+relative = band.energies - band.energies[0]
+fig = plot_neb_profile(band.path_length, relative, journal="jctc", method="pchip")
+save_figure(fig, "orca-column.pdf")
 #+end_src
 
-** Calculation did not converge
+** Use a calculation
 
-Check =data['converged']=. If False, the NEB optimization may not have finished. Check the ORCA output file for errors.
+For =calculation/job.interp=, replace the temporary directory block
+with the first call in [[file:../howto/parse_orca_neb.org][Parse ORCA NEB calculations]]. The last iteration
+supplies the images. A file can be written during a running job, so
+check the convergence messages in the output separately.
 
-* Next Steps
+With a property table containing the geometries of one band, the
+ORCA Python Interface can also read Cartesian coordinates and gradients.
+An ordinary geometry optimisation has a series of steps as well.
+Check that the records correspond to the images you intend to compare.
 
-- [[file:../howto/parse_eon_neb.org][Parse eOn NEB calculations]] - Similar workflow for eOn
-- [[file:../howto/create_neb_figures.org][Create publication-quality NEB figures]] - Advanced plotting tips
-- [[file:../reference/orca_neb_api.org][ORCA NEB API Reference]] - Complete API documentation
-
-* Summary
-
-You learned to:
-1. ✓ Parse ORCA NEB output using OPI
-2. ✓ Create energy profile plots
-3. ✓ Create 2D landscape plots
-4. ✓ Customize plots with matplotlib
-
-The parsed data format is compatible with eOn NEB plotting, allowing consistent visualization across different quantum chemistry codes.
+- [[file:../explanation/orca_neb_design.org][How the reader handles units and signed work]]
+- [[file:../reference/orca_neb_api.org][ORCA NEB API reference]]
+- [[file:journal_figure.org][Calculate a band and measure the printed width]]

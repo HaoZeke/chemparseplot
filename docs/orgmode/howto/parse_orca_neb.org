@@ -3,69 +3,76 @@
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
 
-* Problem
+* Choose the record that contains the images
 
-You have an ORCA NEB calculation and want to extract energies, geometries, and barriers.
+** A profile from =job.interp=
 
-* Solution
-
-** For ORCA 6.1+ (Recommended)
-
-Use OPI-based parser:
+Place =job.interp= in a directory called =calculation=. The result
+contains one energy per image in the final iteration. This route
+works without the ORCA Python Interface (OPI).
 
 #+begin_src python
 from pathlib import Path
 from chemparseplot.parse.orca.neb import parse_orca_neb
+from chemparseplot.plot.neb import plot_orca_neb_energy_profile
 
-data = parse_orca_neb("job", working_dir=Path("calculation"))
-
-# Access parsed data
-energies = data["energies"]  # eV
-n_images = data["n_images"]
-barrier = data["barrier_forward"]
-converged = data["converged"]
+band = parse_orca_neb("job", Path("calculation"), backend="legacy")
+print(band.barrier_forward, band.barrier_reverse)
+plot_orca_neb_energy_profile(band, "profile.pdf")
 #+end_src
 
-** For ORCA < 6.1
+#+begin_export rst
+.. figure:: /_figures/chemparseplot/orca-images-web.png
+   :alt: Seven points on a curve. Image three peaks at 0.272 eV and the product lies 0.054 eV below the reactant.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/3a1e02d85183334af7cc4c4a9aa7291e37a957f5/chemparseplot/orca-images.pdf
 
-Use legacy .interp file parser:
+   The square marks the highest image. The line interpolates the seven
+   energies. Select the figure for the vector PDF.
+#+end_export
+
+[[file:../tutorials/orca_neb.org][Work through the seven-image table]] to reproduce the figure.
+
+** A property table with geometries
+
+For a =job.property.json= containing one record per image in band order,
+install =chemparseplot[opi,plot,neb,compute]= with SciPy. Match OPI to
+the ORCA output. For example, [[https://pypi.org/project/orca-pi/2.0.0/][OPI 2]] reads ORCA 6.1 output, while
+[[https://pypi.org/project/orca-pi/3.0.0/][OPI 3]] requires ORCA 7 or newer.
 
 #+begin_src python
-from pathlib import Path
-from chemparseplot.parse.orca.neb import parse_orca_neb_fallback
+from chemparseplot.plot.neb import plot_orca_neb_landscape
 
-data = parse_orca_neb_fallback("job", Path("calculation"))
-
-if data is None:
-    print("Parsing failed - check .interp file exists")
+band = parse_orca_neb("job", Path("calculation"), backend="opi")
+if band.rmsd_r is not None and band.rmsd_p is not None:
+    plot_orca_neb_landscape(band, Path("landscape.pdf"))
 #+end_src
 
-** Automatic Fallback
+Check the atom order and the coordinate frame. The two distances use
+Cartesian differences, so translating or rotating an image changes both.
+A profile still works when the file contains only energies.
 
-Let the parser choose automatically:
+** Choose automatically
 
-#+begin_src python
-from chemparseplot.parse.orca.neb import parse_orca_neb, HAS_OPI
-
-if HAS_OPI:
-    data = parse_orca_neb("job", Path("calc"))
-else:
-    data = parse_orca_neb_fallback("job", Path("calc"))
-#+end_src
+The default =parse_orca_neb("job", Path("calculation"))= reads a lone
+=.interp= directly. With structured output it tries OPI and falls back
+on an import error. A parse error in installed OPI is reported to the caller.
+Select the backend explicitly to compare the two files.
 
 * Data Format
 
-Returned dictionary contains:
+The result is an =OrcaNebResult=. Both =band.energies= and
+=band["energies"]= refer to the same array.
 
 | Key | Type | Description |
 |-----+------+-------------|
 | =energies= | =np.ndarray= | Energies in eV |
+| =path_length= | =np.ndarray= or =None= | Arc length in angstrom from the image table |
 | =rmsd_r= | =np.ndarray= or =None= | RMSD from reactant |
 | =rmsd_p= | =np.ndarray= or =None= | RMSD from product |
 | =grad_r= | =np.ndarray= or =None= | Gradients (RMSD-r) |
 | =grad_p= | =np.ndarray= or =None= | Gradients (RMSD-p) |
-| =forces= | =list= or =None= | Force vectors |
-| =converged= | =bool= | Normal termination |
+| =forces= | =list= or =None= | Cartesian forces in eV/Å, absent entries are =None= |
+| =converged= | =bool= or =None= | Normal termination reported by OPI, unknown for a text table |
 | =n_images= | =int= | Number of NEB images |
 | =barrier_forward= | =float= or =None= | Forward barrier (eV) |
 | =barrier_reverse= | =float= or =None= | Reverse barrier (eV) |
