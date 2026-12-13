@@ -366,31 +366,62 @@ def _read_chemgp_band(f) -> tuple[dict, np.ndarray | None, np.ndarray | None]:
     return arrays, z, cell
 
 
+def _numeric_keys(group) -> list[str]:
+    """Sort decimal keys by value without dropping leading zeros."""
+    keys = sorted((key for key in group if key.isdecimal()), key=int)
+    if len(set(map(int, keys))) != len(keys):
+        msg = f"{group.name} contains duplicate numeric indices"
+        raise ValueError(msg)
+    return keys
+
+
 def _read_gpridge_band(f) -> dict:
     if "converged" not in f:
         msg = "gpridge band file has no /converged group (the run wrote no band)"
         raise ValueError(msg)
-    keys = sorted(f["converged"].keys(), key=int)
+    keys = _numeric_keys(f["converged"])
+    if not keys:
+        msg = "gpridge band group has no numeric image ids"
+        raise ValueError(msg)
     pos, grad, energy = [], [], []
     for key in keys:
         img = f["converged"][key]
-        pos.append(np.asarray(img["positions"], dtype=float))
-        energy.append(float(np.asarray(img["energy"]).reshape(-1)[0]))
-        grad.append(
-            np.asarray(img["gradient"], dtype=float) if "gradient" in img else None
-        )
-    positions = np.stack(pos)
-    n, ndof = positions.shape
-    gradients = None
-    if all(g is not None for g in grad):
-        gradients = np.stack(grad).reshape(n, ndof // 3, 3)
+        for field in ("positions", "energy"):
+            if field not in img:
+                msg = f"{img.name} is missing {field}"
+                raise ValueError(msg)
+        xyz = np.asarray(img["positions"], dtype=float)
+        if (
+            not xyz.size
+            or xyz.size % 3
+            or (xyz.ndim != 1 and not (xyz.ndim == 2 and xyz.shape[1] == 3))
+            or (pos and xyz.size != pos[0].size)
+            or not np.isfinite(xyz).all()
+        ):
+            msg = f"{img.name} has invalid Cartesian positions"
+            raise ValueError(msg)
+        value = np.asarray(img["energy"], dtype=float)
+        if value.size != 1 or not np.isfinite(value).all():
+            msg = f"{img.name} needs a single finite energy"
+            raise ValueError(msg)
+        pos.append(xyz.reshape(-1, 3))
+        energy.append(value.item())
+        if "gradient" in img:
+            gradient = np.asarray(img["gradient"], dtype=float)
+            if gradient.shape != xyz.shape or not np.isfinite(gradient).all():
+                msg = f"{img.name} needs a finite gradient matching positions"
+                raise ValueError(msg)
+            grad.append(gradient.reshape(-1, 3))
+    if grad and len(grad) != len(pos):
+        msg = "gpridge band is missing a gradient on some images"
+        raise ValueError(msg)
     summary = {}
     if "summary" in f:
         summary = {key: _scalar(f["summary"][key]) for key in f["summary"]}
     return {
-        "positions": positions.reshape(n, ndof // 3, 3),
+        "positions": np.stack(pos),
         "energies": np.array(energy),
-        "gradients": gradients,
+        "gradients": np.stack(grad) if grad else None,
         "summary": summary,
     }
 

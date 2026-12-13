@@ -165,9 +165,16 @@ def _path_to_atoms_list(
 
 def _gpridge_result(h5_file: str, atomic_numbers, cell) -> TrajectoryNebResult:
     """A gpridge band as a ChemGP-shaped result, with computed path coordinates."""
-    from chemparseplot.parse.trajectory.band_h5 import path_coordinates, read_band
+    from chemparseplot.parse.trajectory.band_h5 import read_band
 
     band = read_band(h5_file, atomic_numbers=atomic_numbers, cell=cell)
+    return _band_result(band, h5_file)
+
+
+def _band_result(band, h5_file) -> TrajectoryNebResult:
+    """Project a resolved band into the shared trajectory representation."""
+    from chemparseplot.parse.trajectory.band_h5 import path_coordinates
+
     rxn_coord, f_para = path_coordinates(band)
     n = band.n_images
     gradients = (
@@ -176,6 +183,7 @@ def _gpridge_result(h5_file: str, atomic_numbers, cell) -> TrajectoryNebResult:
         else np.zeros((n, 3 * band.natoms))
     )
     metadata: dict[str, object] = dict(band.summary)
+    metadata["has_gradients"] = band.gradients is not None
     if band.atomic_numbers is not None:
         metadata["atomic_numbers"] = band.atomic_numbers
     else:

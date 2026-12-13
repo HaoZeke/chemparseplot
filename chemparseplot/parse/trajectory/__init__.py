@@ -2,6 +2,6 @@
 #
 # SPDX-License-Identifier: MIT
 
-from chemparseplot.parse.trajectory import hdf5, neb
+from chemparseplot.parse.trajectory import gprn, hdf5, neb
 
-__all__ = ["hdf5", "neb"]
+__all__ = ["gprn", "hdf5", "neb"]
