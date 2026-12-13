@@ -35,10 +35,17 @@ jobs:
         working-directory: docs
       - name: Build docs
         run: uv run sphinx-build doc/source doc/build/html
+      - name: Stage the public manual without Sphinx caches
+        run: |
+          rsync -a --exclude='.doctrees/' --exclude='.buildinfo' doc/build/html/ public-manual/
+          test -s public-manual/index.html
+          test -s public-manual/robots.txt
+          test -s public-manual/sitemap.xml
+
       - name: Deploy to Cloudflare Pages
         if: github.ref == 'refs/heads/main' && github.repository == 'HaoZeke/chemparseplot'
         uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy doc/build/html --project-name=chemparseplot-docs --branch=main
+          command: pages deploy public-manual --project-name=chemparseplot-docs --branch=main
