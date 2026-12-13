@@ -13,6 +13,13 @@ from __future__ import annotations
 import importlib
 from typing import TYPE_CHECKING, Any
 
+from chemparseplot._citations import (
+    enable_atexit_citations as _enable_atexit_citations,
+)
+from chemparseplot._citations import (
+    format_bibtex as citation_bibtex,
+)
+
 try:
     from chemparseplot._version import __version__
 except ImportError:
@@ -25,12 +32,6 @@ except ImportError:
         __version__ = "0.0.0+unknown"
 
 __all__ = ["__version__", "citation_bibtex", "parse", "units"]
-
-from chemparseplot._citations import (
-    enable_atexit_citations as _enable_atexit_citations,
-    format_bibtex as citation_bibtex,
-    please_cite as _please_cite,
-)
 
 _enable_atexit_citations()
 
