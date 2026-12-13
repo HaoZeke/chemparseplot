@@ -92,6 +92,11 @@ Source = "https://github.com/HaoZeke/chemparseplot"
 Changelog = "https://github.com/HaoZeke/chemparseplot/blob/main/CHANGELOG.md"
 
 [tool.uv]
+cache-keys = [
+  { file = "pyproject.toml" },
+  { file = ".git_archival.txt" },
+  { git = { commit = true, tags = true } },
+]
 index-strategy = "first-index"
 
 [[tool.uv.index]]
