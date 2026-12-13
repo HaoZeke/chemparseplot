@@ -10,10 +10,12 @@ using the Ruhi theme and cmcrameri colormaps.
 
 import matplotlib.pyplot as plt
 
-from chemparseplot.plot.theme import get_theme, setup_publication_theme
+from chemparseplot.plot.theme import publication_style
 
 
-def plot_fes_2d(fes_result, minima_result=None, cmap=None, figsize=(8, 6), dpi=300):
+@publication_style()
+def plot_fes_2d(fes_result, minima_result=None, cmap=None, figsize=(8, 6), dpi=300, *,
+                xlabel="Collective Variable 1", ylabel="Collective Variable 2", unit="kJ/mol"):
     """Plot 2D Free Energy Surface with optional minima markers.
 
     Parameters
@@ -30,14 +32,18 @@ def plot_fes_2d(fes_result, minima_result=None, cmap=None, figsize=(8, 6), dpi=3
         Figure size in inches.
     dpi : int
         Figure resolution.
+    ylabel : str
+        Second collective variable, including its unit.
+    xlabel : str
+        First collective variable, including its unit.
+    unit : str
+        Energy unit of the supplied hill heights. No conversion is applied.
 
     Returns
     -------
     matplotlib.figure.Figure
         The 2D FES contour figure.
     """
-    setup_publication_theme(get_theme("ruhi"))
-
     if cmap is None:
         import cmcrameri.cm as cmc  # noqa: PLC0415  optional plotting dep stays lazy
 
@@ -48,39 +54,20 @@ def plot_fes_2d(fes_result, minima_result=None, cmap=None, figsize=(8, 6), dpi=3
     y = fes_result["y"]
 
     fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
-    contour = ax.contourf(x, y, fes_data.T, levels=25, cmap=cmap)
-    ax.contour(x, y, fes_data.T, levels=contour.levels, colors="black", linewidths=0.5)
-    fig.colorbar(contour, ax=ax, label="Free Energy (kJ/mol)")
-    ax.set_xlabel("Collective Variable 1")
-    ax.set_ylabel("Collective Variable 2")
-
-    # Add markers for minima if found
-    if minima_result is not None:
-        minima_df = minima_result["minima"]
-        ax.scatter(
-            minima_df["CV1"],
-            minima_df["CV2"],
-            s=100,
-            c="red",
-            marker="x",
-            label="Minima",
-        )
-        for _, row in minima_df.iterrows():
-            ax.text(
-                row["CV1"],
-                row["CV2"],
-                f"  {row['letter']}",
-                color="white",
-                fontsize=12,
-                fontweight="bold",
-            )
-        ax.legend()
-
+    surface = ax.contourf(x, y, fes_data.T, levels=64, cmap=cmap)
+    ax.contour(x, y, fes_data.T, levels=surface.levels[1:-1:4],
+               colors="#102a39", linewidths=0.55, alpha=0.42)
+    bar = fig.colorbar(surface, ax=ax, label=f"Free energy ({unit})", pad=0.035)
+    bar.outline.set_visible(False)
+    ax.set(xlabel=xlabel, ylabel=ylabel)
+    _label_minima(ax, minima_result, "CV2")
     fig.tight_layout()
     return fig
 
 
-def plot_fes_1d(fes_result, minima_result=None, figsize=(8, 5), dpi=300):
+@publication_style()
+def plot_fes_1d(fes_result, minima_result=None, figsize=(8, 5), dpi=300, *,
+                xlabel="Collective Variable 1", unit="kJ/mol"):
     """Plot 1D Free Energy Surface with optional minima markers.
 
     Parameters
@@ -95,44 +82,44 @@ def plot_fes_1d(fes_result, minima_result=None, figsize=(8, 5), dpi=300):
         Figure size in inches.
     dpi : int
         Figure resolution.
+    xlabel : str
+        First collective variable, including its unit.
+    unit : str
+        Energy unit of the supplied hill heights. No conversion is applied.
 
     Returns
     -------
     matplotlib.figure.Figure
         The 1D FES line plot figure.
     """
-    setup_publication_theme(get_theme("ruhi"))
-
     fes_data = fes_result["fes"]
     x = fes_result["x"]
 
     fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
-    ax.plot(x, fes_data)
-    ax.set_xlabel("Collective Variable 1")
-    ax.set_ylabel("Free Energy (kJ/mol)")
-    ax.grid(True)
-
-    # Add markers for minima if found
-    if minima_result is not None:
-        minima_df = minima_result["minima"]
-        ax.scatter(
-            minima_df["CV1"],
-            minima_df["free_energy"],
-            s=100,
-            c="red",
-            marker="x",
-            zorder=5,
-            label="Minima",
-        )
-        for _, row in minima_df.iterrows():
-            ax.text(
-                row["CV1"],
-                row["free_energy"],
-                f"  {row['letter']}",
-                color="black",
-                fontsize=12,
-            )
-        ax.legend()
-
+    ax.plot(x, fes_data, color="#006c70", lw=2.2)
+    ax.fill_between(x, fes_data, min(fes_data), alpha=0.1, color="#008781")
+    ax.set(xlabel=xlabel, ylabel=f"Free energy ({unit})")
+    ax.margins(x=0.015, y=0.13)
+    ax.grid(axis="y", alpha=0.18)
+    _label_minima(ax, minima_result, "free_energy")
     fig.tight_layout()
     return fig
+
+
+def _label_minima(ax, result, y_column):
+    """Keep the minima identifiable over both light and dark backgrounds."""
+    if result is None:
+        return
+    minima = result["minima"]
+    ax.scatter(minima["CV1"], minima[y_column], s=40, zorder=5,
+               color="#152b3c", edgecolors="white", linewidths=1.2)
+    xmin, xmax = ax.get_xlim()
+    ymin, ymax = ax.get_ylim()
+    for _, row in minima.iterrows():
+        x, y = row["CV1"], row[y_column]
+        dx = -11 if x > xmin + 0.88 * (xmax - xmin) else 11
+        dy = -11 if y > ymin + 0.88 * (ymax - ymin) else 11
+        ax.annotate(row["letter"], (x, y), xytext=(dx, dy), textcoords="offset points",
+                    color="#152b3c", ha="center", va="center", fontsize=10,
+                    weight="bold", zorder=6,
+                    bbox={"boxstyle": "round,pad=0.16", "fc": "white", "ec": "none"})
