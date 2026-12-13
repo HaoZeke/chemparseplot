@@ -283,23 +283,44 @@ def _ops_frame(atoms):
     )
 
 
-def _aligned_delta(frame, reference):
-    from readcon_ops import internal_motion
-
-    aligned = internal_motion(frame, reference)
-    delta = frame.r - aligned.r
-    if frame.periodic or reference.periodic:
+def _id_displacement(frame, reference, periodic):
+    """Match atom indices by least squares with a proper rotation in free space."""
+    if periodic is not None:
         from ase.geometry import find_mic
 
-        # Match the cell chosen by internal_motion for mixed XYZ and CON inputs.
-        periodic = frame if frame.periodic else reference
-        delta, _ = find_mic(delta, periodic.box, periodic.pbc)
+        shift, _ = find_mic(
+            reference.positions - frame.positions, periodic.cell, periodic.pbc
+        )
+        return frame.positions - reference.positions + shift.mean(axis=0)
+    target = frame.positions - frame.positions.mean(axis=0)
+    mobile = reference.positions - reference.positions.mean(axis=0)
+    left, _, right = np.linalg.svd(mobile.T @ target)
+    if np.linalg.det(left @ right) < 0:
+        left[:, -1] *= -1
+    return target - mobile @ (left @ right)
+
+
+def _aligned_delta(frame, reference):
+    periodic = frame if frame.pbc.any() else reference if reference.pbc.any() else None
+    try:
+        from readcon_ops import internal_motion
+    except ModuleNotFoundError as error:
+        if error.name != "readcon_ops":
+            raise
+        delta = _id_displacement(frame, reference, periodic)
+    else:
+        aligned = internal_motion(_ops_frame(frame), _ops_frame(reference))
+        delta = frame.positions - aligned.r
+    if periodic is not None:
+        from ase.geometry import find_mic
+
+        delta, _ = find_mic(delta, periodic.cell, periodic.pbc)
     rmsd = np.linalg.norm(delta) / np.sqrt(len(frame))
     return float(rmsd), delta
 
 
 def observation_landscape(observations, final: NebStep):
-    """Project GPRidge oracle rows into the band frame with readcon-ops.
+    """Project GPRidge oracle rows into the band frame.
 
     The gradients live in each observation's Cartesian frame. Fit both
     endpoints into that frame before evaluating the RMSD Jacobian. This
@@ -313,12 +334,10 @@ def observation_landscape(observations, final: NebStep):
     ):
         msg = "Observation atom order differs from the band"
         raise ValueError(msg)
-    ref = _ops_frame(reactant)
-    product = _ops_frame(product)
     if (
         observations.cell is not None
-        and ref.periodic
-        and not np.allclose(observations.cell, ref.box, rtol=0, atol=1e-4)
+        and reactant.pbc.any()
+        and not np.allclose(observations.cell, reactant.cell.array, rtol=0, atol=1e-4)
     ):
         msg = "Observation cell differs from the band"
         raise ValueError(msg)
@@ -335,11 +354,11 @@ def observation_landscape(observations, final: NebStep):
         if not (np.isfinite(xyz).all() and np.isfinite(gradient).all()):
             msg = "Each measured energy requires finite positions and a finite gradient"
             raise ValueError(msg)
-        site = ref.copy()
-        site.r[:] = xyz
+        site = reactant.copy()
+        site.positions[:] = xyz
         columns = []
         threshold = 1e-12
-        for j, endpoint in enumerate((ref, product)):
+        for j, endpoint in enumerate((reactant, product)):
             distance, delta = _aligned_delta(site, endpoint)
             points[i, j] = distance
             columns.append(
@@ -356,18 +375,17 @@ def observation_landscape(observations, final: NebStep):
 
 
 def native_rmsd(atoms, endpoints):
-    """Two endpoint distances for one atom correspondence using readcon-ops.
+    """Two endpoint distances for one atom correspondence.
 
     Isolated molecules lose their rigid translation and proper rotation.
     Periodic structures lose mean minimum-image translation. All inputs
     must use the same atom order, as in :func:`read_neb_history`.
     """
     first, last = endpoints
-    sites = [_ops_frame(image) for image in atoms]
+    sites = list(atoms)
     result = []
-    for end in (first, last):
-        ref = _ops_frame(end)
-        if any(site.names != ref.names for site in sites):
+    for ref in (first, last):
+        if any(not np.array_equal(site.numbers, ref.numbers) for site in sites):
             msg = "Native RMSD requires the same atom identities at both endpoints"
             raise ValueError(msg)
         result.append(np.array([_aligned_delta(site, ref)[0] for site in sites]))
@@ -383,7 +401,8 @@ def history_to_landscape_df(
 ):
     """Map all bands to a common pair of endpoints and a common energy zero.
 
-    The default uses readcon-ops with atom id correspondence. Choose
+    Atom IDs fix the correspondence. Alignment uses readcon-ops when
+    installed and NumPy and ASE otherwise. Choose
     ``alignment="ira"`` for a permutation search. Each path's own arc
     length converts its parallel forces to minimum-norm plane gradients.
     """
