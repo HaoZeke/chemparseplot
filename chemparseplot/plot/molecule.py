@@ -281,7 +281,7 @@ def _grown(box, pad):
     return (box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad)
 
 
-def place_labels(centres, radii, segments, labels, size, *, style=None):
+def place_labels(centres, radii, segments, labels, size, *, style=None, extents=None):
     """Choose a spot beside each labelled atom, clear of atoms and labels.
 
     All lengths are in points inside a box of ``size`` ``(width, height)``
@@ -302,7 +302,11 @@ def place_labels(centres, radii, segments, labels, size, *, style=None):
     ]
     boxes, placed = [], {}
     for k, text in labels.items():
-        tw, th = text_extent(text, style.label_size)
+        tw, th = (
+            text_extent(text, style.label_size) if extents is None else extents[k]
+        )
+        tw += style.label_halo
+        th += style.label_halo
         away = np.zeros(2)
         for m in range(len(centres)):
             if m != k:
@@ -410,6 +414,16 @@ def draw_molecule(
     )
     texts = []
     if labels:
+        from matplotlib.text import Text  # noqa: PLC0415
+
+        # TextPath measures ink alone. The layout box also includes font
+        # bearings, ascenders and descenders, even on a short atom label.
+        extents = {}
+        for k, label in labels.items():
+            probe = Text(text=label, fontsize=style.label_size)
+            probe.set_figure(ax.figure)
+            bounds = probe.get_window_extent()
+            extents[k] = np.asarray(bounds.size) * (72 / ax.figure.dpi)
         scale = points_per_unit(ax)
         origin = np.array([ax.get_xlim()[0], ax.get_ylim()[0]])
         size = (
@@ -431,6 +445,7 @@ def draw_molecule(
             labels,
             size,
             style=style,
+            extents=extents,
         )
         for k, spot in spots.items():
             where = np.asarray(spot) / scale + origin

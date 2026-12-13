@@ -799,6 +799,8 @@ def direct_labels(
         disp = ax.transData.transform((x[i], y[i]))
         anchors.append((disp[1], (x[i], y[i]), line))
     anchors.sort(key=lambda item: item[0])
+    if not anchors:
+        return []
     gap = _CHAR_SPACE * h + mpl.rcParams["lines.markersize"] / 2.0
     dx = gap if side == "right" else -gap
     texts = [
@@ -817,16 +819,21 @@ def direct_labels(
     ]
     tol = fig.dpi / _output_dpi(fig)
     placed, moved = None, np.inf
-    while True:
+    for _ in range(12):
         fig.draw_without_rendering()
+        # Glyph bounds include descenders and math accents. Keep a gap
+        # even when the font's line box exceeds its optical cap pitch.
+        height = max(t.get_window_extent().height for t in texts)
+        spacing = max(pitch, height + tol)
         ends = np.array([ax.transData.transform(t.xy)[1] for t in texts])
+        targets = _spread(ends, spacing)
+        for text, end, target in zip(texts, ends, targets, strict=True):
+            text.xyann = (dx, (target - end) * BP_PER_INCH / fig.dpi)
         if placed is not None:
             step = float(np.max(np.abs(ends - placed)))
             if step < tol or step >= moved:
                 break
             moved = step
-        for text, end, target in zip(texts, ends, _spread(ends, pitch), strict=True):
-            text.xyann = (dx, (target - end) * BP_PER_INCH / fig.dpi)
         placed = ends
     return texts
 
@@ -1048,12 +1055,12 @@ def smart_legend(
             return legend
         legend.remove()
     kwargs.setdefault("ncols", max(len(labels), 1))
+    kwargs.setdefault("borderaxespad", 0.25)
     return ax.legend(
         handles,
         labels,
         loc="lower left",
         bbox_to_anchor=(0.0, 1.0),
-        borderaxespad=0.0,
         **kwargs,
     )
 

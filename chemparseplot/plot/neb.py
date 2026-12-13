@@ -685,8 +685,7 @@ def plot_structure_strip(
         label_ax.set_ylim(0, label_h_px)
 
     per_col_px = ax_w_px / max(n_cols, 1)
-    # The band must hold the tallest label: multiline labels previously
-    # overflowed a fixed 1.8-line reservation into the structure images.
+    # Each row reserves room for its tallest multiline caption.
     max_label_lines = (
         max((str(lbl).count("\n") + 1 for lbl in labels), default=1) if labels else 1
     )
@@ -766,7 +765,7 @@ def plot_structure_strip(
                 label_x = slot_center_x
                 label_y = max(2.0, slot_bottom_y + label_padding_px)
                 label_va = "bottom"
-            text_ax.text(
+            caption = text_ax.text(
                 x=label_x,
                 y=label_y,
                 s=labels[i],
@@ -777,6 +776,23 @@ def plot_structure_strip(
                 fontweight="bold",
                 clip_on=False,
             )
+            if label_ax is not None:
+                # Fonts with the same nominal size can have different line
+                # heights. Keep all captions at the same readable size.
+                for _ in range(4):
+                    box = caption.get_window_extent(mpl_renderer)
+                    fit = min(
+                        (label_slot_width - 2) / max(box.width, 1),
+                        (label_row_height - 2) / max(box.height, 1),
+                    )
+                    if fit >= 1:
+                        break
+                    caption.set_fontsize(max(1, caption.get_fontsize() * fit))
+
+    if label_ax is not None and labels:
+        size = min((text.get_fontsize() for text in label_ax.texts), default=label_fontsize)
+        for text in label_ax.texts:
+            text.set_fontsize(size)
 
     ax.imshow(
         canvas,
