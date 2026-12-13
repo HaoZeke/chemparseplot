@@ -91,3 +91,36 @@ def test_plot_fes_uses_landscape_surface(monkeypatch) -> None:
 def test_plot_fes_rejects_bad_fmax() -> None:
     with pytest.raises(ValueError, match="fmax"):
         plot_fes(_bowl(), fmax=0.0)
+
+
+def test_sparse_sites_survive_and_do_not_gain_unmeasured_slopes():
+    grid = _bowl()
+    grid.density[:] = 0
+    grid.density[0, 0] = 1
+    grid.density[4, 6] = 1e-30
+    x, y, dx, dy, z = fes_observations(grid, floor=0)
+    np.testing.assert_array_equal(x, grid.x[[0, 6]])
+    np.testing.assert_array_equal(y, grid.y[[0, 4]])
+    assert dx is None and dy is None
+    np.testing.assert_allclose(z, [0, 30 * np.log(10)])
+
+
+def test_partial_slopes_are_rejected():
+    from chemparseplot.plot.landfold import cloud_observations
+
+    with pytest.raises(ValueError, match="both gradient"):
+        cloud_observations([0], [1], [2], grad_s1=[0])
+
+
+@pytest.mark.parametrize(("thin", "count"), [(False, 120), (True, 16)])
+def test_surface_fit_respects_the_thinning_switch(monkeypatch, thin, count):
+    import matplotlib.pyplot as plt
+
+    def check_sites(ax, x, y, dx, dy, z, **options):
+        assert len(x) == len(y) == len(z) == count
+        assert not options["project_path"]
+        ax.scatter(x, y, c=z)
+
+    monkeypatch.setattr("chemparseplot.plot.landfold.plot_landscape_surface", check_sites)
+    fig = plot_fes(_bowl(), surface_fit={"auto_thin": thin, "max_surface_points": 16})
+    plt.close(fig)

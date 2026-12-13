@@ -16,6 +16,7 @@ Those points go to :func:`chemparseplot.plot.neb.plot_landscape_surface`
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from typing import Any
 
@@ -23,18 +24,18 @@ import numpy as np
 
 from chemparseplot.parse.landfold import load_fes_result
 from chemparseplot.parse.types import LandfoldFesResult
+from chemparseplot.plot.fes import grid_values, plot_fes_grid
 from chemparseplot.plot.neb import SurfaceFitConfig, plot_landscape_surface
 from chemparseplot.plot.representation import plot_energy
 from chemparseplot.plot.representer import (
     coalesce_sites,
     farthest_indices,
-    training_residual,
 )
-from chemparseplot.plot.theme import RUHI_THEME, get_theme, setup_publication_theme
+from chemparseplot.plot.theme import RUHI_THEME, publication_style
 
-__all__ = ["cloud_observations", "fes_observations", "plot_energy", "plot_fes"]
+__all__ = ["cloud_observations", "fes_observations", "plot_energy", "plot_fes", "plot_fes_grid"]
 
-_ON = ("density", "free-energy")
+log = logging.getLogger(__name__)
 
 
 def _validate_fmax(fmax: float | None) -> None:
@@ -60,6 +61,9 @@ def cloud_observations(
         msg = "cloud s1, s2, and z must have the same length"
         raise ValueError(msg)
     keep = np.isfinite(s1) & np.isfinite(s2) & np.isfinite(z)
+    if (grad_s1 is None) != (grad_s2 is None):
+        msg = "Provide both gradient components or neither"
+        raise ValueError(msg)
     g1 = g2 = None
     if grad_s1 is not None and grad_s2 is not None:
         g1 = np.asarray(grad_s1, dtype=float).reshape(-1)
@@ -75,55 +79,43 @@ def cloud_observations(
     return s1[keep], s2[keep], g1, g2, z[keep]
 
 
+def _slopes(z: np.ndarray, coordinates: np.ndarray, axis: int) -> np.ndarray:
+    """Use central differences or a one-sided difference at a mask edge."""
+    along = np.moveaxis(z, axis, -1)
+    central = np.gradient(along, coordinates, axis=-1)
+    adjacent = np.diff(along, axis=-1) / np.diff(coordinates)
+    left = np.pad(adjacent, ((0, 0), (1, 0)), constant_values=np.nan)
+    right = np.pad(adjacent, ((0, 0), (0, 1)), constant_values=np.nan)
+    one_sided = np.where(np.isfinite(left), left, right)
+    return np.moveaxis(np.where(np.isfinite(central), central, one_sided), -1, axis)
+
+
 def fes_observations(
     fes_result: LandfoldFesResult,
     *,
     on: str = "density",
     floor: float = 0.006,
     fmax: float | None = None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Grid cells as GP observations plus lattice slopes.
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, np.ndarray | None, np.ndarray]:
+    """Collect all supported cells and, where possible, both lattice slopes.
 
-    ``on="density"`` (default) fits unclipped
-    ``z = -kT ln(rho/rhomax)`` on occupied bins. ``fmax`` drops the
-    ceiling (``z >= fmax``) from the fit set; it does not clip ``z``.
-    ``on="free-energy"`` uses landfold's ``F`` grid the same way.
-
-    Slopes are ``np.gradient`` on the lattice. NEB strings use
-    :func:`~chemparseplot.parse.neb_utils.compute_synthetic_gradients`.
+    On a dense grid the slopes use central differences. At a mask edge
+    they use a direct neighbor. If either slope cannot be measured at any
+    site the whole table uses a value-only model, preserving isolated cells.
     """
-    if on not in _ON:
-        msg = f"on must be one of {_ON}, got {on!r}"
-        raise ValueError(msg)
-    _validate_fmax(fmax)
-    if not np.isfinite(floor) or floor < 0.0:
-        msg = "floor must be finite and >= 0"
-        raise ValueError(msg)
-    if fes_result.x.size < 2 or fes_result.y.size < 2:
-        msg = "landfold FES grid must be at least 2x2 for slopes"
-        raise ValueError(msg)
-    rho = np.asarray(fes_result.density, dtype=float)
-    rmax = float(np.nanmax(rho)) if rho.size else 0.0
-    if on == "density" and rmax > 0.0:
-        occupied = np.isfinite(rho) & (rho > floor * rmax)
-        z = np.full(rho.shape, np.nan, dtype=float)
-        z[occupied] = -fes_result.kt * np.log(np.clip(rho[occupied] / rmax, 1e-12, 1.0))
-    else:
-        z = np.array(fes_result.free_energy, dtype=float, copy=True)
-        occupied = np.isfinite(z)
-        if floor > 0.0 and rmax > 0.0:
-            occupied = occupied & (rho > floor * rmax)
-    if fmax is not None:
-        occupied = occupied & (z < fmax)
-    d_dy, d_dx = np.gradient(z, fes_result.y, fes_result.x)
-    yy, xx = np.meshgrid(fes_result.y, fes_result.x, indexing="ij")
-    keep = occupied & np.isfinite(z) & np.isfinite(d_dx) & np.isfinite(d_dy)
-    if not np.any(keep):
-        msg = "landfold FES has no finite cells to fit"
-        raise ValueError(msg)
-    return xx[keep], yy[keep], d_dx[keep], d_dy[keep], z[keep]
+    z = grid_values(fes_result, on=on, floor=floor, fmax=fmax)
+    keep = np.isfinite(z)
+    iy, ix = np.nonzero(keep)
+    dx = dy = None
+    if min(z.shape) >= 2:
+        gx = _slopes(z, fes_result.x, 1)[keep]
+        gy = _slopes(z, fes_result.y, 0)[keep]
+        if np.isfinite(gx).all() and np.isfinite(gy).all():
+            dx, dy = gx, gy
+    return fes_result.x[ix], fes_result.y[iy], dx, dy, z[keep]
 
 
+@publication_style()
 def plot_fes(
     fes_result: LandfoldFesResult | Mapping[str, Any] | None = None,
     *,
@@ -158,14 +150,22 @@ def plot_fes(
         landmarks, or minima energies.
     method
         ``rgpycrumbs.surfaces`` name. Default ``grad_imq``. Value-only
-        clouds without slopes fall back to ``rbf``.
+        clouds without slopes use ``rbf``. Sparse grids lacking paired
+        slopes use ``imq``. Choose ``grid`` to render only observed bins.
     surface_fit
         Default thins the cloud to 300 fit points.
     """
     import matplotlib.pyplot as plt
 
-    setup_publication_theme(get_theme("ruhi"))
     _validate_fmax(fmax)
+    if method == "grid":
+        if fes_result is None or cloud is not None:
+            msg = "The grid method needs a Landfold grid"
+            raise ValueError(msg)
+        return plot_fes_grid(
+            fes_result, on=on, floor=floor, fmax=fmax, xlabel=xlabel,
+            ylabel=ylabel, clabel=clabel, points=points, figsize=figsize, dpi=dpi,
+        )
     kt = 1.0
     if cloud is not None:
         if len(cloud) == 3:
@@ -190,7 +190,11 @@ def plot_fes(
     else:
         msg = "plot_fes needs fes_result or cloud"
         raise ValueError(msg)
-    s1, s2, g1, g2, z, _ = coalesce_sites(s1, s2, z, g1, g2)
+    if g1 is None and method.startswith("grad_"):
+        log.warning("Incomplete slope support. Fitting all observed values with IMQ.")
+        method = "imq"
+    if cloud is not None:
+        s1, s2, g1, g2, z, _ = coalesce_sites(s1, s2, z, g1, g2)
     if s1.size < 2:
         msg = "representer needs at least two distinct sites"
         raise ValueError(msg)
@@ -199,10 +203,13 @@ def plot_fes(
         if isinstance(surface_fit, SurfaceFitConfig)
         else SurfaceFitConfig.from_mapping(surface_fit)
         if surface_fit is not None
-        else SurfaceFitConfig(auto_thin=False, max_surface_points=300)
+        else SurfaceFitConfig(auto_thin=True, max_surface_points=300)
     )
     max_pts = fit.max_surface_points
-    if s1.size > max_pts:
+    if fit.auto_thin and max_pts < 2:
+        msg = "max_surface_points must be at least two"
+        raise ValueError(msg)
+    if fit.auto_thin and s1.size > max_pts:
         idx = farthest_indices(np.column_stack([s1, s2]), max_pts)
         s1, s2, z = s1[idx], s2[idx], z[idx]
         if g1 is not None and g2 is not None:
@@ -210,14 +217,8 @@ def plot_fes(
     if rbf_smooth is None:
         span = float(max(np.ptp(s1), np.ptp(s2)))
         rbf_smooth = max(0.1 * span, 1e-3)
-    xy = np.column_stack([s1, s2])
-    resid = training_residual(xy, z, rbf_smooth)
-    scale = max(float(np.ptp(z)), 1.0)
-    if float(np.max(np.abs(resid))) > 1e-4 * scale:
-        msg = (
-            "observation table is not a section of the IMQ Gram "
-            f"(max |Kα − z| = {float(np.max(np.abs(resid)))})"
-        )
+    if not np.isfinite(rbf_smooth) or rbf_smooth <= 0:
+        msg = "rbf_smooth must be finite and positive"
         raise ValueError(msg)
     fig, ax = plt.subplots(figsize=figsize, dpi=dpi, facecolor="white")
     plot_landscape_surface(
