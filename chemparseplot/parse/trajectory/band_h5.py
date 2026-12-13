@@ -643,7 +643,7 @@ def write_band_con(band: NebBand, path: str | Path) -> Path:
     """
     from chemparseplot.parse.eon.con_io import write_con_frames
 
-    frames = band_frames(band)
+    frames = band_frames(band, include_summary=True)
     return write_con_frames(path, frames)
 
 
@@ -707,12 +707,15 @@ def _readcon():
     return readcon
 
 
-def band_frames(band: NebBand, *, band_index: int = 0) -> list[Any]:
+def band_frames(
+    band: NebBand, *, band_index: int = 0, include_summary: bool = False
+) -> list[Any]:
     """One ``readcon.ConFrame`` per image, with energy and forces.
 
-    A frame records its role in the band. The reactant also carries the
-    scalar summary, so the in-memory and serialized paths describe the same
-    calculation. Supply the step number with ``band_index``.
+    Supply the step number with ``band_index``. Set ``include_summary`` to
+    record image roles and the run summary on the reactant of a final path.
+    Intermediate steps may have no summary. The distinction matters for
+    gprn files, where the summary also identifies the force convention.
 
     Atoms keep the file's order as their ``atom_id``. The metadata carries
     ``neb_bead`` (the image index) and ``neb_band``. A band without a cell
@@ -736,6 +739,9 @@ def band_frames(band: NebBand, *, band_index: int = 0) -> list[Any]:
         )
         for i in range(band.n_images)
     ]
+    please_cite()
+    if not include_summary:
+        return frames
     summary = {
         k: (v.item() if hasattr(v, "item") else v)
         for k, v in band.summary.items()
@@ -756,7 +762,6 @@ def band_frames(band: NebBand, *, band_index: int = 0) -> list[Any]:
         else:
             meta["role"] = "intermediate"
         frame.metadata = meta
-    please_cite()
     return frames
 
 
