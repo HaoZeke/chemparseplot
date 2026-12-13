@@ -4,6 +4,10 @@
 
 ## [1.16.0](https://github.com/HaoZeke/chemparseplot/tree/v1.16.0) - 2026-12-13
 
+[Follow a five-site rearrangement](https://chemparseplot.rgoswami.me/tutorials/neb-corpus)
+from the calculation to a printable map, or [explore a Grignard addition](https://chemparseplot.rgoswami.me/grignard.html)
+and compare the 20 measured energies with the field fitted to 4,120 observations.
+
 ### Added
 
 - Track contacts by atom identifier and count primitive rings at each image using the d-SEAMS band interface.
