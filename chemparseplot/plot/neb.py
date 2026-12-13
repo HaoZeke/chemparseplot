@@ -1509,9 +1509,15 @@ def plot_landscape_surface(
         step_data = np.asarray(step_data)
     if fade_distance_above is not None:
         fade_distance_above = float(fade_distance_above)
-        if fade_distance_above <= 0:
+        if not np.isfinite(fade_distance_above) or fade_distance_above <= 0:
             msg = "fade_distance_above must be positive"
             raise ValueError(msg)
+
+    if method.startswith("grad_") and any(
+        g is None or not np.isfinite(g).all() for g in (grad_r, grad_p)
+    ):
+        log.warning("Incomplete gradients. Fitting the measured energies with rbf.")
+        method = "rbf"
 
     n_obs = len(rmsd_r)
     fit_idx = np.arange(n_obs, dtype=int)
@@ -1658,7 +1664,7 @@ def plot_landscape_surface(
         grid_pts_eval = np.column_stack([xg.ravel(), yg.ravel()])
 
     _grad_stack = (
-        np.column_stack([fit_grad_r, fit_grad_p]) if fit_grad_r is not None else None
+        np.column_stack([fit_grad_r, fit_grad_p]) if is_gradient_model else None
     )
 
     # Convergence-based heteroscedastic noise: early (unconverged) NEB steps
@@ -1673,7 +1679,7 @@ def plot_landscape_surface(
             last_z = fit_z[last_mask]
             n_imgs = int(last_mask.sum())
             noise_per_obs = np.full(len(fit_z), best_noise)
-            for s in range(max_s + 1):
+            for s in np.unique(fit_step[fit_step >= 0]):
                 s_mask = fit_step == s
                 s_z = fit_z[s_mask]
                 if len(s_z) == n_imgs:
@@ -1725,7 +1731,11 @@ def plot_landscape_surface(
     if z_min == z_max:
         pad = max(abs(z_min) * 1e-12, 1e-9)
         z_min, z_max = z_min - pad, z_max + pad
-    z_levels = np.unique(np.linspace(z_min, z_max, 24))
+    # Resolve weak variation in the fit even when a measured point is far away.
+    fit_min, fit_max = float(z_finite.min()), float(z_finite.max())
+    z_levels = np.unique(np.linspace(fit_min, fit_max, 32))
+    if len(z_levels) < 2:
+        z_levels = np.array([z_min, z_max])
     norm = mpl.colors.Normalize(z_min, z_max)
 
     ax.contourf(

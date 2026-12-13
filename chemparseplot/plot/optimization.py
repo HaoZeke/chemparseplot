@@ -440,6 +440,27 @@ def plot_relative_error(
     return line
 
 
+def estimate_parallel_force(rmsd_a, rmsd_b, energy):
+    """Estimate -dE/ds on the sampled path in the two-dimensional RMSD plane.
+
+    The numerator and denominator use the same one-sided or centred stencil.
+    Repeated locations with no intervening motion have no resolved tangent.
+    """
+    a, b, values = (np.asarray(v, dtype=float) for v in (rmsd_a, rmsd_b, energy))
+    if values.ndim != 1 or a.shape != values.shape or b.shape != values.shape:
+        msg = "Each path sample must have two coordinates and one energy"
+        raise ValueError(msg)
+    if not all(np.isfinite(v).all() for v in (a, b, values)):
+        msg = "Path coordinates and energies must be finite"
+        raise ValueError(msg)
+    force = np.zeros_like(values)
+    if values.size >= _MIN_GRADIENT_POINTS:
+        arc = np.r_[0.0, np.cumsum(np.hypot(np.diff(a), np.diff(b)))]
+        ds = np.gradient(arc)
+        np.divide(-np.gradient(values), ds, out=force, where=ds > 0)
+    return force
+
+
 def render_single_ended_landscape(
     *,
     atoms_list: Sequence[Any],
@@ -455,6 +476,7 @@ def render_single_ended_landscape(
     energy_unit: str = "eV",
     energy_cap: float | None = None,
     energy_cap_window: float | None = None,
+    support_radius: float | None = None,
     relative_energy: bool = True,
     title: str | None = None,
     cmap: str = "ruhi_diverging",
@@ -490,6 +512,8 @@ def render_single_ended_landscape(
 
     Parameters
     ----------
+    support_radius
+        Fade cells farther than this distance in Å from all measured points.
     auto_thin
         Forwarded to :func:`~chemparseplot.plot.neb.plot_landscape_surface`
         (default False: opt-in subsampling of dense fit clouds).
@@ -551,10 +575,7 @@ def render_single_ended_landscape(
 
     # One sample has no path tangent, so a numerical gradient is undefined.
     short_series = energies_plot.size < _MIN_GRADIENT_POINTS
-    if short_series:
-        f_para = np.zeros_like(energies_plot, dtype=float)
-    else:
-        f_para = -np.gradient(energies_plot)
+    f_para = estimate_parallel_force(rmsd_a, rmsd_b, energies_plot)
     grad_a, grad_b = compute_synthetic_gradients(rmsd_a, rmsd_b, f_para)
 
     z_label = (
@@ -582,6 +603,7 @@ def render_single_ended_landscape(
             auto_thin=auto_thin,
             max_surface_points=max_surface_points,
             surface_fit=surface_fit,
+            fade_distance_above=support_radius,
         )
     if cb is not None:
         cb.ax.yaxis.set_major_formatter(ticker.FormatStrFormatter("%.3f"))
