@@ -9,15 +9,16 @@ a pair of hydrogen atoms. Which one has the lowest energy?
 
 Start at the root of a checkout so that the scan and the saddle search
 below are both on disk. The plot extra supplies Matplotlib, and the NEB
-extra includes the trajectory readers.
+extra includes the trajectory readers. The compute extra supplies the
+rgpycrumbs interpolator, which uses SciPy.
 
 ```bash
 git clone https://github.com/HaoZeke/chemparseplot
 cd chemparseplot
-uv run --extra plot --extra neb --with scipy python
+uv run --extra plot --extra neb --extra compute --with scipy python
 ```
 
-For use with your own files, `uv pip install 'chemparseplot[plot,neb]' scipy`
+For use with your own files, `uv pip install 'chemparseplot[plot,neb,compute]' scipy`
 installs the same plotting tools into an active environment.
 
 ## Read the energy table
