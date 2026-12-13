@@ -47,6 +47,9 @@ canvas{display:block;width:100%;margin:.3rem auto}
 #profileLabel{margin-top:1.05rem}
 #graph{background:var(--light);padding:.75rem .9rem;border-left:3px solid var(--blue);margin-top:.8rem}
 #graph[hidden]{display:none}
+#jumps:not(:empty){display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.62rem}
+#jumps button{font-size:.93rem;overflow-wrap:anywhere;max-width:100%}
+#jumps [aria-current=true]{background:var(--ink);color:#fff}
 #events{font-weight:650;margin-top:.25rem}
 #angles{display:grid;grid-template-columns:auto 1fr;gap:0 .7rem;align-items:center;margin-top:.5rem}
 #reset{font-size:.98rem}
@@ -120,7 +123,7 @@ a{color:var(--blue);text-underline-offset:.18em}
     <label for="turn">Turn</label><input id="turn" type="range" min="-180" max="180" value="0">
     <label for="tilt">Tilt</label><input id="tilt" type="range" min="-90" max="90" value="0">
   </div>
-  <div id="graph" hidden><p id="rings"></p><p id="events"></p></div>
+  <div id="graph" hidden><p id="rings"></p><p id="events"></p><div id="jumps" role="group" aria-label="Jump to a contact change"></div></div>
   <p id="structureNote" class="help"></p>
 </section>
 </div>
@@ -159,6 +162,19 @@ const rgb = i => "rgb("+colorscale[clamp(i,0,255)].join(",")+")";
 const zNorm = z => (z-scale[0])/(scale[1]-scale[0]);
 const pos = {terrain:[],profile:[]};
 let index = peak, high = false;
+// A single RGBA plane prevents adjacent translucent cells from double-painting edges.
+const plane=document.createElement("canvas");
+plane.width=cols;plane.height=rows;
+const flat=plane.getContext("2d"), pixels=flat.createImageData(cols,rows);
+for(let row=0;row<rows;row++){
+  for(let col=0;col<cols;col++){
+    const n=(row*cols+col)*3, offset=((rows-1-row)*cols+col)*4;
+    const c=Math.round((grid[n]*256+grid[n+1])/257);
+    pixels.data.set(colorscale[c],offset);
+    pixels.data[offset+3]=grid[n+2];
+  }
+}
+flat.putImageData(pixels,0,0);
 function canvas(id) {
   const c = el(id), box = c.getBoundingClientRect();
   const d = clamp(window.devicePixelRatio || 1,1,2.25);
@@ -229,7 +245,8 @@ function drawTerrain(){
   }
   const dx=ww/(cols-1), dy=hh/(rows-1);
   // Distant rows are painted first. Clipping is by measured support only.
-  for(let row=rows-1;row>=0;row--){
+  if(!high)ctx.drawImage(plane,x0-dx/2,y0-hh-dy/2,ww+dx,hh+dy);
+  for(let row=high?rows-1:-1;row>=0;row--){
     let prev=null;
     for(let col=0;col<cols;col++){
       const n=(row*cols+col)*3, alpha=grid[n+2]/255;
@@ -238,13 +255,11 @@ function drawTerrain(){
       const x=x0+col*dx, y=y0-row*dy-val*elevation;
       ctx.fillStyle=rgb(Math.round(val*255));
       ctx.globalAlpha=alpha;
-      if(high&&row>0&&col>0&&grid[n-cols*3+2]&&grid[n-1]&&grid[n-cols*3-1]){
+      if(row>0&&col>0&&grid[n-cols*3+2]&&grid[n-1]&&grid[n-cols*3-1]){
         const py=k=>y0-(row-1)*dy-(grid[k]*256+grid[k+1])/65535*elevation;
         ctx.beginPath();ctx.moveTo(x-dx-.45,prev-.3);ctx.lineTo(x+.45,y-.3);
         ctx.lineTo(x+.45,py(n-cols*3)+.45);ctx.lineTo(x-dx-.45,py(n-cols*3-3)+.45);
         ctx.closePath();ctx.fill();
-      }else if(!high){
-        ctx.fillRect(x-dx/2,y-dy/2,dx+.5,dy+.5);
       }
       prev=y;
     }
@@ -383,6 +398,9 @@ function select(j){
     if(frame.left.length)changes.push("Left "+formatPairs(frame.left)+".");
     const note=changes.length?changes.join(" "):index?"No change from image "+(index-1)+".":"Starting contact graph.";
     set("rings",graph);set("events",note);
+    for(const button of el("jumps").children){
+      button.setAttribute("aria-current",String(+button.dataset.image===index));
+    }
     status+=" "+graph+" "+note;
   }
   set("status",status);
@@ -420,7 +438,19 @@ el("next").onclick=()=>select(index+1);
 el("prev").onclick=()=>select(index-1);
 el("plan").onclick=()=>viewHeight(false);
 el("height").onclick=()=>viewHeight(true);
-el("labels").checked=packet.cutoff!==null;
+el("labels").checked=packet.by_id||packet.cutoff!==null;
+if(packet.cutoff){
+  frames.forEach((frame,i)=>{
+    if(!i||!(frame.left.length||frame.entered.length))return;
+    const jump=document.createElement("button"), parts=[];
+    if(frame.left.length)parts.push("Lost "+formatPairs(frame.left));
+    if(frame.entered.length)parts.push("Gained "+formatPairs(frame.entered));
+    jump.textContent="Image "+i+" · "+parts.join(" · ");
+    jump.dataset.image=i;
+    jump.onclick=()=>select(i);
+    el("jumps").append(jump);
+  });
+}
 el("labels").onchange=drawAtoms;
 el("turn").oninput=el("tilt").oninput=drawAtoms;
 el("reset").onclick=()=>{el("turn").value=el("tilt").value=0;drawAtoms();};
@@ -440,7 +470,8 @@ el("atoms").onpointermove=e=>{
 el("atoms").onlostpointercapture=()=>{drag=null;};
 set("count",points.length+" images · "+packet.samples.length.toLocaleString("en")+" samples");
 set("lo",num(scale[0]));set("hi",num(scale[1]));
-set("structureNote",packet.cutoff?"d-SEAMS contact graph at "+num(packet.cutoff,2)+" Å. Pairs use atom IDs. Contacts across a periodic face count in the graph and are omitted from the drawing.":
+set("structureNote",packet.cutoff?"d-SEAMS contact graph at "+num(packet.cutoff,2)+" Å. Pairs use atom IDs."+
+    (packet.periodic?" Contacts across a periodic face count in the graph and are omitted from the drawing.":""):
     "Sticks use 1.17 times the sum of covalent radii. All views share one scale and orientation.");
 el("colourbar").style.background="linear-gradient(90deg,"+ticks(0,255,16).map(n=>rgb(Math.round(n))).join(",")+")";
 viewHeight(false);select(peak);
