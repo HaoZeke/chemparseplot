@@ -17,12 +17,17 @@ import numpy as np
 
 from chemparseplot.parse.neb_utils import compute_synthetic_gradients
 from chemparseplot.parse.types import EnergyRepresentation, LandfoldFesResult
-from chemparseplot.plot.neb import SurfaceFitConfig, plot_landscape_surface
-from chemparseplot.plot.theme import RUHI_THEME, get_theme, setup_publication_theme
+from chemparseplot.plot.neb import (
+    SurfaceFitConfig,
+    landscape_colorbar,
+    plot_landscape_surface,
+)
+from chemparseplot.plot.theme import RUHI_THEME, publication_style
 
 __all__ = ["plot_energy"]
 
 
+@publication_style()
 def plot_energy(
     rep: EnergyRepresentation | Mapping[str, Any],
     *,
@@ -35,6 +40,7 @@ def plot_energy(
     rbf_smooth: float | None = None,
     n_inducing: int | None = None,
     show_pts: bool = True,
+    support_radius: float | None = None,
     extra_points: dict[str, tuple] | None = None,
     figsize: tuple[float, float] = (5.6, 4.8),
     dpi: int = 170,
@@ -50,6 +56,8 @@ def plot_energy(
     project_path
         Rotate RMSD ``(r, p)`` to ``(s, d)``. Default true for
         ``frame="rmsd"``, false for an already-rotated or landfold plane.
+    support_radius
+        Fade the surface beyond this distance from an observation, in plane units.
     """
     import matplotlib.pyplot as plt
 
@@ -63,7 +71,6 @@ def plot_energy(
             msg = "plot_energy needs EnergyRepresentation"
             raise TypeError(msg) from exc
 
-    setup_publication_theme(get_theme("ruhi"))
     rotate = project_path if project_path is not None else rep.frame == "rmsd"
     x, y = rep.x, rep.y
     gx, gy = rep.grad_x, rep.grad_y
@@ -115,6 +122,8 @@ def plot_energy(
         project_path=rotate,
         cmap=RUHI_THEME.cmap_landscape,
         show_pts=show_pts,
+        color_observations=True,
+        fade_distance_above=support_radius,
         surface_fit=fit,
         n_inducing=n_inducing,
         extra_points=extra,
@@ -130,18 +139,9 @@ def plot_energy(
     else:
         ax.set_xlabel(xlabel or rep.xlabel)
         ax.set_ylabel(ylabel or rep.ylabel)
-    filled = next(
-        (c for c in ax.collections if getattr(c, "filled", False)),
-        ax.collections[0] if ax.collections else None,
-    )
-    if filled is not None:
-        if clabel is None:
-            clabel = (
-                r"$\xi$"
-                if rep.metadata.get("field") == "basin_coordinate"
-                else r"$E$"
-            )
-        fig.colorbar(filled, ax=ax, fraction=0.046, pad=0.04).set_label(clabel)
+    if clabel is None:
+        clabel = r"$\xi$" if rep.metadata.get("field") == "basin_coordinate" else r"$E$"
+    landscape_colorbar(ax, clabel)
     ax.set_aspect("equal", adjustable="box")
     fig.tight_layout()
     return fig

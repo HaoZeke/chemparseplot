@@ -25,7 +25,11 @@ import numpy as np
 from chemparseplot.parse.landfold import load_fes_result
 from chemparseplot.parse.types import LandfoldFesResult
 from chemparseplot.plot.fes import grid_values, plot_fes_grid
-from chemparseplot.plot.neb import SurfaceFitConfig, plot_landscape_surface
+from chemparseplot.plot.neb import (
+    SurfaceFitConfig,
+    landscape_colorbar,
+    plot_landscape_surface,
+)
 from chemparseplot.plot.representation import plot_energy
 from chemparseplot.plot.representer import (
     coalesce_sites,
@@ -132,6 +136,7 @@ def plot_fes(
     rbf_smooth: float | None = None,
     n_inducing: int | None = None,
     show_pts: bool = False,
+    support_radius: float | None = None,
     figsize: tuple[float, float] = (5.6, 4.8),
     dpi: int = 170,
 ):
@@ -153,7 +158,10 @@ def plot_fes(
         clouds without slopes use ``rbf``. Sparse grids lacking paired
         slopes use ``imq``. Choose ``grid`` to render only observed bins.
     surface_fit
-        Default thins the cloud to 300 fit points.
+        Default thins the cloud to 300 fit points. The markers, distance mask
+        and colour scale use all retained observations.
+    support_radius
+        Fade fitted cells beyond this distance from an observation, in plane units.
     """
     import matplotlib.pyplot as plt
 
@@ -209,6 +217,7 @@ def plot_fes(
     if fit.auto_thin and max_pts < 2:
         msg = "max_surface_points must be at least two"
         raise ValueError(msg)
+    observations = (s1, s2, z)
     if fit.auto_thin and s1.size > max_pts:
         idx = farthest_indices(np.column_stack([s1, s2]), max_pts)
         s1, s2, z = s1[idx], s2[idx], z[idx]
@@ -233,6 +242,9 @@ def plot_fes(
         project_path=False,
         cmap=RUHI_THEME.cmap_landscape,
         show_pts=show_pts,
+        color_observations=True,
+        observations=observations,
+        fade_distance_above=support_radius,
         surface_fit=SurfaceFitConfig(auto_thin=False, max_surface_points=max_pts),
         n_inducing=n_inducing,
         variance_threshold=0.5,
@@ -243,12 +255,7 @@ def plot_fes(
         ax.legend(fontsize=8, loc="lower left", frameon=True)
     if clabel is None:
         clabel = r"$F/kT$" if abs(kt - 1.0) < 1e-12 else r"$F$"
-    filled = next(
-        (c for c in ax.collections if getattr(c, "filled", False)),
-        ax.collections[0] if ax.collections else None,
-    )
-    if filled is not None:
-        fig.colorbar(filled, ax=ax, fraction=0.046, pad=0.04).set_label(clabel)
+    landscape_colorbar(ax, clabel)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.set_aspect("equal", adjustable="box")

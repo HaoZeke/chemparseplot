@@ -1391,6 +1391,20 @@ class LandscapeSurface:
     norm: mpl.colors.Normalize | None = None
 
 
+def landscape_colorbar(ax, label):
+    """Use the field's physical range even when the fit misses a measured extremum."""
+    field = next(
+        (c for c in ax.collections if getattr(c, "filled", False)),
+        ax.collections[0] if ax.collections else None,
+    )
+    if field is None:
+        raise ValueError("A landscape colour bar needs a plotted field")
+    # A contour set limits its own colour bar to the contour levels. A
+    # continuous mappable covers the full range shared with the markers.
+    scale = ScalarMappable(norm=field.norm, cmap=field.get_cmap())
+    return ax.figure.colorbar(scale, ax=ax, fraction=0.046, pad=0.04, label=label)
+
+
 def plot_landscape_surface(
     ax,
     rmsd_r,
@@ -1417,6 +1431,8 @@ def plot_landscape_surface(
     show_variance_contours: bool = True,
     fade_variance_above: float | None = None,
     fade_distance_above: float | None = None,
+    color_observations: bool = False,
+    observations: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
 ) -> Any:
     """Plot the 2D landscape surface using reaction valley projection.
 
@@ -1459,6 +1475,11 @@ def plot_landscape_surface(
         Distance in the plotted coordinate units. Surface cells farther than
         this from every observation are faded to the background. This gives a
         deterministic data-support mask independent of model uncertainty.
+    color_observations : bool
+        Colour markers by measured values on the same scale as the fitted field.
+    observations : tuple of arrays, optional
+        Full x, y and measurement vectors for rendering when the caller
+        supplies a subset for fitting. Coordinates use the input basis.
     surface_fit : SurfaceFitConfig or mapping, optional
         TOML-friendly config object. When given, overrides *auto_thin* and
         *max_surface_points* (prefer this over ad-hoc kwargs).
@@ -1536,6 +1557,15 @@ def plot_landscape_surface(
     fit_grad_r = grad_r[fit_idx] if grad_r is not None else None
     fit_grad_p = grad_p[fit_idx] if grad_p is not None else None
     fit_step = step_data[fit_idx] if step_data is not None else None
+
+    if observations is not None:
+        rmsd_r, rmsd_p, z_data = (
+            np.asarray(values, dtype=float).reshape(-1) for values in observations
+        )
+        if not (rmsd_r.size == rmsd_p.size == z_data.size > 0) or not all(
+            np.isfinite(values).all() for values in (rmsd_r, rmsd_p, z_data)
+        ):
+            raise ValueError("Display observations need matching finite x, y, z vectors")
 
     log.info(f"Generating 2D surface using {method} (Projected: {project_path})...")
 
@@ -1802,7 +1832,24 @@ def plot_landscape_surface(
 
         # When Nystrom is active, fade non-inducing points so the user
         # can see which steps actually feed the surface fit.
-        if "_ny" in method and step_data is not None and actual_nimags is not None:
+        if color_observations:
+            ax.scatter(
+                plot_x,
+                plot_y,
+                c=z_data,
+                cmap=cmap,
+                norm=norm,
+                s=24 if len(z_data) < 100 else 8,
+                edgecolors="#182a31",
+                linewidths=0.55 if len(z_data) < 100 else 0.25,
+                zorder=40,
+            )
+        elif (
+            "_ny" in method
+            and observations is None
+            and step_data is not None
+            and actual_nimags is not None
+        ):
             n_ind = n_inducing if n_inducing is not None else NYSTROM_N_INDUCING_DEFAULT
             keep = nystrom_paths_needed(n_ind, actual_nimags)
             max_step = step_data.max()
