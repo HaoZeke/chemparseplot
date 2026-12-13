@@ -265,10 +265,10 @@ def _variance_lines(surface):
     generator = contourpy.contour_generator(x=x, y=y, z=variance, line_type="Separate")
     height = RegularGridInterpolator((y, x), surface.values)
     for level, pattern in _VARIANCE_DASHES.items():
-        for points in generator.lines(level):
+        for traced in generator.lines(level):
             # Interpolation along the outer grid edge can place a contour
             # one floating-point step beyond the closed rectangle.
-            points = np.clip(points, [x[0], y[0]], [x[-1], y[-1]])
+            points = np.clip(traced, [x[0], y[0]], [x[-1], y[-1]])
             coordinates = np.column_stack((points, height(points[:, ::-1])))
             yield level, pattern, coordinates
 
