@@ -41,6 +41,7 @@ An unavailable force is NaN.
 
 ### Fixed
 
+- Share one display across headless molecular renders. Xvfb selects an available display atomically and exits with the Python process.
 - Keep relative variance contours finite where they intersect the edge of the interpolation grid. Viewers retain both endpoints of each curve.
 - Project observation gradients in their own Cartesian frames. Periodic overlays use the cell of the band when the XYZ reference has no periodic metadata.
 - CON trajectories retain atom order and typed image indices.
