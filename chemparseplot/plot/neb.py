@@ -675,6 +675,7 @@ def plot_structure_strip(
     ax.set_xlim(0, ax_w_px)
     ax.set_ylim(0, ax_h_px)
 
+    captions = []
     label_w_px = 0
     label_h_px = 0
     if label_ax is not None:
@@ -777,6 +778,7 @@ def plot_structure_strip(
                 clip_on=False,
             )
             if label_ax is not None:
+                captions.append(caption)
                 # Fonts with the same nominal size can have different line
                 # heights. Keep all captions at the same readable size.
                 for _ in range(4):
@@ -789,9 +791,9 @@ def plot_structure_strip(
                         break
                     caption.set_fontsize(max(1, caption.get_fontsize() * fit))
 
-    if label_ax is not None and labels:
-        size = min((text.get_fontsize() for text in label_ax.texts), default=label_fontsize)
-        for text in label_ax.texts:
+    if captions:
+        size = min(text.get_fontsize() for text in captions)
+        for text in captions:
             text.set_fontsize(size)
 
     ax.imshow(

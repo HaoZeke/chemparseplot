@@ -824,7 +824,8 @@ def direct_labels(
         # Glyph bounds include descenders and math accents. Keep a gap
         # even when the font's line box exceeds its optical cap pitch.
         height = max(t.get_window_extent().height for t in texts)
-        spacing = max(pitch, height + tol)
+        gap_px = _CHAR_SPACE * h * fig.dpi / BP_PER_INCH
+        spacing = max(pitch, height + gap_px)
         ends = np.array([ax.transData.transform(t.xy)[1] for t in texts])
         targets = _spread(ends, spacing)
         for text, end, target in zip(texts, ends, targets, strict=True):
