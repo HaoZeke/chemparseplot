@@ -26,9 +26,7 @@ def test_separate_bands_keep_their_own_tangents():
     s = np.arange(6.0)
     x = np.r_[s, s * 0]
     y = np.r_[s * 0, s]
-    path = from_path_forces(
-        x, y, x + y, -np.ones(12), step=np.repeat([0, 1], 6)
-    )
+    path = from_path_forces(x, y, x + y, -np.ones(12), step=np.repeat([0, 1], 6))
     np.testing.assert_allclose(path.grad_x, np.repeat([1.0, 0.0], 6), atol=1e-14)
     np.testing.assert_allclose(path.grad_y, np.repeat([0.0, 1.0], 6), atol=1e-14)
 

@@ -171,9 +171,7 @@ def compute_synthetic_gradients(
         dr = np.gradient(rmsd_r, path_length)
         dp = np.gradient(rmsd_p, path_length)
         speed_sq = dr**2 + dp**2
-        scale = np.divide(
-            -f_para, speed_sq, out=np.full(n, np.nan), where=speed_sq > 0
-        )
+        scale = np.divide(-f_para, speed_sq, out=np.full(n, np.nan), where=speed_sq > 0)
         return dr * scale, dp * scale
     dr = np.gradient(rmsd_r)
     dp = np.gradient(rmsd_p)

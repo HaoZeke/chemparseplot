@@ -1734,7 +1734,11 @@ def plot_landscape_surface(
             if best_ls is None or not np.isfinite(best_ls) or float(best_ls) <= 0.0:
                 log.warning("Invalid fitted length scale. Using hint %s", h_ls)
                 best_ls = h_ls
-            if best_noise is None or not np.isfinite(best_noise) or float(best_noise) < 0.0:
+            if (
+                best_noise is None
+                or not np.isfinite(best_noise)
+                or float(best_noise) < 0.0
+            ):
                 best_noise = h_noise
         except Exception as e:
             log.warning("Optimization failed: %s", e)
