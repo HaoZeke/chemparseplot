@@ -54,7 +54,7 @@ def scratch_copy(dest: Path) -> None:
 
 def run(label: str, cmd: list[str], cwd: Path, env: dict[str, str]) -> str | None:
     # Each call supplies an argument list from the checks below, without a shell.
-    proc = subprocess.run(  # noqa: S603
+    proc = subprocess.run(
         cmd, cwd=cwd, env=env, capture_output=True, text=True, check=False
     )
     out = proc.stdout + proc.stderr
