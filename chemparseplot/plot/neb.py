@@ -1360,7 +1360,10 @@ class SurfaceFitConfig:
         auto_thin = false
         max_surface_points = 64
 
-    Defaults keep historical behaviour (no thinning).
+    Set ``optimize=False`` to hold the kernel length and smoothing variance
+    fixed. A zero variance requests the model's numerical noise floor. With
+    optimization enabled the variance initializes the fit. IDW uses neither
+    parameter. The default retains every observation.
 
     ```{versionadded} 1.9.10
     ```
@@ -1368,6 +1371,16 @@ class SurfaceFitConfig:
 
     auto_thin: bool = False
     max_surface_points: int = 64
+    optimize: bool = True
+    smoothing: float = 1e-2
+
+    def __post_init__(self):
+        if not isinstance(self.optimize, bool):
+            msg = "optimize must be a boolean"
+            raise TypeError(msg)
+        if not np.isfinite(self.smoothing) or self.smoothing < 0:
+            msg = "smoothing must be a finite nonnegative variance"
+            raise ValueError(msg)
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, Any] | None) -> SurfaceFitConfig:
@@ -1377,6 +1390,8 @@ class SurfaceFitConfig:
         return cls(
             auto_thin=bool(data.get("auto_thin", False)),
             max_surface_points=int(data.get("max_surface_points", 64)),
+            optimize=data.get("optimize", True),
+            smoothing=float(data.get("smoothing", 1e-2)),
         )
 
 
@@ -1515,6 +1530,7 @@ def plot_landscape_surface(
         nystrom_paths_needed,
     )
 
+    fit_cfg = SurfaceFitConfig()
     if surface_fit is not None:
         if isinstance(surface_fit, SurfaceFitConfig):
             fit_cfg = surface_fit
@@ -1655,9 +1671,12 @@ def plot_landscape_surface(
         model_class = get_surface_model(method)
     is_gradient_model = method.startswith("grad_")
     has_scale = is_gradient_model or method in {"matern", "imq"}
-    hint = rbf_smooth if rbf_smooth and rbf_smooth > 0 else None
+    if rbf_smooth is not None and (not np.isfinite(rbf_smooth) or rbf_smooth <= 0):
+        msg = "rbf_smooth must be finite and positive"
+        raise ValueError(msg)
+    hint = rbf_smooth
     h_ls = hint or 0.5
-    h_noise = 1e-2
+    h_noise = fit_cfg.smoothing
 
     mask_opt = (
         (fit_step == fit_step.max())
@@ -1681,28 +1700,29 @@ def plot_landscape_surface(
     if is_gradient_model:
         opt_kwargs["gradients"] = np.column_stack([fit_grad_r, fit_grad_p])[mask_opt]
 
-    try:
-        learner = (
-            model_class(**opt_kwargs)
-            if is_gradient_model
-            else model_class(
-                x_obs=opt_kwargs["x"],
-                y_obs=opt_kwargs["y"],
-                smoothing=opt_kwargs["smoothing"],
-                optimize=opt_kwargs["optimize"],
-                **({"length_scale": hint} if has_scale else {}),
+    best_ls, best_noise = h_ls, h_noise
+    if fit_cfg.optimize and method != "idw":
+        try:
+            learner = (
+                model_class(**opt_kwargs)
+                if is_gradient_model
+                else model_class(
+                    x_obs=opt_kwargs["x"],
+                    y_obs=opt_kwargs["y"],
+                    smoothing=opt_kwargs["smoothing"],
+                    optimize=opt_kwargs["optimize"],
+                    **({"length_scale": hint} if has_scale else {}),
+                )
             )
-        )
-        best_ls = getattr(learner, "ls", getattr(learner, "epsilon", h_ls))
-        best_noise = getattr(learner, "noise", getattr(learner, "sm", h_noise))
-        if best_ls is None or not np.isfinite(best_ls) or float(best_ls) <= 0.0:
-            log.warning("Optimization returned invalid length scale; using hint %s", h_ls)
-            best_ls = h_ls
-        if best_noise is None or not np.isfinite(best_noise) or float(best_noise) < 0.0:
-            best_noise = h_noise
-    except Exception as e:
-        log.warning(f"Optimization failed: {e}")
-        best_ls, best_noise = h_ls, h_noise
+            best_ls = getattr(learner, "ls", getattr(learner, "epsilon", h_ls))
+            best_noise = getattr(learner, "noise", getattr(learner, "sm", h_noise))
+            if best_ls is None or not np.isfinite(best_ls) or float(best_ls) <= 0.0:
+                log.warning("Optimization returned invalid length scale; using hint %s", h_ls)
+                best_ls = h_ls
+            if best_noise is None or not np.isfinite(best_noise) or float(best_noise) < 0.0:
+                best_noise = h_noise
+        except Exception as e:
+            log.warning(f"Optimization failed: {e}")
 
     # --- 3. Prediction and Variance ---
     if project_path:

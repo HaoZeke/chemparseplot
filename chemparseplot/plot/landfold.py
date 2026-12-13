@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 import matplotlib.pyplot as plt
@@ -255,7 +256,7 @@ def plot_fes(
         color_observations=True,
         observations=observations,
         fade_distance_above=support_radius,
-        surface_fit=SurfaceFitConfig(auto_thin=False, max_surface_points=max_pts),
+        surface_fit=replace(fit, auto_thin=False),
         n_inducing=n_inducing,
         variance_threshold=0.5,
     )
