@@ -75,7 +75,7 @@ def plot_energy(
     x, y = rep.x, rep.y
     gx, gy = rep.grad_x, rep.grad_y
     if (gx is None or gy is None) and rep.f_para is not None:
-        gx, gy = compute_synthetic_gradients(x, y, rep.f_para)
+        gx, gy = compute_synthetic_gradients(x, y, rep.f_para, step=rep.step)
     if gx is None and method.startswith("grad_"):
         method = "rbf"
     if rbf_smooth is None:

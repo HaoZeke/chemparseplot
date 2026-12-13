@@ -91,6 +91,8 @@ def compute_synthetic_gradients(
     smooth: bool = False,
     window_length: int = 5,
     polyorder: int = 2,
+    path_length: np.ndarray | None = None,
+    step: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Project parallel force onto the 2D RMSD coordinate system.
 
@@ -106,6 +108,12 @@ def compute_synthetic_gradients(
     :param smooth: Estimate the tangent on a Savitzky-Golay filtered path.
     :param window_length: Filter width in images. Shorter paths use raw positions.
     :param polyorder: Local polynomial order for the filter.
+    :param path_length: Cumulative physical path length for each image. If
+        supplied, enforce the chain rule along the projected curve. A point
+        with zero projected speed has no identifiable tangent. Its gradient
+        is NaN. Without a physical coordinate, use projected arc length.
+    :param step: Split successive optimisation steps into independent bands.
+        Smoothing and derivatives never span a step boundary.
     :return: (grad_r, grad_p) arrays.
     """
     rmsd_r, rmsd_p, f_para = (
@@ -115,7 +123,38 @@ def compute_synthetic_gradients(
     if n != rmsd_p.size or n != f_para.size:
         msg = "RMSD coordinates and parallel forces must have the same length"
         raise ValueError(msg)
+    if path_length is not None:
+        path_length = np.asarray(path_length, dtype=float).reshape(-1)
+        if path_length.size != n or not np.isfinite(path_length).all():
+            msg = "path_length needs one finite coordinate per image"
+            raise ValueError(msg)
+    if step is not None:
+        step = np.asarray(step, dtype=float).reshape(-1)
+        if step.size != n or not np.isfinite(step).all():
+            msg = "step needs one finite label per image"
+            raise ValueError(msg)
+        starts = np.flatnonzero(np.diff(step)) + 1
+        if starts.size:
+            gx, gy = np.empty(n), np.empty(n)
+            limits = np.r_[0, starts, n]
+            for first, last in zip(limits[:-1], limits[1:], strict=True):
+                part = slice(first, last)
+                if last - first < _MIN_GRADIENT_POINTS:
+                    gx[part] = gy[part] = np.nan
+                    continue
+                gx[part], gy[part] = compute_synthetic_gradients(
+                    rmsd_r[part],
+                    rmsd_p[part],
+                    f_para[part],
+                    smooth=smooth,
+                    window_length=window_length,
+                    polyorder=polyorder,
+                    path_length=None if path_length is None else path_length[part],
+                )
+            return gx, gy
     if n < _MIN_GRADIENT_POINTS:
+        if path_length is not None:
+            return np.full(n, np.nan), np.full(n, np.nan)
         zeros = np.zeros(n, dtype=float)
         return zeros, zeros
     if smooth and n >= window_length:
@@ -123,6 +162,18 @@ def compute_synthetic_gradients(
 
         rmsd_r = savgol_filter(rmsd_r, window_length, polyorder)
         rmsd_p = savgol_filter(rmsd_p, window_length, polyorder)
+    if path_length is not None:
+        if np.any(np.diff(path_length) <= 0):
+            msg = "path_length must increase strictly within each step"
+            raise ValueError(msg)
+        # The minimum-norm gradient g satisfies g . dx/ds = -F_parallel.
+        dr = np.gradient(rmsd_r, path_length)
+        dp = np.gradient(rmsd_p, path_length)
+        speed_sq = dr**2 + dp**2
+        scale = np.divide(
+            -f_para, speed_sq, out=np.full(n, np.nan), where=speed_sq > 0
+        )
+        return dr * scale, dp * scale
     dr = np.gradient(rmsd_r)
     dp = np.gradient(rmsd_p)
     norm_ds = np.sqrt(dr**2 + dp**2)

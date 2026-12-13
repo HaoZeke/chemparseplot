@@ -81,15 +81,22 @@ def from_path_forces(
     frame: str = "rmsd",
     step=None,
     smooth: bool = True,
+    path_length=None,
 ) -> EnergyRepresentation:
-    """Build a representation and attach synthetic ``(grad_x, grad_y)``."""
+    """Project parallel forces onto each band independently.
+
+    Supply cumulative ``path_length`` in the force's distance unit when the
+    two-dimensional map stretches or compresses the original reaction coordinate.
+    """
     from chemparseplot.parse.neb_utils import compute_synthetic_gradients
 
     x = np.asarray(x, dtype=float).reshape(-1)
     y = np.asarray(y, dtype=float).reshape(-1)
     energy = np.asarray(energy, dtype=float).reshape(-1)
     f_para = np.asarray(f_para, dtype=float).reshape(-1)
-    grad_x, grad_y = compute_synthetic_gradients(x, y, f_para, smooth=smooth)
+    grad_x, grad_y = compute_synthetic_gradients(
+        x, y, f_para, smooth=smooth, path_length=path_length, step=step
+    )
     payload: dict[str, Any] = {
         "schema": ENERGY_SCHEMA,
         "x": x,
