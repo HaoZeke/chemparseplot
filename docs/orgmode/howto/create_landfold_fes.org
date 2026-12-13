@@ -9,6 +9,33 @@ You have a landfold embedding or out-of-sample projection and want an
 occupancy free-energy diagnostic on that plane. For potential energy
 on the same plane (MethodsX), use [[file:create_energy_representation.org][plot energy on the representation plane]].
 
+* Inspect the measured grid
+
+Start with the occupied cells. The marginals show the share of the
+sample in each row and column. Empty cells stay blank. The example uses
+the [[https://github.com/lode-org/landfold/tree/main/examples/cosmo-lj38][Landfold LJ38 teaching data]].
+A selected transition ensemble shows how often a bin was visited in that
+sample. Equilibrium free energies require equilibrium weights.
+
+#+begin_src python
+from chemparseplot.parse.landfold import load_fes_csv
+from chemparseplot.plot.fes import plot_fes_grid
+
+grid = load_fes_csv("out/fes.csv")
+fig = plot_fes_grid(grid, title="LJ38   /   Transition-state sample")
+fig.savefig("grid.png", dpi=240)
+#+end_src
+
+#+begin_export rst
+.. figure:: /_figures/rgpycrumbs/gallery/grid.png
+   :alt: LJ38 occupancy cost on the original Landfold grid with the mass projected onto both axes.
+   :width: 620px
+
+   The thermal energy of 0.168 comes from the CSV header.
+#+end_export
+
+Data adapted from M. Ceriotti, [[https://www.epfl.ch/labs/cosmo/index-html/teaching/page-110059-en-html/][EPFL COSMO exercise 5]] (2019), [[https://creativecommons.org/licenses/by-sa/4.0/][CC BY-SA 4.0]].
+
 * Split of work
 
 - *landfold* inverts =F = -kT ln(rho/rhomax)= (=landfold fes --csv= or

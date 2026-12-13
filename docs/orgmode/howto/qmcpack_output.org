@@ -9,6 +9,14 @@ You have a QMCPACK run and want its timer profile as a tree, its energies as
 arrays with an error bar that accounts for serial correlation, and the runs
 of a scaling campaign as records.
 
+#+begin_export rst
+.. figure:: /_figures/atlas/diffusion-web.png
+   :alt: Aligned QMCPACK traces of local energy and the walker population over 32 recorded steps.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/diffusion.pdf
+
+   Read the population and energy on the same step. A short excerpt cannot establish convergence.
+#+end_export
+
 * Solution
 
 ** Timers

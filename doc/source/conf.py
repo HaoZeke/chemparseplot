@@ -69,7 +69,7 @@ copybutton_exclude = ".linenos, .gp, .go"
 html_theme = "shibuya"
 html_static_path = ["_static"]
 html_extra_path = ["llms.txt", "robots.txt"]
-html_css_files = []
+html_css_files = ["figures.css"]
 html_js_files = []
 html_logo = "../../branding/logo/chemparseplot_logo.png"
 
@@ -82,7 +82,7 @@ html_context = {
 }
 
 html_theme_options = {
-    "og_image_url": "https://chemparseplot.rgoswami.me/_images/chemparseplot_logo.png",
+    "og_image_url": "https://chemparseplot.rgoswami.me/_images/cage-web.png",
     "github_url": "https://github.com/HaoZeke/chemparseplot",
     "accent_color": "cyan",
     "dark_code": True,

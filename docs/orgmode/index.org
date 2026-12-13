@@ -4,15 +4,21 @@
 
 #+begin_export rst
 :description: Parse computational chemistry output and plot reaction paths, energy scans and molecular structures with chemparseplot. Explore Python examples and API guides.
-:cover: https://chemparseplot.rgoswami.me/_images/chemparseplot_logo.png
+:cover: https://chemparseplot.rgoswami.me/_images/cage-web.png
 
 ``chemparseplot``: Chemical Parsers and Plotters
 ================================================
 
-.. image:: ../../branding/logo/chemparseplot_logo.png
-   :alt: chemparseplot logo
-   :width: 280px
-   :align: center
+How many rings close a carbon cage? Which step in a saddle search
+sets the barrier? Open the calculation behind each figure and check.
+
+.. figure:: /_figures/atlas/cage-web.png
+   :alt: The 12 gold pentagons and 20 teal hexagons of a rotating carbon cage.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/cage.pdf
+
+:doc:`Count the rings <tutorials/index>` ·
+:doc:`Read a bond scan <quickstart>` ·
+:doc:`Draw a journal figure <tutorials/journal_figure>`
 
 .. grid:: 1 2 3 3
    :gutter: 2

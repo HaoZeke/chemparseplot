@@ -9,6 +9,14 @@ You have a nudged elastic band (NEB) from gpridge (=gprn=) or ChemGP and want
 the band, the run summary and the oracle evaluations as arrays, readcon
 frames or a =plt-neb= figure.
 
+#+begin_export rst
+.. figure:: /_figures/atlas/solvers-web.png
+   :alt: Force counts beside two nearly coincident energy profiles for a five-site cluster.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/solvers.pdf
+
+   Both pentamer runs include nine independent checks of the final band.
+#+end_export
+
 * Solution
 
 ** Read a gpridge run
@@ -51,6 +59,14 @@ gradient is projected onto those two directions by least squares
 (=observations_to_landscape_df=). They carry step -1, so =--landscape-path
 last= leaves them out.
 
+#+begin_export rst
+.. figure:: /_figures/rgpycrumbs/gallery/neb.png
+   :alt: Checked pentamer energy at each of nine images, with structures at the ends and the highest image.
+   :width: 540px
+
+   The GPRidge pentamer drawn with the spheres backend. The sites are Lennard-Jones particles.
+#+end_export
+
 ** HDF5 band files
 
 =read_band= and =read_observations= also take HDF5 files that hold a band:
@@ -90,6 +106,29 @@ frames = band_frames(old)                     # readcon.ConFrame per image
 computes =rxn_coord= (cumulative distance) and =f_para= (force on the improved
 tangent) and keeps =/training=. =write_observation_archive= writes the archive
 gpridge writes during a run; it holds an orthorhombic box only.
+
+** Inspect an outer iteration
+
+To choose a snapshot, read the outer indices actually stored in the
+trace. The numbers need not be consecutive. For a trace containing
+=/trace/<outer>/global_gp= groups, try the last recorded index.
+
+#+begin_src python
+from chemparseplot.parse.trajectory.gprn import gprn_trace_steps
+
+steps = gprn_trace_steps("out/band.h5")
+if steps:
+    print("Available iterations", sorted(steps))
+    last = steps[max(steps)]
+#+end_src
+
+For example, if the file lists 12, use the same number on the command
+line. A trace snapshot and the final independently checked band need
+not have identical energies.
+
+#+begin_src bash
+rgpycrumbs eon plt-neb --source hdf5 --input-h5 out/band.h5 --trace-step 12 -o step12.pdf
+#+end_src
 
 * Data format
 
