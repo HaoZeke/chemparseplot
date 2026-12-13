@@ -255,3 +255,91 @@ def write_neb_corpus(path: str | Path, steps: Sequence[NebStep]) -> Path:
             metadata=step.metadata,
         )
     return path
+
+
+def _ops_frame(atoms):
+    from readcon_ops import Frame
+
+    return Frame(
+        atoms.positions,
+        atoms.cell.array,
+        atoms.get_chemical_symbols(),
+        atoms.get_masses(),
+        atoms.pbc,
+    )
+
+
+def native_rmsd(atoms, endpoints):
+    """Two endpoint distances for one atom correspondence using readcon-ops.
+
+    Isolated molecules lose their rigid translation and proper rotation.
+    Periodic structures lose mean minimum-image translation. All inputs
+    must use the same atom order, as in :func:`read_neb_history`.
+    """
+    from readcon_ops import internal_motion
+
+    first, last = endpoints
+    sites = [_ops_frame(image) for image in atoms]
+    result = []
+    for end in (first, last):
+        ref = _ops_frame(end)
+        if any(site.names != ref.names for site in sites):
+            msg = "Native RMSD requires the same atom identities at both endpoints"
+            raise ValueError(msg)
+        result.append(np.array([internal_motion(ref, site).rmsd for site in sites]))
+    return tuple(result)
+
+
+def history_to_landscape_df(
+    steps: Sequence[NebStep],
+    *,
+    alignment: str = "ids",
+    ira_kmax: float = 1.8,
+):
+    """Map all bands to a common pair of endpoints and a common energy zero.
+
+    The default uses readcon-ops with atom id correspondence. Choose
+    ``alignment="ira"`` for a permutation search. Each path's own arc
+    length converts its parallel forces to minimum-norm plane gradients.
+    """
+    import polars as pl
+
+    from chemparseplot.parse.neb_utils import (
+        calculate_landscape_coords,
+        compute_synthetic_gradients,
+        create_landscape_dataframe,
+    )
+
+    if not steps:
+        msg = "An NEB landscape needs at least one band"
+        raise ValueError(msg)
+    if alignment not in {"ids", "ira"}:
+        msg = "Choose ids or ira for NEB alignment"
+        raise ValueError(msg)
+    ira = None
+    if alignment == "ira":
+        from rgpycrumbs.api import ensure_import
+
+        ira = ensure_import("ira_mod").IRA()
+    ref, product = steps[-1].atoms[0], steps[-1].atoms[-1]
+    zero = steps[-1].energy[0]
+    rows = []
+    for i, step in enumerate(steps):
+        if ira is None:
+            r, p = native_rmsd(step.atoms, (ref, product))
+        else:
+            r, p = calculate_landscape_coords(
+                list(step.atoms), ira, ira_kmax, ref_a=ref, ref_b=product
+            )
+        if np.any(np.diff(step.distance) <= 0):
+            # A zero-length segment has no identifiable path derivative.
+            gr = np.full_like(r, np.nan)
+            gp = np.full_like(p, np.nan)
+        else:
+            gr, gp = compute_synthetic_gradients(
+                r, p, step.parallel_force, path_length=step.distance
+            )
+        rows.append(
+            create_landscape_dataframe(r, p, gr, gp, step.energy - zero, i)
+        )
+    return pl.concat(rows)
