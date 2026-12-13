@@ -1,0 +1,86 @@
+#+TITLE: How-to: Draw a landfold FES
+#+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
+#+EMAIL: rgoswami@ieee.org
+#+OPTIONS: toc:nil num:nil
+
+* Problem
+
+You have a landfold embedding or out-of-sample projection and want an
+occupancy free-energy diagnostic on that plane. For potential energy
+on the same plane (MethodsX), use [[file:create_energy_representation.org][plot energy on the representation plane]].
+
+* Split of work
+
+- *landfold* inverts =F = -kT ln(rho/rhomax)= (=landfold fes --csv= or
+  =fes_xy_result= / =landfold.fes.v1=).
+- *chemparseplot* turns finite cells into GP observations and draws
+  the Ruhi landscape.
+- *rgpycrumbs* dispatches (=rgpycrumbs landfold plot-fes=).
+
+Do not shell out to =dimred= / =dimlandmark= for this figure.
+
+* Invert, then plot
+
+#+begin_src sh
+landfold fes --input colvar.ld --nx 280 --ny 280 --kt 1.0 \
+    --blur 4 --floor 0.004 --fmax 4 --csv fes.csv
+rgpycrumbs landfold plot-fes --input fes.csv --output fes.png \
+    --kt 1 --fmax 4 --method grad_imq
+#+end_src
+
+* Library
+
+#+begin_src python
+from chemparseplot.parse.landfold import load_fes_csv, load_fes_result
+from chemparseplot.plot.landfold import plot_fes
+from chemparseplot.plot.neb import SurfaceFitConfig
+
+fes = load_fes_csv("fes.csv", kt=1.0)
+# or: fes = load_fes_result(fes_xy_result_dict)
+fig = plot_fes(
+    fes,
+    fmax=4.0,
+    method="grad_imq",
+    surface_fit=SurfaceFitConfig(auto_thin=True, max_surface_points=300),
+    clabel=r"$F/kT$",
+)
+fig.savefig("fes.png", dpi=170, facecolor="white")
+#+end_src
+
+Default =on="density"= fits unclipped log-density, not the clipped
+=F= histogram (that plateau is a bad GP target). Pass
+=cloud=(s1, s2, energies)= to fit minima or frame energies on the
+same map. =method="grad_imq"= matches the eOn NEB plot TOML.
+=project_path= stays false.
+
+* Why unclipped log-density
+
+A GP posterior mean is linear in the observations. Clipping =F= to
+=fmax= before the fit sends every tail cell to the same value
+(Eqs. clip, tail, lerp-ceil). The membership cut (Eq. cut) does not
+identify those values.
+
+The statements are Lea-tagged in =proofs/org/supplement.org=; Lean
+names match the labels (d-SEAMS 2.0 / VIDA-NYU Lea contract).
+=lake build= in =proofs/lean= and
+=python3 proofs/scripts/validate_lea.py=.
+
+The GP itself is the finite representer $\mu=K\alpha$ with $K\alpha=y$
+(Eqs. representer, interp, linear, gram-adj, unique-two, spd-two).
+=plot_fes= coalesces coincident sites, takes a Gonzalez subset, and
+checks that the IMQ Gram section reproduces that table
+(=training_residual=) before calling =plot_landscape_surface=.
+
+* Length scale
+
+NEB RMSD planes span a few angstrom. A sketch-map plane spans tens of
+units. =plot_fes= sets the IMQ length hint to one-tenth of the
+=(s1, s2)= span. If hyperparameter optimization returns a missing
+=ls=, =plot_landscape_surface= keeps that hint (otherwise the grid is
+all-NaN). Override with =rbf_smooth= / ~--rbf-smooth~.
+
+* See also
+
+- [[file:../reference/plotting_api.org][Plotting API]] (=plot_fes=, =plot_landscape_surface=)
+- [[file:create_neb_figures.org][Create publication NEB figures]]
+- [[file:troubleshooting.org][Troubleshooting]] (non-finite GP grids)

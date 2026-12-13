@@ -84,7 +84,13 @@ def calculate_landscape_coords(
 
 
 def compute_synthetic_gradients(
-    rmsd_r: np.ndarray, rmsd_p: np.ndarray, f_para: np.ndarray
+    rmsd_r: np.ndarray,
+    rmsd_p: np.ndarray,
+    f_para: np.ndarray,
+    *,
+    smooth: bool = False,
+    window_length: int = 5,
+    polyorder: int = 2,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Project parallel force onto the 2D RMSD coordinate system.
 
@@ -97,12 +103,26 @@ def compute_synthetic_gradients(
     :param rmsd_r: RMSD from reactant for each image.
     :param rmsd_p: RMSD from product for each image.
     :param f_para: Force component parallel to the path for each image.
+    :param smooth: Estimate the tangent on a Savitzky-Golay filtered path.
+    :param window_length: Filter width in images. Shorter paths use raw positions.
+    :param polyorder: Local polynomial order for the filter.
     :return: (grad_r, grad_p) arrays.
     """
-    n = min(np.size(rmsd_r), np.size(rmsd_p), np.size(f_para))
+    rmsd_r, rmsd_p, f_para = (
+        np.asarray(values, dtype=float).reshape(-1) for values in (rmsd_r, rmsd_p, f_para)
+    )
+    n = rmsd_r.size
+    if n != rmsd_p.size or n != f_para.size:
+        msg = "RMSD coordinates and parallel forces must have the same length"
+        raise ValueError(msg)
     if n < _MIN_GRADIENT_POINTS:
         zeros = np.zeros(n, dtype=float)
         return zeros, zeros
+    if smooth and n >= window_length:
+        from scipy.signal import savgol_filter
+
+        rmsd_r = savgol_filter(rmsd_r, window_length, polyorder)
+        rmsd_p = savgol_filter(rmsd_p, window_length, polyorder)
     dr = np.gradient(rmsd_r)
     dp = np.gradient(rmsd_p)
     norm_ds = np.sqrt(dr**2 + dp**2)

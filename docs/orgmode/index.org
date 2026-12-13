@@ -124,6 +124,8 @@ This documentation follows the [[https://diataxis.fr/][Diataxis]] framework.
    howto/parse_orca_neb
    howto/parse_eon_neb
    howto/create_neb_figures
+   howto/create_landfold_fes
+   howto/create_energy_representation
    howto/journal_figures
    howto/surrogate_search_figures
    howto/qmcpack_output
