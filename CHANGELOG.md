@@ -14,6 +14,7 @@ and compare the 20 measured energies with the field fitted to 4,120 observations
 - Figures and analyses report the methods used, including the MethodsX paper for RMSD maps. Export the references with `chemparseplot.citation_bibtex()`.
 - Export a portable HTML explorer for a 2D NEB map. Select a measured image from its profile, rotate its structure and inspect contacts and primitive rings. The optional height view shares the same energy reference.
 - Read stamped NEB paths from memory or a readcon-db job corpus. The band and bead indices order the records. Atom identifiers keep coordinates and forces together across species order changes. The same frames can be stored in a new corpus.
+- Discover the eOn job corpus with `find_job_corpus` and select trajectories by their numeric IDs.
 - Recover the numbered paths in the MethodsX archive with `read_legacy_neb_history`. Verify bead numbers and preserve the matching energy reference for each run.
 - Check the loss of information when a plateau is clipped, and the distinction between clipping and excluding high observations, with the Lean examples in `proofs/lean`.
 - Compare molecular structures and bonds in vector figures. Draw paired solver costs, energy profiles and force counts on the same set of reactions.
@@ -40,6 +41,7 @@ An unavailable force is NaN.
 
 ### Fixed
 
+- Keep relative variance contours finite where they intersect the edge of the interpolation grid. Viewers retain both endpoints of each curve.
 - Project observation gradients in their own Cartesian frames. Periodic overlays use the cell of the band when the XYZ reference has no periodic metadata.
 - CON trajectories retain atom order and typed image indices.
 Reading selected corpus frames preserves their energy, units, forces and atom IDs.
