@@ -1,1 +1,0 @@
-Read stamped NEB paths from memory or a readcon-db job corpus. The band and bead indices order the records. Atom identifiers keep coordinates and forces together across species order changes. The same frames can be stored in a new corpus.

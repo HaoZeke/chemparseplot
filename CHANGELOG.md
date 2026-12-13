@@ -6,6 +6,11 @@
 
 ### Added
 
+- Track contacts by atom identifier and count primitive rings at each image using the d-SEAMS band interface.
+- Figures and analyses report the methods used, including the MethodsX paper for RMSD maps. Export the references with `chemparseplot.citation_bibtex()`.
+- Export a portable HTML explorer for a 2D NEB map. Select a measured image from its profile, rotate its structure and inspect contacts and primitive rings. The optional height view shares the same energy reference.
+- Read stamped NEB paths from memory or a readcon-db job corpus. The band and bead indices order the records. Atom identifiers keep coordinates and forces together across species order changes. The same frames can be stored in a new corpus.
+- Recover the numbered paths in the MethodsX archive with `read_legacy_neb_history`. Verify bead numbers and preserve the matching energy reference for each run.
 - Check the loss of information when a plateau is clipped, and the distinction between clipping and excluding high observations, with the Lean examples in `proofs/lean`.
 - Compare molecular structures and bonds in vector figures. Draw paired solver costs, energy profiles and force counts on the same set of reactions.
 - Draw Landfold bins with their original masks and area-weighted marginal probabilities using the plotting extra. Save as PNG, SVG or PDF without a surface fit.
@@ -25,11 +30,13 @@ An unavailable force is NaN.
 
 ### Changed
 
+- Extend Gaussian process maps over the whole grid and draw relative variance contours. Fading is opt-in. The planar and height views share the same fitted field and energy zero.
 - Density fits use the occupied bins of the original histogram. `fmax` excludes high values from a fit and leaves the observations below the cutoff unchanged.
 - Missing trajectory energies raise an error. Missing interior forces stay unknown and a profile without slopes uses shape-preserving cubic interpolation. Request `missing_energy="zero"` or `missing_forces="zero"` for explicit zero imputation. Energy axes also accept Hartree.
 
 ### Fixed
 
+- Project observation gradients in their own Cartesian frames. Periodic overlays use the cell of the band when the XYZ reference has no periodic metadata.
 - CON trajectories retain atom order and typed image indices.
 Reading selected corpus frames preserves their energy, units, forces and atom IDs.
 Translating a frame copies its per-atom sections without mutating the source.
