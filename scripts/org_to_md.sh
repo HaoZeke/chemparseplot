@@ -29,6 +29,11 @@ fi
 # An absolute destination keeps the export independent of the buffer's directory.
 emacs -Q --batch "$1" \
     --eval "(require 'ox-md)" \
-    --eval "(let ((org-export-use-babel nil)) (org-export-to-file 'md (getenv \"OUTPUT_MD\")))"
+    --eval '(let ((org-export-use-babel nil)
+                  (org-export-filter-final-output-functions
+                   (cons (lambda (text _backend _info)
+                           (replace-regexp-in-string "^[[:blank:]]+$" "" text))
+                         org-export-filter-final-output-functions)))
+              (org-export-to-file (quote md) (getenv "OUTPUT_MD")))'
 test -s "$OUTPUT_MD"
 printf 'Exported to %s\n' "$OUTPUT_MD"
