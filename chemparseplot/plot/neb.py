@@ -2513,8 +2513,13 @@ def plot_orca_neb_profile(
     ax.set_ylabel(energy_axis_label(energy_unit))
     ax.set_title("ORCA NEB energy profile")
     ax.legend(
-        frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16),
-        ncol=3, fontsize=9, columnspacing=0.9, handletextpad=0.3,
+        frameon=False,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.16),
+        ncol=3,
+        fontsize=9,
+        columnspacing=0.9,
+        handletextpad=0.3,
     )
     ax.grid(True, alpha=0.3)
     ax.minorticks_on()
@@ -2618,8 +2623,13 @@ def plot_orca_neb_energy_profile(
     ax.set_ylabel(energy_axis_label(energy_unit))
     ax.set_title("ORCA NEB energy profile")
     ax.legend(
-        frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16),
-        ncol=3, fontsize=9, columnspacing=0.9, handletextpad=0.3,
+        frameon=False,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.16),
+        ncol=3,
+        fontsize=9,
+        columnspacing=0.9,
+        handletextpad=0.3,
     )
     ax.grid(True, alpha=0.3, linestyle="--")
     ax.minorticks_on()

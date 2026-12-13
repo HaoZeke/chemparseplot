@@ -342,7 +342,9 @@ def parse_orca_neb_fallback(
         return None
 
     last = data[-1].nebpath
-    energies = convert_energy_magnitude(last.energy.magnitude, "eV", source_unit="hartree")
+    energies = convert_energy_magnitude(
+        last.energy.magnitude, "eV", source_unit="hartree"
+    )
     if len(energies) < 2:
         msg = f"Expected both endpoint images in {interp_file}"
         raise ValueError(msg)

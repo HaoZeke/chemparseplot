@@ -13,7 +13,9 @@ from chemparseplot.plot.neb import (
 
 
 def coordinates(**data):
-    payload = _normalize_orca_neb_plot_payload({"energies": [0.0, 0.4, 0.2], **data}, "eV")
+    payload = _normalize_orca_neb_plot_payload(
+        {"energies": [0.0, 0.4, 0.2], **data}, "eV"
+    )
     return _orca_profile_coordinates(payload)
 
 
