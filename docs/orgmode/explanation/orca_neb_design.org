@@ -133,11 +133,11 @@ Benefits:
 
 * Future Improvements
 
-1. **IRA Integration**: Proper reaction path alignment
-2. **More Parsers**: VASP, Quantum ESPRESSO, Gaussian NEB
-3. **Batch Processing**: Parse multiple calculations at once
-4. **Caching**: Cache parsed results for faster re-plots
-5. **Interactive Plots**: Plotly/Bokeh backend option
+1. *IRA Integration*: Proper reaction path alignment
+2. *More Parsers*: VASP, Quantum ESPRESSO, Gaussian NEB
+3. *Batch Processing*: Parse multiple calculations at once
+4. *Caching*: Cache parsed results for faster re-plots
+5. *Interactive Plots*: Plotly/Bokeh backend option
 
 * Related
 

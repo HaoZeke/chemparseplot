@@ -11,9 +11,9 @@ Common problems and their solutions.
 
 *** Problem: "ModuleNotFoundError: No module named 'chemparseplot'"
 
-**Cause:** Package not installed in current Python environment.
+*Cause* Package not installed in current Python environment.
 
-**Solution:**
+*Solution*
 #+begin_src bash
 # Check which Python is active
 which python
@@ -28,18 +28,18 @@ python -m pip install chemparseplot
 
 *** Problem: "ImportError: No module named 'matplotlib'"
 
-**Cause:** Plotting dependencies not installed.
+*Cause* Plotting dependencies not installed.
 
-**Solution:**
+*Solution*
 #+begin_src bash
 pip install "chemparseplot[plot]"
 #+end_src
 
 *** Problem: "ImportError: No module named 'opi'"
 
-**Cause:** OPI not installed (needed for ORCA 6.1+ parsing).
+*Cause* OPI not installed (needed for ORCA 6.1+ parsing).
 
-**Solution:**
+*Solution*
 #+begin_src bash
 pip install orca-pi
 #+end_src
@@ -54,9 +54,9 @@ data = parse_orca_neb_fallback("job", Path("calc"))
 
 *** Problem: "FileNotFoundError: [Errno 2] No such file or directory: 'job.json'"
 
-**Cause:** ORCA 6.1+ JSON output not found.
+*Cause* ORCA 6.1+ JSON output not found.
 
-**Solution:**
+*Solution*
 1. Ensure ORCA 6.1+ was used
 2. Check ORCA input includes JSON output:
 #+begin_src text
@@ -68,19 +68,19 @@ end
 
 *** Problem: "ValueError: No energy data in neb_data"
 
-**Cause:** NEB calculation did not produce energy data.
+*Cause* NEB calculation did not produce energy data.
 
-**Solution:**
+*Solution*
 1. Check ORCA/eOn output for errors
 2. Verify NEB calculation completed
 3. Check .interp file exists (for legacy parser)
 
 *** Problem: "ValueError: Surface prediction produced no finite values for contourf"
 
-**Cause:** Gradient surface models (often ~grad_imq~) returned a non-finite
+*Cause* Gradient surface models (often ~grad_imq~) returned a non-finite
 grid—common on very dense single-ended movies (e.g. eOn LBFGS force-eval dumps).
 
-**Solution:** Opt in to fit thinning (default remains off):
+*Solution* Opt in to fit thinning (default remains off):
 
 #+begin_src python
 from chemparseplot.plot.neb import SurfaceFitConfig, plot_landscape_surface
@@ -98,9 +98,9 @@ set the same keys in ~--config~ TOML under ~[shared]~ or ~[min]~ / ~[neb]~
 
 *** Problem: "RMSD coordinates required for landscape plot"
 
-**Cause:** Geometry output not available.
+*Cause* Geometry output not available.
 
-**Solution:**
+*Solution*
 Add to ORCA input:
 #+begin_src text
 %output
@@ -113,9 +113,9 @@ end
 
 *** Problem: "Contour levels must be increasing"
 
-**Cause:** Energy data has numerical issues or duplicate values.
+*Cause* Energy data has numerical issues or duplicate values.
 
-**Solution:**
+*Solution*
 #+begin_src python
 import numpy as np
 
@@ -131,9 +131,9 @@ energies_smooth = gaussian_filter1d(energies, sigma=1)
 
 *** Problem: "Spline failed (only integer scalar arrays can be converted to a scalar index)"
 
-**Cause:** Spline interpolation issue with array indices.
+*Cause* Spline interpolation issue with array indices.
 
-**Solution:**
+*Solution*
 Use alternative interpolation method:
 #+begin_src python
 plot_orca_neb_energy_profile(
@@ -144,9 +144,9 @@ plot_orca_neb_energy_profile(
 
 *** Problem: "Module 'jax' is not installed"
 
-**Cause:** JAX required for GP surface fitting.
+*Cause* JAX required for GP surface fitting.
 
-**Solution:**
+*Solution*
 #+begin_src bash
 pip install "jax[cpu]"  # CPU-only
 # or
@@ -165,9 +165,9 @@ plot_orca_neb_landscape(
 
 *** Problem: Batch plotting is very slow
 
-**Cause:** Sequential processing of many plots.
+*Cause* Sequential processing of many plots.
 
-**Solution:**
+*Solution*
 Use parallel processing:
 #+begin_src bash
 rgpycrumbs chemgp batch -c config.toml -j 8
@@ -175,9 +175,9 @@ rgpycrumbs chemgp batch -c config.toml -j 8
 
 *** Problem: Landscape plotting takes too long
 
-**Cause:** Surface fitting is computationally expensive.
+*Cause* Surface fitting is computationally expensive.
 
-**Solution:**
+*Solution*
 1. Reduce number of points (downsample)
 2. Use simpler method:
 #+begin_src python

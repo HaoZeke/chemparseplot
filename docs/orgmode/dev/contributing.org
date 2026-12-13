@@ -244,7 +244,7 @@ Create issue on GitHub with:
 ** Code of Conduct
 
 Please be respectful and inclusive in all interactions.
-See [[file:../code_of_conduct.org][Code of Conduct]].
+See [[https://github.com/HaoZeke/chemparseplot/blob/main/CODE_OF_CONDUCT.md][Code of Conduct]].
 
 ** Questions?
 

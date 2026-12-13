@@ -11,27 +11,27 @@ Technical documentation for developers working on chemparseplot.
 
 | Document | Description |
 |----------+-------------|
-| [[file:parsing_architecture.org][Parsing Architecture]] | How parsers extract data from quantum chemistry output |
-| [[file:plotting_architecture.org][Plotting Architecture]] | Separation of data parsing and visualization |
-| [[file:opi_integration.org][OPI Integration]] | ORCA Python Interface integration design |
+| [[file:../explanation/neb_parsing_design.org][NEB Parsing]] | How parsers extract data from quantum chemistry output |
+| [[file:../explanation/figure_style.org][Figure Style]] | Size, colour and annotations for journal figures |
+| [[file:../explanation/orca_neb_design.org][OPI Integration]] | ORCA Python Interface integration design |
 
 ** Patterns
 
 | Pattern | Description |
 |---------+-------------|
-| [[file:lazy_imports.org][Lazy Imports]] | Defer optional dependency loading |
-| [[file:unified_data_format.org][Unified Data Format]] | Compatible data format across different codes |
-| [[file:diataxis_docs.org][Diataxis Documentation]] | Documentation structure and organization |
+| [[file:../explanation/lazy_imports.org][Lazy Imports]] | Defer optional dependency loading |
+| [[file:../howto/neb_band_h5.org][Band files]] | Compatible data format across different codes |
+| [[file:../index.org][Manual]] | Documentation structure and organization |
 
 ** Contributing
 
-- [[file:../contributing.org][Contributing Guidelines]]
+- [[file:contributing.org][Contributing Guidelines]]
 - [[file:../release.org][Release Process]]
-- [[file:../testing.org][Testing Guidelines]]
+- [[file:../howto/dev_testing.org][Testing Guidelines]]
 
 * Quick Start for Developers
 
-** Setup**
+** Setup
 
 #+begin_src bash
 git clone https://github.com/HaoZeke/chemparseplot
@@ -39,21 +39,21 @@ cd chemparseplot
 uv sync --all-extras
 #+end_src
 
-** Run Tests**
+** Run Tests
 
 #+begin_src bash
 uv run pytest -m pure  # Pure Python tests
 uv run pytest -m neb   # NEB-related tests
 #+end_src
 
-** Add New Parser**
+** Add New Parser
 
 1. Create =chemparseplot/parse/<code>/<method>.py=
 2. Return data compatible with existing format
 3. Add tests in =tests/parse/<code>/=
 4. Update documentation
 
-See [[file:parsing_architecture.org][Parsing Architecture]] for details.
+See [[file:../explanation/architecture.org][Architecture]] for details.
 
 * Related
 
