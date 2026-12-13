@@ -4,15 +4,18 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import html
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import matplotlib as mpl
+import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import to_rgb
 
-from chemparseplot import please_cite
+from chemparseplot import __version__, citation_bibtex, please_cite
 from chemparseplot.parse.eon.contacts import _identity, band_contacts
 from chemparseplot.plot.neb_map import (
     _TERRAIN,
@@ -23,6 +26,7 @@ from chemparseplot.plot.neb_map import (
     _names,
     _site_colors,
     _variance_lines,
+    plot_neb_map,
 )
 
 
@@ -177,14 +181,6 @@ def write_neb_atlas(
     the highest interior image. references.bib lists the methods recorded by
     chemparseplot in this process. No network connection is required.
     """
-    import hashlib
-    from tempfile import TemporaryDirectory
-
-    import matplotlib.pyplot as plt
-
-    from chemparseplot import __version__, citation_bibtex
-    from chemparseplot.plot.neb_map import plot_neb_map
-
     output = Path(destination)
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
