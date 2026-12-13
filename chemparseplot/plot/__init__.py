@@ -34,6 +34,7 @@ def __getattr__(name):
         "optimization",
         "landscape",
         "landfold",
+        "fes",
         "representation",
         "representer",
         "molecule",
