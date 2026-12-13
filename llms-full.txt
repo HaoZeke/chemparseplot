@@ -14,13 +14,24 @@ Left out of this file: [Contributing Guidelines](https://chemparseplot.rgoswami.
 
 Source: https://chemparseplot.rgoswami.me/
 
+:description: Parse computational chemistry output and plot reaction paths, energy scans and molecular structures with chemparseplot. Explore Python examples and API guides.
+:cover: https://chemparseplot.rgoswami.me/_images/cage-web.png
+
 **`chemparseplot`: Chemical Parsers and Plotters**
 
-![chemparseplot logo](https://raw.githubusercontent.com/HaoZeke/chemparseplot/main/branding/logo/chemparseplot_logo.png)
+How many rings close a carbon cage? Which step in a saddle search
+sets the barrier? Open the calculation behind each figure and check.
+
+![The 12 gold pentagons and 20 teal hexagons of a rotating carbon cage.](/_figures/atlas/cage-web.png)
+
+[Count the rings](https://chemparseplot.rgoswami.me/tutorials/) ·
+[Read a bond scan](https://chemparseplot.rgoswami.me/quickstart) ·
+[Draw a journal figure](https://chemparseplot.rgoswami.me/tutorials/journal_figure) ·
+[Watch Molecular landscapes (80 s)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/molecular-landscapes.mp4) · [Watch on Odysee](https://odysee.com/@rgvids/molecular-landscapes)
 
 **Parse**
 
-[Quickstart](https://chemparseplot.rgoswami.me/quickstart)
+[From a scan to a figure](https://chemparseplot.rgoswami.me/quickstart)
 
 Structured extractors for ORCA, eOn, Sella, and ChemGP outputs.
 
@@ -32,7 +43,7 @@ RMSD reaction-valley coordinates and unit-aware energy scales.
 
 **Plot**
 
-[Tutorial Introduction](https://chemparseplot.rgoswami.me/tutorials/)
+[Choose a calculation](https://chemparseplot.rgoswami.me/tutorials/)
 
 Publication-ready profiles, landscapes, and structure strips.
 
@@ -49,9 +60,19 @@ dependency for landscape GPs. Input files for the same engines are written
 by [pychum](https://pychum.rgoswami.me). The header **Ecosystem** menu jumps
 between the three Shibuya sites.
 
-### Suite stack
+### Test the interpolation
 
-How parsers, plot helpers, and the CLI suite relate:
+A clean line can miss the highest energy on a band. The
+[Diels–Alder guide](https://chemparseplot.rgoswami.me/howto/create_energy_representation) compares four estimates for each omitted image.
+Click the figure for the print version.
+
+![Image 14 lies above both predictions. Over twenty trials, the mean absolute errors are 193.6, 121.5, 31.4 and 18.9 meV for IDW, gradient IMQ, PCHIP and Hermite respectively.](/_figures/chemparseplot/holdouts-web.png)
+
+*Every bar represents one omitted energy. A bar below the line means that the estimate was too low. The gold strip marks image 14.*
+
+### How the packages work together
+
+The parsers supply the structures and energies to the plotting routines.
 
 ```mermaid
 flowchart TB
@@ -104,132 +125,105 @@ This documentation follows the [Diataxis](https://diataxis.fr/) framework.
 MIT. Cite via the [Zenodo DOI](https://doi.org/10.5281/zenodo.18529752)
 and the `wailord` paper for ORCA usage.
 
-**Indices and tables**
+### Find a function or module
 
-* genindex
-* modindex
-* search
+General index · Python modules · Search the manual
 
-## Quickstart
+## From a scan to a figure
 
 Source: https://chemparseplot.rgoswami.me/quickstart
 
-This guide walks through installing `chemparseplot` and running a minimal
-parsing and plotting example.
+The [ORCA example](https://chemparseplot.rgoswami.me/tutorials/orca/geomscan) contains 33 calculations on
+a pair of hydrogen atoms. Which one has the lowest energy?
 
-```mermaid
-flowchart LR
-  A[Install extras] --> B[Parse engine output]
-  B --> C[Build RMSD / energy arrays]
-  C --> D[plot_landscape_surface]
-  D --> E[PDF / PNG]
-```
+![A 33 point scan of the hydrogen bond distance. The lowest sampled energy occurs at 0.671 Å.](/_figures/atlas/hydrogen-web.png)
 
-**Library path**
+### Open the example
 
-`chemparseplot.plot` + optional `SurfaceFitConfig` for dense clouds.
-
-**CLI suite path**
-
-`rgpycrumbs eon plt-* --config plot.toml` for multi-knob runs.
-
-### Installation
-
-The simplest route is via `pip`:
-
-```bash
-pip install chemparseplot
-```
-
-For plotting support, add the `plot` extra:
-
-```bash
-pip install "chemparseplot[plot]"
-```
-
-Or install everything at once:
-
-```bash
-pip install "chemparseplot[all]"
-```
-
-This pulls in [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs)
-automatically, which provides the computational backend (surface fitting,
-interpolation, structure analysis).
-
-#### Development install
+Start at the root of a checkout so that the scan and the saddle search
+below are both on disk. The plot extra supplies Matplotlib, and the NEB
+extra includes the trajectory readers. The compute extra supplies the
+rgpycrumbs interpolator, which uses SciPy.
 
 ```bash
 git clone https://github.com/HaoZeke/chemparseplot
 cd chemparseplot
-uv sync --all-extras
+uv run --extra plot --extra neb --extra compute --with scipy python
 ```
 
-### Parsing an ORCA geometry scan
+For use with your own files, `uv pip install 'chemparseplot[plot,neb,compute]' scipy`
+installs the same plotting tools into an active environment.
 
-`chemparseplot` ships parsers for several computational chemistry codes.
-Here is a minimal example extracting energies from an ORCA geometry scan
-output:
+### Read the energy table
 
 ```python
-from chemparseplot.parse.orca import geomscan
+import gzip
+from pathlib import Path
+import numpy as np
+from chemparseplot.api import extract_orca_geomscan_energy
 
-# Read the ORCA output (plain text)
-with open("scan_output.out") as f:
-    orca_text = f.read()
+data = Path("doc/source/tutorials")
+with gzip.open(data / "orca/data/scanuhf.gz", "rt") as source:
+    distance, energy = extract_orca_geomscan_energy(source.read())
 
-# Extract actual energies with units attached
-distance, energy = geomscan.extract_energy_data(orca_text, "Actual")
-
-# Units are pint Quantities
-print(distance.units)  # bohr
-print(energy.units)    # hartree
-
-# Convert freely
-print(distance.to("angstrom"))
+lowest = int(energy.argmin())
+print(len(distance), distance.units, energy.units)
+print(f"{distance[lowest].to('angstrom').magnitude:.3f} Å")
 ```
 
-### Plotting with unit awareness
-
-The `TwoDimPlot` class handles unit-aware axes and scientific colormaps:
-
-```python
-from chemparseplot.plot.structs import TwoDimPlot, EnergyPath
-
-plot = TwoDimPlot()
-plot.set_units("angstrom", "hartree")
-
-path = EnergyPath("H2 scan", distance, energy)
-plot.add_data(path)
-plot.show_plot("H2 Bond Length Scan")
+```text
+33 angstrom hartree
+0.671 Å
 ```
 
-Changing units redraws the axes automatically:
+The parser reads the scan header. If you have only the two columns,
+pass `coordinate_unit="angstrom"` for this scan. The difference matters.
+Treating 7.5589 as bohr would put the first two atoms about 4 Å apart,
+even though their printed coordinates put them 7.5589 Å apart.
+
+### Draw the curve
+
+The calculation proceeds from large to small separation. Sort by distance
+for the interpolant, then use the same permutation for the energies.
+The subtraction sets the lowest sample to zero before unit conversion.
 
 ```python
-plot.set_units("bohr", "electron_volt")
-plot.fig  # updated figure
+from chemparseplot.plot.structs import TwoDimPlot, XYData
+
+order = np.argsort(distance.magnitude)
+relative = energy - energy[lowest]
+plot = TwoDimPlot(figsize=(6, 3.8))
+plot.set_labels("H–H distance", "Energy above the lowest sample")
+plot.set_units("angstrom", "electron_volt")
+plot.add_data(XYData("UHF scan", distance[order], relative[order]))
+plot.fig.savefig("hydrogen.pdf")
 ```
 
-### Parsing eOn saddle searches
+Open `hydrogen.pdf`. The curve rises sharply at small distances. Only the
+dots correspond to electronic structure calculations.
+
+### Compare the ends of a saddle search
+
+The [ethane example](https://chemparseplot.rgoswami.me/tutorials/eon/saddle) has a different energy
+reference. Here the barrier is measured from the initial minimum.
 
 ```python
+from chemparseplot.basetypes import SpinID
 from chemparseplot.parse.eon.saddle_search import parse_eon_saddle
 
-result = parse_eon_saddle(
-    eresp="results_saddle.dat",
-    rloc="saddle/"
-)
-print(result.status)     # EONSaddleStatus
-print(result.energy)     # saddle point energy
-print(result.method)     # Dimer, GPRD, or LBFGS
+job = data / "eon/data"
+result = parse_eon_saddle(job, SpinID(mol_id=1, spin="singlet"))
+print(f"{result.barrier:.6f} eV")
 ```
 
-### Next steps
+The barrier is 0.112429 eV. Compare it with the peak of the optimizer
+trace below. A high-energy step on the way to a saddle need not be the
+saddle itself.
 
-- Browse the tutorials for full worked examples
-- See the features page for all supported engines
-- Check the API reference for detailed module documentation
+![Ethane dimer search with a high early maximum and negative final curvature](/_figures/atlas/saddle-web.png)
+
+[Choose another calculation](https://chemparseplot.rgoswami.me/tutorials/) or
+[prepare a journal figure](https://chemparseplot.rgoswami.me/tutorials/journal_figure).
 
 ## Installation
 
@@ -433,47 +427,57 @@ and answer the rest from a fitted surrogate
 
 - **eOn ConFrame series** (`parse.eon.frame_series`): energies and trajectory DTOs from stamped frames for object-plot adapters.
 
-## Tutorial Introduction
+## Choose a calculation
 
 Source: https://chemparseplot.rgoswami.me/tutorials/
 
-Here we focus on standard workflows for `chemparseplot`.
+### Count the rings in a carbon cage
 
-### Quick Start
+![A carbon cage with its twelve pentagons and twenty hexagons](/_figures/atlas/cage-web.png)
 
-#### Parsing ORCA Output
-
-```python
-from chemparseplot.parse.orca import geomscan
-
-# Extract geometry scan data
-energy_data = geomscan.extract_energy_data(orca_output, "Actual")
-```
-
-#### Parsing eOn Saddle Searches
+ASE supplies the positions of 60 atoms. Join neighbours within 1.65 Å and
+ask d-SEAMS for the primitive rings up to size six. From a checkout run
+`uv run --extra rings --extra neb --extra plot python` and enter the following.
 
 ```python
-from chemparseplot.parse.eon.saddle_search import parse_eon_saddle
-from rgpycrumbs.basetypes import SpinID
+from ase.build import molecule
+from chemparseplot.plot.rings import ring_report
 
-result = parse_eon_saddle(results_dir, SpinID(mol_id="test", spin=0))
-print(f"Barrier: {result.barrier}")
+carbon = molecule("C60")
+report = ring_report(carbon.get_chemical_symbols(), carbon.positions,
+                     cutoff=1.65, max_depth=6)
+print(len(report.bonds), report.census)
 ```
 
-#### Plotting NEB Profiles
-
-```python
-from chemparseplot.plot.neb import plot_energy_path
-import matplotlib.pyplot as plt
-import numpy as np
-
-fig, ax = plt.subplots()
-rc = np.array([0.0, 1.0, 2.0, 3.0])
-energy = np.array([-123.5, -123.4, -123.3, -123.5])
-f_para = np.array([0.1, 0.05, -0.05, -0.1])
-
-plot_energy_path(ax, rc, energy, f_para, "blue", alpha=0.8, zorder=10)
+```text
+90 {5: 12, 6: 20}
 ```
+
+Each edge belongs to two faces. Counting the edges around the faces
+gives 12 × 5 + 20 × 6 = 180, twice the number of bonds.
+The [plate source](https://github.com/HaoZeke/rgpycrumbs/tree/main/examples/plot_atlas)
+uses the returned ring indices to draw the polygons.
+
+### Follow the energy
+
+- [Read an ORCA geometry scan](https://chemparseplot.rgoswami.me/tutorials/orca/geomscan) and check which units the output carries.
+- [Inspect an ethane saddle search](https://chemparseplot.rgoswami.me/tutorials/eon/saddle) and compare the endpoint barrier with the optimization history.
+- [Set a band to journal width](https://chemparseplot.rgoswami.me/tutorials/journal_figure) and check the size of the exported PDF.
+
+![The profile of a Diels–Alder reaction and its two forming bonds](/_figures/atlas/reaction-web.png)
+
+### Work with a grid
+
+Compare a [Landfold histogram](https://chemparseplot.rgoswami.me/howto/create_landfold_fes) with the
+[surfaces in ChemGP](https://chemparseplot.rgoswami.me/tutorials/chemgp/surfaces). The first retains empty cells.
+The second uses models to interpolate between observations.
+
+![A periodic bias map on a flat grid and on the corresponding torus](/_figures/atlas/hills-web.png)
+
+In this [periodic example](https://github.com/HaoZeke/rgpycrumbs/blob/main/examples/plot_atlas/observations.py)
+the two edges of each angle represent the same point. Summing 96 synthetic
+PLUMED hills illustrates the wrapping. The colour is in units of one hill
+height.
 
 ## ChemGP Tutorials
 
@@ -606,7 +610,7 @@ fig
 ### Next steps
 
 - [2D surface plots tutorial](https://chemparseplot.rgoswami.me/tutorials/chemgp/surfaces) covers contour, GP progression, NLL landscape, variance overlay, trust region, and sensitivity
-- [rgpycrumbs plt-gp CLI](https://rgpycrumbs.rgoswami.me/tools/chemgp/plt_gp.html) for batch figure generation from HDF5 files
+- [rgpycrumbs chemgp plot-gp CLI](https://rgpycrumbs.rgoswami.me/tools/chemgp/plt_gp.html) for batch figure generation from HDF5 files
 
 ## ChemGP 2D Plots (Surfaces, GP Progression, NLL, Variance, Trust, Sensitivity)
 
@@ -617,6 +621,8 @@ a PES contour, GP surrogate progression, NLL landscape, variance overlay,
 trust region illustration, and hyperparameter sensitivity grid.
 
 ```python
+%matplotlib inline
+import matplotlib.pyplot as plt
 import h5py
 import numpy as np
 from pathlib import Path
@@ -696,6 +702,7 @@ fig = plot_surface_contour(
     clamp_hi=5.0,
     contour_step=0.5,
 )
+plt.close(fig)
 fig
 ```
 
@@ -716,6 +723,7 @@ fig = plot_gp_progression(
     width=12.0,
     height=4.0,
 )
+plt.close(fig)
 fig
 ```
 
@@ -740,6 +748,7 @@ fig = plot_nll_landscape(
     grid_grad_norm=grad_norm,
     optimum=optimum,
 )
+plt.close(fig)
 fig
 ```
 
@@ -761,6 +770,7 @@ fig = plot_variance_overlay(
     clamp_lo=-1.0,
     clamp_hi=5.0,
 )
+plt.close(fig)
 fig
 ```
 
@@ -784,6 +794,7 @@ fig = plot_trust_region(
     x_slice, e_true, e_pred, e_std, in_trust,
     train_x=slice_train_x,
 )
+plt.close(fig)
 fig
 ```
 
@@ -807,6 +818,7 @@ for j, ls in enumerate(ls_values, 1):
         panels[f"gp_ls{j}_sv{i}"] = {"E_pred": pred, "E_std": std}
 
 fig = plot_hyperparameter_sensitivity(x_slice, e_true, panels)
+plt.close(fig)
 fig
 ```
 
@@ -821,6 +833,7 @@ fig
 Source: https://chemparseplot.rgoswami.me/tutorials/orca/geomscan
 
 ```python
+%matplotlib inline
 import gzip
 from pathlib import Path
 from ase.build import molecule
@@ -828,6 +841,8 @@ import matplotlib.pyplot as plt
 
 from chemparseplot.parse.orca import geomscan
 ```
+
+![Hydrogen distance and the 33 energies measured with ORCA](/_figures/atlas/hydrogen-web.png)
 
 Often it is of interest to scan for energies over a particular aspect of
 molecular geometry. Here we consider the example of scanning over the bond
@@ -839,10 +854,10 @@ For simplicity, we will just use `ase` for this:
 
 ```python
 h2 = molecule("H2")
-h2.write("data/h2_base.xyz", comment="\n")
+print(h2.get_chemical_formula(), h2.get_distance(0, 1))
 ```
 
-This can be visualized via `ase gui h2_base.xyz` or similar, to see[^1]:
+The example includes the coordinates in `data/h2_base.xyz`. Open them with `ase gui data/h2_base.xyz` or similar, to see[^1]:
 
 ![H2 Molecule](https://raw.githubusercontent.com/HaoZeke/chemparseplot/main/doc/source/tutorials/orca/img/h2mol.png)
 
@@ -859,7 +874,7 @@ To run `orca`, we can use an input file such as:
 !OPT UHF def2-SVP
 %geom Scan
  # B <atmid1> <atmid2> = init, final, npoints
- # Converted from Angstrom to Bohr
+ # The two limits are H–H distances in angstroms.
  B 0 1 = 7.5589039543, 0.2116708996, 33
  end
 end
@@ -875,7 +890,7 @@ export PATH=$PATH:/blah/orca_5_0_4_linux_x86-64_openmpi411/
 mkdir uhf
 cp orca.inp h2_base.xyz uhf
 cd uhf
-($(which orca) orca.inp 2>&1) | tee scan_uhf
+"$(command -v orca)" orca.inp 2>&1 | tee scan_uhf
 ```
 
 Also because it is annoying to keep blobs of text, and because it is large:
@@ -896,128 +911,110 @@ act_energy = geomscan.extract_energy_data(orcaout, "Actual")
 print(act_energy)
 ```
 
-Note that there are units attached, which makes subsequent analysis much easier,
-since `pint` will ensure that the correct units are always used.
+Check the first distance against the coordinates printed for step 1. The two
+hydrogen atoms have z coordinates of +3.779452 and −3.779452 Å. Their
+separation is 7.558904 Å, the number in the first column of the surface
+table. The bond scan header lets the parser attach angstroms. A table
+copied without that header needs `coordinate_unit="angstrom"` to carry
+the same information.
 
 ```python
-act_energy[0].to('angstrom')
+print(act_energy[0][0], act_energy[0][0].to('bohr'))
 ```
 
-#### Plotting
+#### Plot the scan
 
-+++
-
-This is simple enough to plot.
+The lowest sampled energy occurs at about 0.671 Å. The spacing between
+samples is 0.230 Å, so the position of that point alone cannot give a
+precise equilibrium distance.
+The scan runs from long to short distances, so put the distances in increasing
+order for the interpolating spline. Subtract the smallest sampled energy before
+converting to electron volts.
 
 ```python
-fig, ax = plt.subplots(figsize=(4, 4), dpi=100)
-ax.scatter(act_energy[0].magnitude, act_energy[1].magnitude)
+import numpy as np
+from chemparseplot.plot.structs import TwoDimPlot, XYData
+
+distance, energy = act_energy
+order = np.argsort(distance.magnitude)
+minimum = energy.argmin()
+print(f"Lowest sample at {distance[minimum].to('angstrom'):.4f}")
+relative = energy - energy[minimum]
+scan = TwoDimPlot(figsize=(6, 3.8))
+scan.set_labels("H–H distance", "Energy above the lowest sample")
+scan.set_units("angstrom", "electron_volt")
+scan.add_data(XYData("UHF scan", distance[order], relative[order]))
+plt.show()
 ```
 
-However, this is not super satisfying, and since this is a "supported" workflow, we can leverage `chemparseplot` instead.
-
-```python
-```
-
-```python
-# Create an instance of TwoDimPlot
-twodim_plot = TwoDimPlot()
-
-# Set the units for the plot
-twodim_plot.set_units('angstrom', 'hartree')
-
-# Add data (EnergyPath instances) to the plot
-energy_path1 = EnergyPath('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, np.random.uniform(-1, 0, 30) * ureg.hartree)
-energy_path2 = EnergyPath('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, np.random.uniform(-0.5, 0.5, 25) * ureg.hartree)
-twodim_plot.add_data(energy_path1)
-twodim_plot.add_data(energy_path2)
-
-# Display the plot
-twodim_plot.show_plot("Energy Paths")
-```
-
-```python
-twodim_plot.set_units('bohr', 'electron_volt')
-```
-
-```python
-twodim_plot.fig
-```
+The dots show the geometries evaluated by ORCA.
+The line interpolates between them.
+A minimum between the dots would require another electronic structure calculation to check.
 
 [^1]: I use [ChemCraft](https://chemcraftprog.com/) for visualization
 [^2]: Discussed in more detail in computational chemistry documentation
 
-```python
-```
-
-## eOn Saddle Search Analysis
+## How high is the barrier to rotating ethane?
 
 Source: https://chemparseplot.rgoswami.me/tutorials/eon/saddle
 
-This tutorial shows how to parse saddle search results from eOn calculations.
+The dimer search in [this eOn run](https://github.com/HaoZeke/rgpycrumbs/tree/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/docs/orgmode/tutorials/data/ethane/saddle_search)
+uses GFN2-xTB. The highest energy the optimizer visits is over 1 eV above the
+minimum. Using that number as a barrier would be a sizeable mistake.
 
-### Prerequisites
+The example includes `results.dat` with both endpoint energies in eV,
+`pos.con` with the minimum, `saddle.con` with the saddle and `climb.con` with
+the iteration history. [The generator](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/docs/generate_singleended_data.py)
+also minimizes on both sides of the saddle.
+
+![Structure of ethane with the energy and curvature of each dimer iteration](/_figures/atlas/saddle-web.png)
+
+### Compare the endpoints
 
 ```python
 from pathlib import Path
+from chemparseplot.basetypes import SpinID
 from chemparseplot.parse.eon.saddle_search import parse_eon_saddle
-from rgpycrumbs.basetypes import SpinID
+
+job = Path("data")
+result = parse_eon_saddle(job, SpinID(mol_id=1, spin="singlet"))
+print(result.termination_status, result.iter_steps, result.pes_calls)
+print(f"{result.saddle_energy:.6f} − ({result.init_energy:.6f}) = {result.barrier:.6f} eV")
 ```
 
-### Parsing Saddle Search Results
+The run took 38 steps and 157 force evaluations.
+Subtracting the energy of the minimum from that of the saddle gives **0.112429 eV**.
+An incomplete results file can still report the number of calls.
+Check `success` and the termination status before including a run in a comparison.
 
-eOn stores saddle search results in directories with `results.dat` and log files.
+### Follow the search
 
-### Example Usage
+The movie carries the energy change and the lowest curvature in its frame headers.
+Use these measurements to see how the search reached the saddle.
 
 ```python
-# Point to your eOn results directory
-# results_dir = Path("/path/to/eon/results/")
+%matplotlib inline
+import matplotlib.pyplot as plt
+from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
 
-# Create a SpinID for the location
-# rloc = SpinID(mol_id="H2O", spin=0)
-
-# Parse the saddle search results
-# saddle_data = parse_eon_saddle(results_dir, rloc)
-
-# Access results
-# print(f"Success: {saddle_data.success}")
-# print(f"Barrier: {saddle_data.barrier}")
-# print(f"Method: {saddle_data.method}")
+history = load_dimer_trajectory(job).dat_df
+step = history["iteration"].to_numpy()
+fig, (a, b) = plt.subplots(2, 1, sharex=True, figsize=(7, 5), layout="constrained")
+a.plot(step, history["delta_e"], color="#005e56", lw=2)
+a.axhline(result.barrier, color="#a84220", ls="--", label="Barrier from the endpoints")
+a.legend(frameon=False)
+a.set_ylabel("Relative energy (eV)")
+b.plot(step, history["eigenvalue"], color="#394891", lw=2)
+b.axhline(0, color="0.5", lw=0.8)
+b.set(xlabel="Dimer iteration", ylabel="Curvature (eV/Å²)")
+plt.show()
 ```
 
-### Accessing Saddle Search Data
+The last curvature is negative, about −0.31 eV/Å².
+A full Hessian would be needed to count unstable modes.
+The peak in the upper trace describes the route the optimizer took.
 
-```python
-# SaddleMeasure provides:
-# - success: bool - whether the search converged
-# - barrier: Q_ - energy barrier with units
-# - saddle_energy: Q_ - saddle point energy
-# - init_energy: Q_ - initial state energy
-# - pes_calls: int - number of PES evaluations
-# - iter_steps: int - optimization iterations
-# - tot_time: float - wall time in seconds
-# - method: DimerOpt - optimization method details
-# - termination_status: str - reason for termination
-```
-
-### Batch Processing
-
-```python
-# Process multiple saddle searches
-# from glob import glob
-#
-# results_dirs = glob("saddle_searches/*/")
-# all_results = []
-#
-# for i, res_dir in enumerate(results_dirs):
-#     rloc = SpinID(mol_id=f"mol_{i}", spin=0)
-#     result = parse_eon_saddle(Path(res_dir), rloc)
-#     all_results.append(result)
-#
-# print(f"Processed {len(all_results)} saddle searches")
-# print(f"Success rate: {sum(r.success for r in all_results) / len(all_results):.1%}")
-```
+Data from [rgpycrumbs](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/LICENSE), © Rohit Goswami, MIT.
 
 ## Tutorial: ORCA NEB Parsing and Plotting
 
@@ -1314,6 +1311,14 @@ Source: https://chemparseplot.rgoswami.me/tutorials/journal_figure
 
 > **Added in version 1.14.0:** Journal presets and the nudged elastic band energy profile in the journal style.
 
+A gold atom moving between two hollow sites on aluminium provides a
+five-image band. The three interior markers are calculations, and the
+curve uses the component of the force along the path.
+
+![The gold atom reaches its highest sampled energy, about 0.374 electron volts, in the middle of the band.](/_figures/chemparseplot/profile.png)
+
+*Click the image to inspect the PDF at its actual column width of 3.33 inches.*
+
 ### Prerequisites
 
 The tutorial needs Python 3.11 or newer.
@@ -1458,6 +1463,10 @@ The text is at the 9 pt and 8 pt sizes of the article template of the Royal Soci
 Line widths and tick lengths follow from the text size, so they shrink with it.
 [How-to: Make Journal Figures](https://chemparseplot.rgoswami.me/howto/journal_figures) lists every journal.
 
+![The same five energy samples set for a 3.27 inch column in PCCP.](/_figures/chemparseplot/profile-pccp.png)
+
+*Changing journal presets adjusts the layout without rescaling the energy data.*
+
 ### Step 6: Check the colours
 
 ```python
@@ -1532,7 +1541,13 @@ Source: https://chemparseplot.rgoswami.me/howto/
 
 ### How-to Guides
 
-How-to guides are goal-oriented. Use them to solve specific problems.
+**How much of a reaction profile can we recover from its neighbours?**
+Open the [Diels–Alder example](https://chemparseplot.rgoswami.me/howto/create_energy_representation) to make the figure, inspect the errors
+and decide which interpolation to use.
+
+![Image 14 lies above both predictions. Over twenty trials, the mean absolute errors are 193.6, 121.5, 31.4 and 18.9 meV for IDW, gradient IMQ, PCHIP and Hermite respectively.](/_figures/chemparseplot/holdouts-web.png)
+
+*Every bar represents one omitted energy. A bar below the line means that the estimate was too low. The gold strip marks image 14.*
 
 #### Available How-tos
 
@@ -1541,20 +1556,14 @@ How-to guides are goal-oriented. Use them to solve specific problems.
 | [Parse ORCA NEB Calculations](https://chemparseplot.rgoswami.me/howto/parse_orca_neb) | Extract energies and barriers from ORCA NEB |
 | [Parse eOn NEB Calculations](https://chemparseplot.rgoswami.me/howto/parse_eon_neb) | Extract data from eOn NEB calculations |
 | [Create Publication-quality Figures](https://chemparseplot.rgoswami.me/howto/create_neb_figures) | NEB, dimer, and minimization plotting tips |
+| [Map occupancy with Landfold](https://chemparseplot.rgoswami.me/howto/create_landfold_fes) | Read a sampled density and draw its free energy |
+| [Plot potential energy](https://chemparseplot.rgoswami.me/howto/create_energy_representation) | Draw energies and forces on a reaction plane |
 | [Make Journal Figures](https://chemparseplot.rgoswami.me/howto/journal_figures) | Column widths and text sizes of five journals, labels, legends and saving |
 | [Draw Surrogate-assisted Searches](https://chemparseplot.rgoswami.me/howto/surrogate_search_figures) | Band, convergence, dimer and campaign figures from gpr_optim or ML-NEB output |
 | [Read and Plot QMCPACK Output](https://chemparseplot.rgoswami.me/howto/qmcpack_output) | Timer trees, scalar.dat and dmc.dat, blocking errors, run records and their figures |
 | [Read gpridge NEB Bands and HDF5 Band Files](https://chemparseplot.rgoswami.me/howto/neb_band_h5) | gpridge band.con, observation archives and HDF5 band files as arrays, readcon frames and plt-neb figures |
 
-#### Structure
-
-Each how-to guide follows this structure:
-1. Problem statement
-2. Solution with code examples
-3. Data format (if applicable)
-4. See also links
-
-#### Getting Help
+#### Related pages
 
 - [Tutorials](https://chemparseplot.rgoswami.me/tutorials/) - Learn from scratch
 - [Reference](https://chemparseplot.rgoswami.me/reference/) - API documentation
@@ -2064,6 +2073,195 @@ The frames follow increasing frame index within the selected trajectory.
 `energies` contains one value in eV per frame, converted from its declared
 energy unit. Ordinary CON file helpers read files without opening a corpus.
 
+## How-to: Read gpridge NEB Bands and HDF5 Band Files
+
+Source: https://chemparseplot.rgoswami.me/howto/neb_band_h5
+
+### Problem
+
+You have a nudged elastic band (NEB) from gpridge (`gprn`) or ChemGP and want
+the band, the run summary and the oracle evaluations as arrays, readcon
+frames or a `plt-neb` figure.
+
+![Force counts beside two nearly coincident energy profiles for a five-site cluster.](/_figures/atlas/solvers-web.png)
+
+*Both pentamer runs include nine independent checks of the final band.*
+
+### Solution
+
+#### Read a gpridge run
+
+A gpridge run keeps its band in readcon files:
+
+| File | Holds |
+|---|---|
+| `band.con` | one frame per image: energy, forces, `neb_bead`, `role`; the run summary on the first frame under `neb_summary` |
+| `band.con.corpus/` | the same frames as a readcon-db corpus |
+| `obs-archive/` | every oracle evaluation, a readcon-db observation archive |
+| `obs-archive/training/` | the final training set of the surrogate |
+| `band.h5` | the GP trace only (schema `gprn-gp-trace/1`), unless `--full-h5` |
+
+```python
+from chemparseplot.parse.trajectory.band_h5 import read_band, read_observations
+
+band = read_band("out/band.con")            # or "out/band.con.corpus"
+band.positions, band.energies, band.forces  # (n_images, natoms, 3), atoms in file order
+band.summary["barrier_eV"], band.summary["oracle_calls"]
+obs = read_observations("out/obs-archive")  # positions, energies, gradients per evaluation
+```
+
+Atoms come back in the order of the input CON (their `atom_id`), with atomic
+numbers, cell and the fixed-atom mask (`band.moving`). `band.con` files
+written before gpridge wrote `neb_summary` hold gradients in their forces
+section; `read_band` recognises them and returns forces.
+
+#### Plot it
+
+```bash
+rgpycrumbs eon plt-neb --source traj --input-traj out/band.con -o profile.png
+rgpycrumbs eon plt-neb --source traj --input-traj out/band.con \
+    --plot-type landscape --augment-observations out/obs-archive -o landscape.png
+```
+
+`--augment-observations` adds the oracle evaluations to the landscape surface:
+`r` and `p` are their RMSDs from the band's endpoints and the Cartesian
+gradient is projected onto those two directions by least squares
+(`observations_to_landscape_df`). They carry step -1, so `--landscape-path
+last` leaves them out.
+
+![Checked pentamer energy at each of nine images, with structures at the ends and the highest image.](/_figures/rgpycrumbs/gallery/neb.png)
+
+*The GPRidge pentamer drawn with the spheres backend. The sites are Lennard-Jones particles.*
+
+#### HDF5 band files
+
+`read_band` and `read_observations` also take HDF5 files that hold a band:
+
+- ChemGP `neb_result.h5` / `neb_history.h5`: `/path`, `/metadata`,
+  `/convergence`, `/steps/<NNN>/` in a history file.
+- gpridge `--full-h5` output (root attribute `schema` = `neb-band/1`): the
+  ChemGP layout with integer `/metadata`, 2-D `/training`, `/summary` and
+  `/trace`. For users who prefer HDF5, and for runs without readcon-db.
+- `band.h5` of older gpridge runs: `/converged/<i>/`, `/summary`, flat
+  `/training`, no atomic numbers or cell. `read_band` finds them in the
+  observation archive or `band.con` beside the file, or takes
+  `atomic_numbers=` and `cell=`.
+
+The default gpridge `band.h5` (schema `gprn-gp-trace/1`) holds no band and
+`read_band` says where the band is. The readers of
+`chemparseplot.parse.trajectory.hdf5` take the same files, so
+`plt-neb --source hdf5 --input-h5` plots ChemGP files, `--full-h5` output and
+older `band.h5` files.
+
+```python
+from chemparseplot.parse.trajectory.band_h5 import (
+    band_frames,
+    convert_layout,
+    write_band_con,
+    write_observation_archive,
+)
+
+old = read_band("old/band.h5")               # atomic numbers from beside it
+write_band_con(old, "old/band.con")           # readcon output, summary on frame 0
+write_observation_archive(read_observations("old/band.h5"), "old/obs-archive/training")
+convert_layout("old/band.h5", "neb_result.h5", "chemgp")
+frames = band_frames(old)                     # readcon.ConFrame per image
+```
+
+`convert_layout` writes one HDF5 layout from another; going to ChemGP it
+computes `rxn_coord` (cumulative distance) and `f_para` (force on the improved
+tangent) and keeps `/training`. `write_observation_archive` writes the archive
+gpridge writes during a run; it holds an orthorhombic box only.
+
+#### Inspect an outer iteration
+
+To choose a snapshot, read the outer indices actually stored in the
+trace. The numbers need not be consecutive. For a trace containing
+`/trace/<outer>/global_gp` groups, try the last recorded index.
+
+```python
+from chemparseplot.parse.trajectory.gprn import gprn_trace_steps
+
+steps = gprn_trace_steps("out/band.h5")
+if steps:
+    print("Available iterations", sorted(steps))
+    last = steps[max(steps)]
+```
+
+For example, if the file lists 12, use the same number on the command
+line. A trace snapshot and the final independently checked band need
+not have identical energies.
+
+```bash
+rgpycrumbs eon plt-neb --source hdf5 --input-h5 out/band.h5 --trace-step 12 -o step12.pdf
+```
+
+### Data format
+
+| Content | gpridge readcon output | gpridge `--full-h5` / ChemGP | older gpridge `band.h5` |
+|---|---|---|---|
+| band | `band.con` frames | `/path/{images,gradients}` `(n, 3N)` | `/converged/<i>/` |
+| path coordinates | computed | `/path/{f_para,rxn_coord}` | computed |
+| atomic numbers, cell | in every frame | `/metadata/{atomic_numbers,cell}` | not stored |
+| run summary | `neb_summary` on frame 0 | `/summary/` (gpridge), `/metadata` | `/summary/` |
+| oracle evaluations | `obs-archive/`, `obs-archive/training/` | `/training/` `(n_rows, 3N)` (gpridge) | flat `/training/` |
+| GP trace | `band.h5` `/trace/` | `/trace/` (gpridge) | `/trace/` |
+
+### See also
+
+- [Draw Surrogate-assisted Searches](https://chemparseplot.rgoswami.me/howto/surrogate_search_figures)
+
+## Plot a general readcon CON trajectory
+
+Source: https://chemparseplot.rgoswami.me/howto/plot_con_trajectory
+
+### Goal
+
+Load any CON/convel (readcon-core) — or chemfiles-supported XYZ/PDB/GRO when
+the readcon build links chemfiles — and plot energy / force profiles, overlays,
+and structure strips without an eOn job directory.
+
+### Library
+
+```python
+from chemparseplot.api import (
+    load_trajectory,
+    plot_con_overview,
+    plot_con_overlay,
+)
+
+traj = load_trajectory("movie.con")  # also .xyz/.pdb if chemfiles-enabled
+fig = plot_con_overview(
+    traj,
+    energy_unit="eV",
+    relative=True,
+    structures="endpoints",  # none|endpoints|linspace|all
+    strip_renderer="ase",    # or xyzrender
+)
+fig.savefig("movie_profile.pdf")
+
+# overlay several movies
+from chemparseplot.api import load_con_trajectory
+t1 = load_con_trajectory("run_a.con")
+t2 = load_con_trajectory("run_b.con")
+import matplotlib.pyplot as plt
+fig, ax = plt.subplots()
+plot_con_overlay([t1, t2], labels=["A", "B"], ax=ax)
+```
+
+### CLI
+
+```bash
+rgpycrumbs eon plt-con movie.con --structures endpoints -o profile.pdf
+rgpycrumbs eon plt-con a.con b.con --label A --label B -o overlay.pdf
+rgpycrumbs eon plt-con traj.xyz -o xyz_profile.pdf
+```
+
+### Related
+
+- eOn job-dir landscapes: `rgpycrumbs eon plt-min` / `plt-neb`
+- I/O: `chemparseplot.parse.con`
+
 ## How-to: Create Publication NEB Figures
 
 Source: https://chemparseplot.rgoswami.me/howto/create_neb_figures
@@ -2071,6 +2269,10 @@ Source: https://chemparseplot.rgoswami.me/howto/create_neb_figures
 ### Problem
 
 You have parsed NEB data (eOn or ORCA) and want publication-quality figures for energy profiles, 2D landscapes, and structure galleries.
+
+![Four Diels–Alder energy profiles accompany the structure of the cycloaddition and its two forming bonds.](/_figures/atlas/reaction-web.png)
+
+*Match the forming bonds to their positions on the last energy profile.*
 
 ### 1D Energy Profiles
 
@@ -2528,6 +2730,257 @@ rgpycrumbs eon plt-neb --mmf-peaks --peak-dir . --plot-type landscape
 - [Plotting API Reference](https://chemparseplot.rgoswami.me/reference/plotting_api)
 - [NEB Parsing Design](https://chemparseplot.rgoswami.me/explanation/neb_parsing_design)
 
+## How-to: Draw a landfold FES
+
+Source: https://chemparseplot.rgoswami.me/howto/create_landfold_fes
+
+### Which cells did we visit?
+
+The LJ38 example places 3,451 structures on an 80 by 80 grid.
+Only 1,208 cells contain a structure. Looking at the grid before
+fitting a surface makes it easier to see the gaps in the sampling.
+
+![Two clusters of occupied cells with the share of the sample in each column and row drawn in the margins.](/_figures/rgpycrumbs/gallery/grid.png)
+
+*White space marks empty cells. The margins integrate the original density over the bin areas.*
+
+#### Make the native grid
+
+Follow the [Landfold LJ38 example](https://github.com/lode-org/landfold/tree/main/examples/cosmo-lj38). Running `bash run.sh` in
+`examples/cosmo-lj38` projects the structures into `out/ts.proj` and
+writes `out/fes.csv`. To change the resolution, repeat just the
+histogram step from that directory.
+
+```bash
+landfold fes --input out/ts.proj --nx 80 --ny 80 --kt 0.168 \
+    --csv-metadata --csv out/fes.csv
+```
+
+The file records the coordinates, inverted occupancy and density of
+each cell. The parser reads the thermal energy of 0.168 in reduced
+units from the header. Keep the four-column table to retain the
+information needed for the marginal distributions.
+
+```python
+from chemparseplot.parse.landfold import load_fes_csv
+from chemparseplot.plot.fes import plot_fes_grid
+
+grid = load_fes_csv("out/fes.csv")
+fig = plot_fes_grid(grid, title="LJ38   /   Transition-state sample")
+fig.savefig("grid.png", dpi=240)
+```
+
+#### Compare a smooth rendering
+
+The most populated cell has zero cost. At half that density the
+cost is the thermal energy times the natural logarithm of two.
+This example interpolates that quantity with inverse-square distance
+weights. A circle marks each retained cell. Only 300 of the cells
+enter the fit, chosen by farthest-point sampling.
+
+![A cloud of outlined cell centres on the left is separated by a sparse band from the denser cloud on the right.](/_figures/rgpycrumbs/gallery/density.png)
+
+*Colour fades at distances greater than 0.65 map units from the nearest observation. The points and colour scale include cells omitted from the fit.*
+
+Continue with the same `grid`. This part uses `chemparseplot[plot,neb]`,
+SciPy and the IDW implementation in rgpycrumbs.
+
+```python
+import numpy as np
+from chemparseplot.plot.landfold import plot_fes
+
+fig, surface = plot_fes(
+    grid,
+    method="idw",
+    clabel="Occupancy cost (reduced units)",
+    show_pts=True,
+    support_radius=0.65,
+    return_surface=True,
+)
+fig.savefig("density.png", dpi=170, bbox_inches="tight")
+print(len(surface.residuals), np.mean(abs(surface.residuals)))
+```
+
+The mean absolute difference between the fitted and observed costs
+over the 1,208 sites is about 0.059 in reduced units. To fit all
+sites, pass `surface_fit={"auto_thin": False}`. This sample consists
+of transition states. Inferring equilibrium populations or a barrier
+from their frequency would require additional information about the
+sampling weights.
+
+#### Choose the field
+
+- With `on="density"`, the default, the fit uses the negative log of
+  relative density multiplied by the thermal energy. A display cut
+  applied to the stored energy column leaves the density intact.
+- Use `on="free-energy"` to read the stored field. Clipping a tail
+  to a single value produces a plateau. Setting `fmax` instead
+  excludes cells at or above the threshold.
+- To use a Gaussian process, `method="grad_imq"` estimates slopes
+  from neighbouring cells. If either slope is unavailable, the fit
+  uses the measured values alone. The returned `surface.method`
+  records the actual model.
+- For potential energy measured on individual structures, use
+  [the energy representation](https://chemparseplot.rgoswami.me/howto/create_energy_representation). The occupancy of a cell and the
+  energy of a structure are different quantities.
+
+Data adapted from Michele Ceriotti,
+[exercise 5, Statistical methods in atomistic computer simulations](https://github.com/lab-cosmo/sampling-tutorial/tree/bf9b1018215102021847ffb374706defbbe0c16e/ex5)
+(2019), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+- [Plotting API](https://chemparseplot.rgoswami.me/reference/plotting_api)
+- [Troubleshooting a non-finite field](https://chemparseplot.rgoswami.me/howto/troubleshooting)
+- [Proofs for density clipping, interpolation and the kernel matrix](https://github.com/HaoZeke/chemparseplot/tree/main/proofs)
+
+## How-to: Plot energy on the representation plane
+
+Source: https://chemparseplot.rgoswami.me/howto/create_energy_representation
+
+### Can the curve recover the highest image?
+
+In this [Diels–Alder band](https://github.com/HaoZeke/rgpycrumbs/tree/de87b87a6d6781fd59cb842ef33adf2fa7c98a9e/docs/orgmode/tutorials/data/diels_alder), image 14 has the highest measured
+energy, 0.788 eV above the reactant. Leave it out. A shape-preserving
+cubic fit falls short by 218 meV. Giving the cubic the slopes from
+the neighbouring forces cuts that shortfall to 78 meV.
+
+![Image 14 lies above both predictions. Over twenty trials, the mean absolute errors are 193.6, 121.5, 31.4 and 18.9 meV for IDW, gradient IMQ, PCHIP and Hermite respectively.](/_figures/chemparseplot/holdouts-web.png)
+
+*Every bar represents one omitted energy. A bar below the line means that the estimate was too low. The gold strip marks image 14.*
+
+#### Reproduce the comparison
+
+Place the [comparison script](https://github.com/HaoZeke/chemparseplot/blob/8ec46fb602777cb03a02f935ee895c3643f87ed5/scripts/draw_holdouts.py) in the root of the rgpycrumbs checkout.
+The example directory contains the 22 structures in `neb_path_014.con`
+and the energies, parallel forces and cumulative lengths in `neb_014.dat`.
+The script records its dependencies inline.
+
+```bash
+uv run --script draw_holdouts.py docs/orgmode/tutorials/data/diels_alder results
+```
+
+Open `results/holdouts.pdf` for the figure or `results/errors.csv` for
+each prediction minus its measured energy in eV. For each of the 20
+interior images the script withholds both energy and force. The
+geometries, distances and endpoints remain available throughout.
+
+| Coordinates | Interpolant | Uses forces | Mean absolute error (meV) |
+|---|---|---|---|
+| Two endpoint distances | Inverse distance weighting (IDW) | No | 193.6 |
+| Two endpoint distances | Gradient inverse multiquadric (IMQ) | Yes | 121.5 |
+| Length along path | Shape-preserving cubic (PCHIP) | No | 31.4 |
+| Length along path | Cubic Hermite | Yes | 18.9 |
+
+These errors describe one path with one choice of parameters. The
+two representations answer different questions. Along a known band
+the order of the images is valuable information. A plane also lets us
+compare different paths between the same endpoints.
+
+#### Draw the plane
+
+Give each image two coordinates, its root mean square distance (RMSD)
+from the reactant and from the product. Fit a proper rotation after
+centering the atoms. The atom order is consistent in this example.
+For a path with permuted atoms, establish their correspondence first.
+
+![The 22 measured energies rise towards a gold peak and descend into a deep blue product basin.](/_figures/rgpycrumbs/gallery/energy.png)
+
+*The circles are observations. Colour fades beyond 0.13 Å from the measured path. All 22 values share the colour scale with the surface, including the product at −1.948 eV.*
+
+Run these blocks together from the same directory. With both packages
+installed, the plotting example uses the `neb` and `plot` extras of
+chemparseplot, SciPy and the IDW implementation in rgpycrumbs.
+For the gradient fit use `JAX_ENABLE_X64=True` when starting Python.
+
+```python
+from pathlib import Path
+import numpy as np
+from chemparseplot.parse.eon.con_io import read_con_as_ase
+
+data = Path('docs/orgmode/tutorials/data/diels_alder')
+band = read_con_as_ase(data / "neb_path_014.con")
+xyz = np.array([a.get_positions() for a in band])
+xyz -= xyz.mean(axis=1, keepdims=True)
+
+
+def rmsd(reference):
+    # Fit a proper rotation with the same atom order in every image.
+    u, _, vt = np.linalg.svd(xyz.transpose(0, 2, 1) @ reference)
+    u[:, :, -1] *= np.linalg.det(u @ vt)[:, None]
+    error = xyz @ u @ vt - reference
+    return np.sqrt(np.mean(np.sum(error**2, axis=2), axis=1))
+
+
+image, length, energy, force = np.loadtxt(data / "neb_014.dat", skiprows=1, unpack=True)
+r, p = rmsd(xyz[0]), rmsd(xyz[-1])
+```
+
+The distance travelled on a projection can differ from the length
+of the molecular path. Supply the original cumulative lengths to
+`from_path_forces`. The following check verifies that taking the
+dot product of the gradient with the projected tangent recovers
+the negative parallel force. The path alone cannot determine a force
+normal to that tangent.
+
+```python
+from chemparseplot.parse.representation import from_path_forces
+from chemparseplot.plot.representation import plot_energy
+
+path = from_path_forces(r, p, energy, force, path_length=length, smooth=False)
+work = path.grad_x * np.gradient(r, length) + path.grad_y * np.gradient(p, length)
+np.testing.assert_allclose(work, -force, atol=1e-12)
+
+fig, field = plot_energy(
+    path, method="idw", support_radius=0.13, clabel="Energy (eV)", return_surface=True
+)
+fig.savefig("energy.png", dpi=170, bbox_inches="tight")
+print(field.method, np.max(abs(field.residuals)))
+```
+
+The maximum absolute residual is zero. IDW reproduces a measurement
+at a distinct site exactly. The missing-image experiment measures
+the cost of estimating an energy at a site excluded from the fit.
+
+#### Inspect a gradient fit
+
+Take the median separation of adjacent images on the plane as the
+length scale. Hold it fixed so that the comparison uses the same
+scale in every trial.
+
+```python
+spacing = np.hypot(np.diff(r), np.diff(p))
+fig, fit = plot_energy(
+    path,
+    method="grad_imq",
+    rbf_smooth=np.median(spacing),
+    surface_fit={"optimize": False, "smoothing": 1e-4},
+    support_radius=0.13,
+    clabel="Energy (eV)",
+    return_surface=True,
+)
+fig.savefig("forces.png", dpi=170, bbox_inches="tight")
+print(fit.method, np.mean(abs(fit.residuals)), np.max(abs(fit.residuals)))
+```
+
+In double precision the largest residual on the supplied data is
+about 0.63 meV. The mean error when an image is withheld is much
+larger. Compare both before using the fitted field to interpret
+a barrier. The returned `fit.values` stores the predictions before
+fading, `fit.distance` the distance to the nearest observed site and
+`fit.method` the model used.
+
+#### Other inputs
+
+A whitespace-separated table can be read with `load_energy_table`.
+The first three columns are the two coordinates and the energy.
+The optional fourth and fifth columns are the parallel force and
+optimisation step. Lengths must increase within each step. For a
+descriptor map, `from_descriptor_cloud` uses distances to two reference
+structures in descriptor space to define a basin coordinate.
+
+- [Plot the one-dimensional profile](https://chemparseplot.rgoswami.me/howto/create_neb_figures)
+- [Inspect an occupancy grid](https://chemparseplot.rgoswami.me/howto/create_landfold_fes)
+- [Plotting API](https://chemparseplot.rgoswami.me/reference/plotting_api)
+
 ## How-to: Make Journal Figures
 
 Source: https://chemparseplot.rgoswami.me/howto/journal_figures
@@ -2843,6 +3296,10 @@ Source: https://chemparseplot.rgoswami.me/howto/qmcpack_output
 You have a QMCPACK run and want its timer profile as a tree, its energies as
 arrays with an error bar that accounts for serial correlation, and the runs
 of a scaling campaign as records.
+
+![Aligned QMCPACK traces of local energy and the walker population over 32 recorded steps.](/_figures/atlas/diffusion-web.png)
+
+*Read the population and energy on the same step. A short excerpt cannot establish convergence.*
 
 ### Solution
 
@@ -3205,9 +3662,9 @@ Common problems and their solutions.
 
 ##### Problem: "ModuleNotFoundError: No module named 'chemparseplot'"
 
-***Cause:*** Package not installed in current Python environment.
+**Cause** Package not installed in current Python environment.
 
-***Solution:***
+**Solution**
 
 ```bash
 # Check which Python is active
@@ -3223,9 +3680,9 @@ python -m pip install chemparseplot
 
 ##### Problem: "ImportError: No module named 'matplotlib'"
 
-***Cause:*** Plotting dependencies not installed.
+**Cause** Plotting dependencies not installed.
 
-***Solution:***
+**Solution**
 
 ```bash
 pip install "chemparseplot[plot]"
@@ -3233,9 +3690,9 @@ pip install "chemparseplot[plot]"
 
 ##### Problem: "ImportError: No module named 'opi'"
 
-***Cause:*** OPI not installed (needed for ORCA 6.1+ parsing).
+**Cause** OPI not installed (needed for ORCA 6.1+ parsing).
 
-***Solution:***
+**Solution**
 
 ```bash
 pip install orca-pi
@@ -3252,9 +3709,9 @@ data = parse_orca_neb_fallback("job", Path("calc"))
 
 ##### Problem: "FileNotFoundError: [Errno 2] No such file or directory: 'job.json'"
 
-***Cause:*** ORCA 6.1+ JSON output not found.
+**Cause** ORCA 6.1+ JSON output not found.
 
-***Solution:***
+**Solution**
 1. Ensure ORCA 6.1+ was used
 2. Check ORCA input includes JSON output:
 
@@ -3268,19 +3725,19 @@ end
 
 ##### Problem: "ValueError: No energy data in neb_data"
 
-***Cause:*** NEB calculation did not produce energy data.
+**Cause** NEB calculation did not produce energy data.
 
-***Solution:***
+**Solution**
 1. Check ORCA/eOn output for errors
 2. Verify NEB calculation completed
 3. Check .interp file exists (for legacy parser)
 
 ##### Problem: "ValueError: Surface prediction produced no finite values for contourf"
 
-***Cause:*** Gradient surface models (often `grad_imq`) returned a non-finite
+**Cause** Gradient surface models (often `grad_imq`) returned a non-finite
 grid—common on very dense single-ended movies (e.g. eOn LBFGS force-eval dumps).
 
-***Solution:*** Opt in to fit thinning (default remains off):
+**Solution** Opt in to fit thinning (default remains off):
 
 ```python
 from chemparseplot.plot.neb import SurfaceFitConfig, plot_landscape_surface
@@ -3298,9 +3755,9 @@ set the same keys in `--config` TOML under `[shared]` or `[min]` / `[neb]`
 
 ##### Problem: "RMSD coordinates required for landscape plot"
 
-***Cause:*** Geometry output not available.
+**Cause** Geometry output not available.
 
-***Solution:***
+**Solution**
 Add to ORCA input:
 
 ```text
@@ -3314,9 +3771,9 @@ end
 
 ##### Problem: "Contour levels must be increasing"
 
-***Cause:*** Energy data has numerical issues or duplicate values.
+**Cause** Energy data has numerical issues or duplicate values.
 
-***Solution:***
+**Solution**
 
 ```python
 import numpy as np
@@ -3333,9 +3790,9 @@ energies_smooth = gaussian_filter1d(energies, sigma=1)
 
 ##### Problem: "Spline failed (only integer scalar arrays can be converted to a scalar index)"
 
-***Cause:*** Spline interpolation issue with array indices.
+**Cause** Spline interpolation issue with array indices.
 
-***Solution:***
+**Solution**
 Use alternative interpolation method:
 
 ```python
@@ -3347,9 +3804,9 @@ plot_orca_neb_energy_profile(
 
 ##### Problem: "Module 'jax' is not installed"
 
-***Cause:*** JAX required for GP surface fitting.
+**Cause** JAX required for GP surface fitting.
 
-***Solution:***
+**Solution**
 
 ```bash
 pip install "jax[cpu]"  # CPU-only
@@ -3370,9 +3827,9 @@ plot_orca_neb_landscape(
 
 ##### Problem: Batch plotting is very slow
 
-***Cause:*** Sequential processing of many plots.
+**Cause** Sequential processing of many plots.
 
-***Solution:***
+**Solution**
 Use parallel processing:
 
 ```bash
@@ -3381,9 +3838,9 @@ rgpycrumbs chemgp batch -c config.toml -j 8
 
 ##### Problem: Landscape plotting takes too long
 
-***Cause:*** Surface fitting is computationally expensive.
+**Cause** Surface fitting is computationally expensive.
 
-***Solution:***
+**Solution**
 1. Reduce number of points (downsample)
 2. Use simpler method:
 
@@ -3537,7 +3994,7 @@ def test_some_plot():
 ### See Also
 
 - [Plotting API Reference](https://chemparseplot.rgoswami.me/reference/plotting_api)
-- [Contributing Guide](https://raw.githubusercontent.com/HaoZeke/chemparseplot/main/docs/CONTRIBUTING.md)
+- [Contributing Guide](https://chemparseplot.rgoswami.me/dev/contributing)
 
 ## Explanation
 
@@ -4156,11 +4613,11 @@ Benefits:
 
 ### Future Improvements
 
-1. ***IRA Integration***: Proper reaction path alignment
-2. ***More Parsers***: VASP, Quantum ESPRESSO, Gaussian NEB
-3. ***Batch Processing***: Parse multiple calculations at once
-4. ***Caching***: Cache parsed results for faster re-plots
-5. ***Interactive Plots***: Plotly/Bokeh backend option
+1. **IRA Integration**: Proper reaction path alignment
+2. **More Parsers**: VASP, Quantum ESPRESSO, Gaussian NEB
+3. **Batch Processing**: Parse multiple calculations at once
+4. **Caching**: Cache parsed results for faster re-plots
+5. **Interactive Plots**: Plotly/Bokeh backend option
 
 ### Related
 
@@ -4416,81 +4873,50 @@ The same script therefore writes the same bytes on every run.
 
 Source: https://chemparseplot.rgoswami.me/explanation/citation
 
-### How to Cite chemparseplot
+### Cite the software
 
-If you use chemparseplot in your research, please cite the relevant papers based on functionality used.
+Record the release and the command or function that produced the result.
+Rohit Goswami's [chemparseplot software record](https://doi.org/10.5281/zenodo.18529752) covers all releases.
+The repository supplies a [machine-readable citation](https://github.com/HaoZeke/chemparseplot/blob/main/CITATION.cff).
+If the workflow also uses rgpycrumbs, include
+[its software record](https://doi.org/10.5281/zenodo.18529798).
 
-#### Software Citation
+For a figure, report the energy reference, units and interpolation method.
+The following papers describe specific parts of a workflow. Choose the
+ones that apply to the calculation and its analysis.
 
-cite:[goswami2024chemparseplot]
+#### Reaction paths
 
-#### Visualization Methods
+- For a path drawn in terms of its distances from both endpoints, cite
+  R. Goswami, [Two-Dimensional RMSD Projections for Reaction Path Visualization and Validation](https://doi.org/10.1016/j.mex.2026.103851) (*MethodsX*, 2026).
+  The rotation separates reaction progress from departure along the
+  perpendicular axis.
+- For a climbing image refined with Hessian information, cite
+  R. Goswami and coauthors, [Enhanced Climbing Image Nudged Elastic Band Method with Hessian Eigenmode Alignment](https://doi.org/10.3389/fchem.2026.1807063) (*Frontiers in Chemistry*, 2026).
+  Parsing the output of an ordinary band alone does not imply this refinement.
 
-When using 2D reaction valley projection (landscape plotting with `project_path=True`, `grad_imq`, `grad_matern`):
+#### Gaussian processes
 
-cite:[goswami2026valley]
+- For saddle searches accelerated with a Gaussian process, see
+  R. Goswami and coauthors, [Efficient Implementation of Gaussian Process Regression Accelerated Saddle Point Searches with Application to Molecular Reactions](https://doi.org/10.1021/acs.jctc.5c00866) (*Journal of Chemical Theory and Computation*, 2025).
+- For selection of the training set during the search, see
+  R. Goswami and H. Jónsson, [Adaptive Pruning for Increased Robustness and Reduced Computational Overhead in Gaussian Process Accelerated Saddle Point Searches](https://doi.org/10.1002/cphc.202500730).
 
-The method maps NEB trajectories onto a two-dimensional projection defined by
-permutation-corrected RMSD from reactant and product configurations, with a
-rotated coordinate frame decomposing into reaction progress (`s`) and orthogonal
-deviation (`d`).
+#### Comparing algorithms
 
-#### NEB Methods
+For a hierarchical analysis of performance across test problems, cite
+R. Goswami, [Bayesian Hierarchical Models for Quantitative Estimates for Performance Metrics Applied to Saddle Search Algorithms](https://doi.org/10.1063/5.0283639) (*AIP Advances*, 2025).
+Keep the number of force evaluations separate from the number of iterations.
 
-When using NEB-related parsing, visualization, or enhanced CI-NEB:
+#### Simulation and data formats
 
-cite:[goswami2026neb]
-
-Enhanced Climbing Image NEB method with Hessian eigenmode alignment for improved saddle point convergence.
-
-#### Gaussian Process Methods
-
-When using GP-based surface fitting, interpolation, or saddle search acceleration:
-
-cite:[goswami2025gpr goswami2025pruning]
-
-- GPR-accelerated saddle point searches with efficient implementation
-- Adaptive pruning for increased robustness and reduced computational overhead
-
-#### Statistical Analysis
-
-When using Bayesian hierarchical models for performance analysis:
-
-cite:[goswami2025bayesian]
-
-#### Combined Citation
-
-For papers using chemparseplot with full functionality:
-
-cite:[goswami2024chemparseplot goswami2026valley goswami2026neb goswami2025gpr goswami2025pruning goswami2025bayesian]
-
-#### Acknowledgments
-
-```text
-Computational chemistry data was parsed and visualized using chemparseplot
-(https://github.com/HaoZeke/chemparseplot). Reaction path visualization employed
-the 2D reaction valley projection method [cite:@goswami2026valley]. NEB calculations
-used the enhanced CI-NEB method [cite:@goswami2026neb]. Gaussian process surface
-fitting followed [cite:@goswami2025gpr @goswami2025pruning].
-```
-
-#### Related Software
-
-##### ORCA
-
-cite:[neese2022]
-
-##### eOn
-
-cite:[peterson2016]
-
-##### rgpycrumbs
-
-cite:[goswami2024rgpycrumbs]
-
-##### metatensor/metatomic
-
-cite:[bigiMetatensorMetatomicFoundational2026]
+- For ORCA, follow the [citation instructions](https://www.faccts.de/docs/orca/5.0/tutorials/first_steps/howtocite.html) for the version and methods
+  used. For ORCA 5, see [F. Neese's software update](https://doi.org/10.1002/wcms.1606) (2022).
+- For eOn, see S. T. Chill and coauthors,
+  [EON software for long time simulations of atomic scale systems](https://doi.org/10.1088/0965-0393/22/5/055002) (2014),
+  and the [references for the selected method](https://github.com/TheochemUI/eOn).
+- For atomistic models or tensors exchanged through Metatomic and Metatensor,
+  see F. Bigi and coauthors, [Metatensor and Metatomic: Foundational Libraries for Interoperable Atomistic Machine Learning](https://doi.org/10.1063/5.0304911) (*The Journal of Chemical Physics*, 2026).
 
 #### See Also
 
@@ -4628,6 +5054,21 @@ See: [JAX Documentation](https://jax.readthedocs.io/)
 ##### Landscape
 
 2D plot of energy surface in RMSD coordinates (RMSD from reactant vs RMSD from product).
+
+##### Energy representation
+
+MethodsX 2D landscape: a metric plane (RMSD `(r, p)`, rotated `(s, d)`,
+or landfold `(s1, s2)`) plus potential energy and optional synthetic
+gradients from `F_parallel`. Fitted by `plot.representation.plot_energy`.
+Not occupancy invert.
+
+##### landfold.fes.v1
+
+Versioned landfold free-energy result: bin centres `x` / `y`, arrays
+`free_energy` and `density` shaped `(ny, nx)`, plus `kt`.
+`parse.landfold` loads the dict or the `landfold fes --csv` grid;
+`plot.landfold.plot_fes` fits the NEB GP landscape
+(`plot_landscape_surface`, default `grad_imq`).
 
 ##### Lazy Import
 
@@ -5311,6 +5752,65 @@ Plots a 1D eigenvalue profile with cubic spline interpolation.
 - Adds a horizontal dashed line at eigenvalue = 0
 - Uses square markers (`"s"`)
 
+#### Energy representation (MethodsX)
+
+##### `chemparseplot.plot.representation.plot_energy(rep, ...)`
+
+Potential energy on a metric 2D plane. `rep` is
+`chemparseplot.energy.v1` / `EnergyRepresentation`: `(x, y, energy)`
+plus optional `f_para` (synthetic path-tangent gradients, Savitzky-Golay
+on the coordinates) or explicit `(grad_x, grad_y)`. Occupancy FES
+results are rejected.
+
+`frame`"rmsd"= rotates `(r, p)` to `(s, d)` (`project_path` true).
+`frame`"landfold"= or `"progress"` keeps the given plane. Default
+kernel `grad_imq`. Colorbar is `E`. Variance contours come from
+`plot_landscape_surface`.
+
+Build a path representation with
+`chemparseplot.parse.representation.from_path_forces` or load
+`# x y energy [f_para] [step]` via `load_energy_table`.
+
+Dispatch::
+
+  rgpycrumbs landfold plot-energy --input cloud.energy.csv \
+      --output energy.png --frame rmsd --method grad_imq
+
+#### Landfold occupancy FES
+
+##### `chemparseplot.plot.landfold.plot_fes(fes_result, ...)`
+
+Draw a landfold free-energy surface on the same GP landscape stack
+as NEB (`plot_landscape_surface` / `rgpycrumbs.surfaces`). The fit
+target is the observation cloud, not a clipped histogram of `F`.
+
+- `on`"density"= (default): unclipped `z = -kT ln(rho/rhomax)` on
+  occupied bins
+- `on`"free-energy"`: landfold's =F` grid
+- `cloud=(s1, s2, z[, gs1, gs2])`: frames, landmarks, or minima
+  energies
+
+`fmax` drops `z >` fmax= from the fit set; it does not clip `z`.
+`project_path` is false: the plane is already the sketch-map.
+
+```python
+plot_fes(
+    fes_result, on="density", floor=0.0, cloud=None,
+    xlabel=r"$s_1$", ylabel=r"$s_2$",
+    clabel=None, fmax=None, points=None,
+    method="grad_imq", surface_fit=None, n_inducing=None,
+    show_pts=False, figsize=(5.6, 4.8), dpi=170,
+)
+```
+
+Default `method` is `grad_imq` (eOn NEB plot TOML). A value-only
+cloud falls back to `rbf`. Default `surface_fit` thins to 300 points.
+
+Dispatch from the suite CLI::
+
+  rgpycrumbs landfold plot-fes --input fes.csv --output fes.png \
+      --kt 0.168 --fmax 2 --method grad_imq
+
 #### 2D Landscape Functions
 
 ##### `plot_landscape_surface(...)`
@@ -5667,9 +6167,107 @@ With `journal` (a preset key or alias such as `"jctc"`), applies the style of `c
 
 Applies theme properties to a specific axes instance (facecolor, spine colors, tick colors).
 
-#### `build_cmap(hex_list, name)`
+#### `build_cmap(hex_list, name, positions=None)`
 
 Builds and registers a `LinearSegmentedColormap` from hex color strings.
+`positions` places each colour on the unit interval; without it the colours are evenly spaced.
+
+#### Registered colormaps
+
+| Name | Colours | Use |
+|---|---|---|
+| `ruhi_diverging` | teal, sky, magenta, coral, sunshine | Profiles and landscapes of the `ruhi` theme |
+| `ruhi_full` | coral, sunshine, teal, sky, magenta | Five-colour sequence |
+| `ruhi_bond_order` | coral at 0, sunshine at 0.75, teal from 1 to 3 | Bond orders on a scale from 0 to 3 |
+
+### Module: `chemparseplot.plot.molecule`
+
+Vector ball-and-stick drawings on matplotlib axes.
+Atoms are discs in angstrom; text sizes and line widths are in points, so labels stay legible at any panel size and the saved figure contains no raster structure.
+
+#### `MoleculeStyle`
+
+Frozen dataclass of sizes and colours.
+
+| Field | Default | Description |
+|---|---|---|
+| `radius_scale` | `0.5` | Disc radius as a fraction of the covalent radius |
+| `outline`, `outline_width` | `"#1C2421"`, `0.6` | Disc outline and bond casing colour, outline width in points |
+| `bond_width` | `1.5` | Points of coloured width per unit bond order |
+| `bond_width_min`, `bond_width_max` | `1.0`, `4.6` | Limits of the coloured width of a solid bond |
+| `bond_casing` | `0.45` | Outline on each side of a solid bond, in points |
+| `weak_order` | `0.5` | Orders below this are dotted |
+| `weak_width` | `1.3` | Dot size at half of `weak_order` |
+| `label_size` | `7.0` | Atom label size in points |
+| `element_colors` | `ELEMENT_COLORS` | Fill colour per element symbol |
+
+`bond_linewidth(order)` gives the coloured width and `bond_stroke(order)` the drawn weight including the casing; the weight never falls as the order rises.
+
+#### `frame_structure(fig, box, centre, scale)`
+
+Adds an axes at `box` (`x0, y0, width, height` in points from the lower-left corner of the figure) that draws `scale` points per angstrom with `centre` in its middle.
+
+#### `draw_molecule(ax, symbols, positions, bonds, *, labels=None, style=None, cmap=None, norm=None)`
+
+Draws depth-sorted discs and bonds.
+`positions` holds the drawing plane in its first two columns and the depth, growing towards the viewer, in the third.
+`bonds` lists `(i, j, order)` with zero-based indices.
+`labels` maps an atom index to a text placed beside the atom, clear of discs, bonds and other labels.
+Returns the drawn artists under the keys `bonds`, `atoms` and `labels`.
+
+#### `draw_discs(ax, xy, depth, radii, *, facecolors, edgecolors, linewidths, hatches=None)`
+
+Draws one disc patch per atom with nearer atoms over farther ones; each style is a scalar or one value per atom.
+
+#### `draw_disc_field(ax, xy, depth, radius, *, facecolors, edgecolors, linewidths, hatches=None)`
+
+Draws many discs of one radius as marker collections, one per run of equal hatch in depth order.
+A PDF then stores the disc once per run, so a slab of hundreds of atoms stays small.
+Keep one line width and one edge opacity within a run; give an atom without an outline the edge colour of its face.
+
+### Module: `chemparseplot.plot.reaction`
+
+#### `align_reaction(atoms_list, reference=1, *, weights=None)`
+
+Fits every frame onto the reference frame by a proper rotation and rotates all of them into the principal axes of that frame.
+`weights`"mass"= weighs each atom by its mass, which keeps the heavy-atom frame in place when a hydrogen migrates; the default weighs all atoms equally.
+
+#### `plot_reaction_atlas(cases, *, density=False, width=7.2)`
+
+Lays out pre-rendered structure images, one row per reaction, with bond annotations and a bond-order colour bar.
+
+#### `plot_bonding_atlas(cases, *, width=7.0, style=None, cmap`"ruhi_bond_order", vmax=3.0, ...)=
+
+Draws the same rows with `draw_molecule`, so every panel comes from one renderer and the figure stays vector.
+
+| Key of a state | Description |
+|---|---|
+| `title` | Column title; a title shared by every row is printed once above the first row |
+| `symbols`, `positions` | Element symbols and aligned coordinates (see `align_reaction`) |
+| `bond_orders` | Mapping from `read_wbo` |
+| `bonds` | Annotated pairs with `label`, `distance_A`, `wbo` and optionally `atom_i`, `atom_j` |
+| `subtitle` | Optional lines printed above the bond annotations |
+| `labels` | Optional atom labels; by default the atoms of the annotated bonds are numbered |
+
+All structures of a row share one scale in points per angstrom.
+Text sizes are in points at `width`; include the figure at that width to keep them.
+
+#### `visible_bond_orders(symbols, positions, bond_orders, *, minimum=0.1, max_contact=2.5)`
+
+Returns the zero-based `(i, j, order)` pairs a drawing keeps: orders of at least `minimum` between atoms within `max_contact` covalent-radius sums.
+
+### Module: `chemparseplot.plot.benchmark`
+
+#### `plot_cost_savings(rows, panels, methods, *, width=7.2)`
+
+Computes the paired costs of every method against the reference and draws them; returns the figure and the reports.
+
+#### `plot_paired_means(reports, panels, methods, *, width=7.2, show_ratio=True, ...)`
+
+Draws paired mean costs from the reports of `plot_cost_savings` (or of a stored comparison manifest), one lane per method.
+Each mean is printed on the outer side of its marker, the log limits are fitted to the printed values, and the lane labels are written once beside the first column.
+`reference_color`, `method_color` and `method_text_color` set the colours; `markers` overrides the marker of a method.
+Sizes are in points at `width`.
 
 ### Module: `chemparseplot.plot.journal`
 
@@ -6402,6 +7000,7 @@ from chemparseplot.plot.structs import EnergyPath, BasePlotter, TwoDimPlot, XYDa
 from chemparseplot.plot.geomscan import plot_energy_paths
 from chemparseplot.units import ureg
 import numpy as np
+rng = np.random.default_rng(42)
 import matplotlib.pyplot as plt
 ```
 
@@ -6416,8 +7015,8 @@ The reason why is simple, often one wishes to plot a couple of paths and add or 
 ### One-shot multi-plot
 
 ```python
-path1 = EnergyPath('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, np.random.uniform(-1, 0, 30) * ureg.hartree)
-path2 = EnergyPath('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, np.random.uniform(-0.5, 0.5, 25) * ureg.hartree)
+path1 = EnergyPath('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, rng.uniform(-1, 0, 30) * ureg.hartree)
+path2 = EnergyPath('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, rng.uniform(-0.5, 0.5, 25) * ureg.hartree)
 ```
 
 ```python
@@ -6432,9 +7031,9 @@ twodim_plot.set_labels('Distance', 'Energy')
 twodim_plot.set_units('angstrom', 'hartree')
 
 # Add XYData
-data1 = XYData('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, np.random.uniform(-1, 0, 30) * ureg.hartree)
-data2 = XYData('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, np.random.uniform(-0.5, 0.5, 25) * ureg.hartree)
-data3 = XYData('Path 3', np.linspace(1, 9, 25) * ureg.bohr, np.random.uniform(-0.5, 0.5, 25) * ureg.hartree)
+data1 = XYData('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, rng.uniform(-1, 0, 30) * ureg.hartree)
+data2 = XYData('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, rng.uniform(-0.5, 0.5, 25) * ureg.hartree)
+data3 = XYData('Path 3', np.linspace(1, 9, 25) * ureg.bohr, rng.uniform(-0.5, 0.5, 25) * ureg.hartree)
 twodim_plot.add_data(data1)
 twodim_plot.add_data(data2)
 
@@ -6470,27 +7069,27 @@ Technical documentation for developers working on chemparseplot.
 
 | Document | Description |
 |---|---|
-| Parsing Architecture | How parsers extract data from quantum chemistry output |
-| Plotting Architecture | Separation of data parsing and visualization |
-| OPI Integration | ORCA Python Interface integration design |
+| [NEB Parsing](https://chemparseplot.rgoswami.me/explanation/neb_parsing_design) | How parsers extract data from quantum chemistry output |
+| [Figure Style](https://chemparseplot.rgoswami.me/explanation/figure_style) | Size, colour and annotations for journal figures |
+| [OPI Integration](https://chemparseplot.rgoswami.me/explanation/orca_neb_design) | ORCA Python Interface integration design |
 
 #### Patterns
 
 | Pattern | Description |
 |---|---|
-| Lazy Imports | Defer optional dependency loading |
-| Unified Data Format | Compatible data format across different codes |
-| Diataxis Documentation | Documentation structure and organization |
+| [Lazy Imports](https://chemparseplot.rgoswami.me/explanation/lazy_imports) | Defer optional dependency loading |
+| [Band files](https://chemparseplot.rgoswami.me/howto/neb_band_h5) | Compatible data format across different codes |
+| [Manual](https://chemparseplot.rgoswami.me/) | Documentation structure and organization |
 
 #### Contributing
 
-- Contributing Guidelines
+- [Contributing Guidelines](https://chemparseplot.rgoswami.me/dev/contributing)
 - [Release Process](https://chemparseplot.rgoswami.me/release)
-- Testing Guidelines
+- [Testing Guidelines](https://chemparseplot.rgoswami.me/howto/dev_testing)
 
 ### Quick Start for Developers
 
-#### Setup**
+#### Setup
 
 ```bash
 git clone https://github.com/HaoZeke/chemparseplot
@@ -6498,21 +7097,21 @@ cd chemparseplot
 uv sync --all-extras
 ```
 
-#### Run Tests**
+#### Run Tests
 
 ```bash
 uv run pytest -m pure  # Pure Python tests
 uv run pytest -m neb   # NEB-related tests
 ```
 
-#### Add New Parser**
+#### Add New Parser
 
 1. Create `chemparseplot/parse/<code>/<method>.py`
 2. Return data compatible with existing format
 3. Add tests in `tests/parse/<code>/`
 4. Update documentation
 
-See Parsing Architecture for details.
+See [Architecture](https://chemparseplot.rgoswami.me/explanation/architecture) for details.
 
 ### Related
 
@@ -6781,164 +7380,6 @@ with open(config_file, "rb") as f:
 - [Contributing Guidelines](https://chemparseplot.rgoswami.me/dev/contributing)
 - [How-to Guides](https://chemparseplot.rgoswami.me/howto/)
 - [Reference](https://chemparseplot.rgoswami.me/reference/)
-
-## How-to: Read gpridge NEB Bands and HDF5 Band Files
-
-Source: https://chemparseplot.rgoswami.me/howto/neb_band_h5
-
-### Problem
-
-You have a nudged elastic band (NEB) from gpridge (`gprn`) or ChemGP and want
-the band, the run summary and the oracle evaluations as arrays, readcon
-frames or a `plt-neb` figure.
-
-### Solution
-
-#### Read a gpridge run
-
-A gpridge run keeps its band in readcon files:
-
-| File | Holds |
-|---|---|
-| `band.con` | one frame per image: energy, forces, `neb_bead`, `role`; the run summary on the first frame under `neb_summary` |
-| `band.con.corpus/` | the same frames as a readcon-db corpus |
-| `obs-archive/` | every oracle evaluation, a readcon-db observation archive |
-| `obs-archive/training/` | the final training set of the surrogate |
-| `band.h5` | the GP trace only (schema `gprn-gp-trace/1`), unless `--full-h5` |
-
-```python
-from chemparseplot.parse.trajectory.band_h5 import read_band, read_observations
-
-band = read_band("out/band.con")            # or "out/band.con.corpus"
-band.positions, band.energies, band.forces  # (n_images, natoms, 3), atoms in file order
-band.summary["barrier_eV"], band.summary["oracle_calls"]
-obs = read_observations("out/obs-archive")  # positions, energies, gradients per evaluation
-```
-
-Atoms come back in the order of the input CON (their `atom_id`), with atomic
-numbers, cell and the fixed-atom mask (`band.moving`). `band.con` files
-written before gpridge wrote `neb_summary` hold gradients in their forces
-section; `read_band` recognises them and returns forces.
-
-#### Plot it
-
-```bash
-rgpycrumbs eon plt-neb --source traj --input-traj out/band.con -o profile.png
-rgpycrumbs eon plt-neb --source traj --input-traj out/band.con \
-    --plot-type landscape --augment-observations out/obs-archive -o landscape.png
-```
-
-`--augment-observations` adds the oracle evaluations to the landscape surface:
-`r` and `p` are their RMSDs from the band's endpoints and the Cartesian
-gradient is projected onto those two directions by least squares
-(`observations_to_landscape_df`). They carry step -1, so `--landscape-path
-last` leaves them out.
-
-#### HDF5 band files
-
-`read_band` and `read_observations` also take HDF5 files that hold a band:
-
-- ChemGP `neb_result.h5` / `neb_history.h5`: `/path`, `/metadata`,
-  `/convergence`, `/steps/<NNN>/` in a history file.
-- gpridge `--full-h5` output (root attribute `schema` = `neb-band/1`): the
-  ChemGP layout with integer `/metadata`, 2-D `/training`, `/summary` and
-  `/trace`. For users who prefer HDF5, and for runs without readcon-db.
-- `band.h5` of older gpridge runs: `/converged/<i>/`, `/summary`, flat
-  `/training`, no atomic numbers or cell. `read_band` finds them in the
-  observation archive or `band.con` beside the file, or takes
-  `atomic_numbers=` and `cell=`.
-
-The default gpridge `band.h5` (schema `gprn-gp-trace/1`) holds no band and
-`read_band` says where the band is. The readers of
-`chemparseplot.parse.trajectory.hdf5` take the same files, so
-`plt-neb --source hdf5 --input-h5` plots ChemGP files, `--full-h5` output and
-older `band.h5` files.
-
-```python
-from chemparseplot.parse.trajectory.band_h5 import (
-    band_frames,
-    convert_layout,
-    write_band_con,
-    write_observation_archive,
-)
-
-old = read_band("old/band.h5")               # atomic numbers from beside it
-write_band_con(old, "old/band.con")           # readcon output, summary on frame 0
-write_observation_archive(read_observations("old/band.h5"), "old/obs-archive/training")
-convert_layout("old/band.h5", "neb_result.h5", "chemgp")
-frames = band_frames(old)                     # readcon.ConFrame per image
-```
-
-`convert_layout` writes one HDF5 layout from another; going to ChemGP it
-computes `rxn_coord` (cumulative distance) and `f_para` (force on the improved
-tangent) and keeps `/training`. `write_observation_archive` writes the archive
-gpridge writes during a run; it holds an orthorhombic box only.
-
-### Data format
-
-| Content | gpridge readcon output | gpridge `--full-h5` / ChemGP | older gpridge `band.h5` |
-|---|---|---|---|
-| band | `band.con` frames | `/path/{images,gradients}` `(n, 3N)` | `/converged/<i>/` |
-| path coordinates | computed | `/path/{f_para,rxn_coord}` | computed |
-| atomic numbers, cell | in every frame | `/metadata/{atomic_numbers,cell}` | not stored |
-| run summary | `neb_summary` on frame 0 | `/summary/` (gpridge), `/metadata` | `/summary/` |
-| oracle evaluations | `obs-archive/`, `obs-archive/training/` | `/training/` `(n_rows, 3N)` (gpridge) | flat `/training/` |
-| GP trace | `band.h5` `/trace/` | `/trace/` (gpridge) | `/trace/` |
-
-### See also
-
-- [Draw Surrogate-assisted Searches](https://chemparseplot.rgoswami.me/howto/surrogate_search_figures)
-
-## Plot a general readcon CON trajectory
-
-Source: https://chemparseplot.rgoswami.me/howto/plot_con_trajectory
-
-### Goal
-
-Load any CON/convel (readcon-core) — or chemfiles-supported XYZ/PDB/GRO when
-the readcon build links chemfiles — and plot energy / force profiles, overlays,
-and structure strips without an eOn job directory.
-
-### Library
-
-```python
-from chemparseplot.api import (
-    load_trajectory,
-    plot_con_overview,
-    plot_con_overlay,
-)
-
-traj = load_trajectory("movie.con")  # also .xyz/.pdb if chemfiles-enabled
-fig = plot_con_overview(
-    traj,
-    energy_unit="eV",
-    relative=True,
-    structures="endpoints",  # none|endpoints|linspace|all
-    strip_renderer="ase",    # or xyzrender
-)
-fig.savefig("movie_profile.pdf")
-
-# overlay several movies
-from chemparseplot.api import load_con_trajectory
-t1 = load_con_trajectory("run_a.con")
-t2 = load_con_trajectory("run_b.con")
-import matplotlib.pyplot as plt
-fig, ax = plt.subplots()
-plot_con_overlay([t1, t2], labels=["A", "B"], ax=ax)
-```
-
-### CLI
-
-```bash
-rgpycrumbs eon plt-con movie.con --structures endpoints -o profile.pdf
-rgpycrumbs eon plt-con a.con b.con --label A --label B -o overlay.pdf
-rgpycrumbs eon plt-con traj.xyz -o xyz_profile.pdf
-```
-
-### Related
-
-- eOn job-dir landscapes: `rgpycrumbs eon plt-min` / `plt-neb`
-- I/O: `chemparseplot.parse.con`
 
 ## Skill: chemparseplot-add-parser
 
