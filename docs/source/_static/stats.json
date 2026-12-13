@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_utc": "2026-12-13T16:43:27Z",
+  "updated_utc": "2026-12-13T17:07:15Z",
   "project": {
     "name": "chemparseplot",
     "slug": "chemparseplot",
@@ -19,7 +19,7 @@
       "last_month": 1351,
       "downloads": 7626,
       "status": "ok",
-      "fetched_at": "2026-12-13T16:43:27Z"
+      "fetched_at": "2026-12-13T17:07:15Z"
     }
   },
   "conda_forge": {
@@ -33,7 +33,7 @@
         "noarch"
       ],
       "status": "ok",
-      "fetched_at": "2026-12-13T16:43:27Z"
+      "fetched_at": "2026-12-13T17:07:15Z"
     }
   },
   "npm": {},
@@ -50,7 +50,7 @@
     "release_downloads": 96,
     "contributors": 2,
     "status": "ok",
-    "fetched_at": "2026-12-13T16:43:27Z"
+    "fetched_at": "2026-12-13T17:07:15Z"
   },
   "scholarly": {
     "works": [
@@ -63,7 +63,7 @@
         "openalex_citations": 0,
         "citations": 0,
         "status": "ok",
-        "fetched_at": "2026-12-13T16:43:27Z"
+        "fetched_at": "2026-12-13T17:07:15Z"
       }
     ],
     "zenodo": [
@@ -75,14 +75,14 @@
         "unique_downloads": 43,
         "unique_views": 694,
         "status": "ok",
-        "fetched_at": "2026-12-13T16:43:27Z"
+        "fetched_at": "2026-12-13T17:07:15Z"
       }
     ],
     "total_citations": 0,
     "zenodo_downloads": 43,
     "zenodo_views": 694,
     "status": "ok",
-    "fetched_at": "2026-12-13T16:43:27Z"
+    "fetched_at": "2026-12-13T17:07:15Z"
   },
   "antics": {
     "mode": "dashboard",
@@ -96,7 +96,7 @@
     "top_sources": [],
     "top_countries": [],
     "status": "ok",
-    "fetched_at": "2026-12-13T16:43:27Z"
+    "fetched_at": "2026-12-13T17:07:15Z"
   },
   "ecosystems": [],
   "totals": {
