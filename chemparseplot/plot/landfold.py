@@ -20,6 +20,7 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
+import matplotlib.pyplot as plt
 import numpy as np
 
 from chemparseplot.parse.landfold import load_fes_result
@@ -46,6 +47,8 @@ __all__ = [
 ]
 
 log = logging.getLogger(__name__)
+_MIN_SITES = 2
+_UNIT_TOL = 1e-12
 
 
 def _validate_fmax(fmax: float | None) -> None:
@@ -117,7 +120,7 @@ def fes_observations(
     keep = np.isfinite(z)
     iy, ix = np.nonzero(keep)
     dx = dy = None
-    if min(z.shape) >= 2:
+    if min(z.shape) >= _MIN_SITES:
         gx = _slopes(z, fes_result.x, 1)[keep]
         gy = _slopes(z, fes_result.y, 0)[keep]
         if np.isfinite(gx).all() and np.isfinite(gy).all():
@@ -169,8 +172,6 @@ def plot_fes(
     support_radius
         Fade fitted cells beyond this distance from an observation, in plane units.
     """
-    import matplotlib.pyplot as plt
-
     _validate_fmax(fmax)
     if method == "grid":
         if fes_result is None or cloud is not None:
@@ -190,13 +191,10 @@ def plot_fes(
         )
     kt = 1.0
     if cloud is not None:
-        if len(cloud) == 3:
-            s1, s2, g1, g2, z = cloud_observations(cloud[0], cloud[1], cloud[2])
-        elif len(cloud) == 5:
-            s1, s2, g1, g2, z = cloud_observations(*cloud)
-        else:
+        if len(cloud) not in (3, 5):
             msg = "cloud must be (s1, s2, z) or (s1, s2, z, grad_s1, grad_s2)"
             raise ValueError(msg)
+        s1, s2, g1, g2, z = cloud_observations(*cloud)
         if g1 is None and method.startswith("grad_"):
             method = "rbf"
     elif fes_result is not None:
@@ -215,7 +213,7 @@ def plot_fes(
         method = "imq"
     if cloud is not None:
         s1, s2, g1, g2, z, _ = coalesce_sites(s1, s2, z, g1, g2)
-    if s1.size < 2:
+    if s1.size < _MIN_SITES:
         msg = "representer needs at least two distinct sites"
         raise ValueError(msg)
     fit = (
@@ -226,7 +224,7 @@ def plot_fes(
         else SurfaceFitConfig(auto_thin=True, max_surface_points=300)
     )
     max_pts = fit.max_surface_points
-    if fit.auto_thin and max_pts < 2:
+    if fit.auto_thin and max_pts < _MIN_SITES:
         msg = "max_surface_points must be at least two"
         raise ValueError(msg)
     observations = (s1, s2, z)
@@ -266,7 +264,7 @@ def plot_fes(
             ax.scatter(xs, ys, s=12, label=label, zorder=50, linewidths=0)
         ax.legend(fontsize=8, loc="lower left", frameon=True)
     if clabel is None:
-        clabel = r"$F/kT$" if abs(kt - 1.0) < 1e-12 else r"$F$"
+        clabel = r"$F/kT$" if abs(kt - 1.0) < _UNIT_TOL else r"$F$"
     landscape_colorbar(ax, clabel)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)

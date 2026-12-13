@@ -12,12 +12,16 @@ from chemparseplot.parse.types import LandfoldFesResult
 from chemparseplot.plot.theme import publication_style
 
 
+_MIN_CENTERS = 2
+_RASTER_THRESHOLD = 40_000
+
+
 def grid_values(
     grid: LandfoldFesResult, *, on: str, floor: float, fmax: float | None
 ) -> np.ndarray:
     """Return display values with NaN outside the selected observations.
 
-    For density, compute -kT ln(ρ/ρmax) without rounding small ratios to zero.
+    For density, subtract the logs before scaling by -kT to avoid underflow.
     A three-column table carries only the supplied free energy.
     """
     if on not in ("density", "free-energy"):
@@ -50,7 +54,7 @@ def grid_values(
 
 def _edges(centers: np.ndarray) -> np.ndarray:
     """Midpoint edges with a half-spacing extension at the boundary."""
-    if centers.size < 2:
+    if centers.size < _MIN_CENTERS:
         msg = "At least two centers per axis are required to infer bin widths"
         raise ValueError(msg)
     half = np.diff(centers) / 2
@@ -100,8 +104,9 @@ def plot_fes_grid(
     with no observation or a value outside the requested display range.
     No interpolator or alignment library is required.
     """
-    import matplotlib.pyplot as plt
-    from matplotlib.ticker import MaxNLocator, PercentFormatter
+    # Keep grid_values usable without importing the plotting backend.
+    import matplotlib.pyplot as plt  # noqa: PLC0415
+    from matplotlib.ticker import MaxNLocator, PercentFormatter  # noqa: PLC0415
 
     grid = LandfoldFesResult.from_mapping(fes_result)
     z = grid_values(grid, on=on, floor=floor, fmax=fmax)
@@ -126,7 +131,7 @@ def plot_fes_grid(
         cmap=cmap,
         shading="flat",
         edgecolors="none",
-        rasterized=z.size > 40000,
+        rasterized=z.size > _RASTER_THRESHOLD,
     )
     ax.set(xlabel=xlabel, ylabel=ylabel, xlim=(ex[0], ex[-1]), ylim=(ey[0], ey[-1]))
     for axis in (ax.xaxis, ax.yaxis):

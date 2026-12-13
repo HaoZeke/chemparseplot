@@ -13,9 +13,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+import matplotlib.pyplot as plt
 import numpy as np
 
 from chemparseplot.parse.neb_utils import compute_synthetic_gradients
+from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.parse.types import EnergyRepresentation, LandfoldFesResult
 from chemparseplot.plot.neb import (
     SurfaceFitConfig,
@@ -59,8 +61,6 @@ def plot_energy(
     support_radius
         Fade the surface beyond this distance from an observation, in plane units.
     """
-    import matplotlib.pyplot as plt
-
     if isinstance(rep, LandfoldFesResult):
         msg = "plot_energy needs EnergyRepresentation, not a landfold occupancy FES"
         raise TypeError(msg)
@@ -99,11 +99,6 @@ def plot_energy(
             ]
         )
         if rotate:
-            from chemparseplot.parse.projection import (
-                compute_projection_basis,
-                project_to_sd,
-            )
-
             basis = compute_projection_basis(x, y)
             scatter_pts = {
                 label: project_to_sd(np.atleast_1d(pt[0]), np.atleast_1d(pt[1]), basis)

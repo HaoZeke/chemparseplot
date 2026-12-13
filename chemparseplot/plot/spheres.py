@@ -29,7 +29,7 @@ def render_spheres(
     depth perception and carries no physical quantity.
     """
     xyz = np.asarray(positions, dtype=float)
-    if xyz.ndim != 2 or xyz.shape[1] != 3 or not xyz.size or not np.isfinite(xyz).all():
+    if xyz.shape[1:] != (3,) or not xyz.size or not np.isfinite(xyz).all():
         msg = "Expected a nonempty finite (n, 3) table of positions"
         raise ValueError(msg)
     r = np.broadcast_to(np.asarray(radii, dtype=float), (len(xyz),))

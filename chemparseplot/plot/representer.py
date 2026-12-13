@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 """Finite GP representer matching proofs/lean/LandfoldFes/Representer.lean.
 
-The noise-free mean on the observation table is μ = Kα with Kα = y.
+The noise-free mean at the observation sites solves K alpha = y.
 These helpers build an IMQ Gram, solve that system, and check that
 the table is a stable section of K (Eqs. representer, interp, gram-adj).
 """
@@ -11,6 +11,8 @@ the table is a stable section of K (Eqs. representer, interp, gram-adj).
 from __future__ import annotations
 
 import numpy as np
+
+_MAX_CONDITION = 1e12
 
 __all__ = [
     "adj_k2",
@@ -42,7 +44,7 @@ def apply_k2(a, b, c, alpha1, alpha2):
 def imq_gram(xy: np.ndarray, eps: float) -> np.ndarray:
     """Value IMQ Gram on the observation sites."""
     xy = np.asarray(xy, dtype=float)
-    if xy.ndim != 2 or xy.shape[1] != 2:
+    if xy.shape[1:] != (2,):
         msg = "xy must be (n, 2)"
         raise ValueError(msg)
     if not np.isfinite(xy).all():
@@ -56,31 +58,31 @@ def imq_gram(xy: np.ndarray, eps: float) -> np.ndarray:
 
 
 def solve_representer(xy: np.ndarray, z: np.ndarray, eps: float, nugget: float = 1e-12):
-    """Solve Kα = z on the table. Raises if the Gram is not a representer."""
+    """Solve the regularised system after checking the Gram matrix condition."""
     z = np.asarray(z, dtype=float).reshape(-1)
-    K = imq_gram(xy, eps)
-    if z.shape[0] != K.shape[0]:
+    gram = imq_gram(xy, eps)
+    if z.shape[0] != gram.shape[0]:
         msg = "z length must match xy rows"
         raise ValueError(msg)
     if not z.size or not np.isfinite(z).all() or not np.isfinite(nugget) or nugget < 0:
         msg = "Expected finite observations and a finite nonnegative nugget"
         raise ValueError(msg)
-    Kn = K + nugget * np.eye(K.shape[0])
-    cond = float(np.linalg.cond(Kn))
-    if not np.isfinite(cond) or cond > 1e12:
+    system = gram + nugget * np.eye(gram.shape[0])
+    cond = float(np.linalg.cond(system))
+    if not np.isfinite(cond) or cond > _MAX_CONDITION:
         msg = f"Gram is not a stable representer (cond={cond})"
         raise ValueError(msg)
-    alpha = np.linalg.solve(Kn, z)
-    return alpha, Kn
+    alpha = np.linalg.solve(system, z)
+    return alpha, system
 
 
 def training_residual(
     xy: np.ndarray, z: np.ndarray, eps: float, nugget: float = 1e-12
 ) -> np.ndarray:
-    """Kα − z at the observation sites (Eq. interp residual)."""
-    alpha, Kn = solve_representer(xy, z, eps, nugget)
+    """Predicted minus observed values at the training sites."""
+    alpha, system = solve_representer(xy, z, eps, nugget)
     # The nugget belongs to the solve, not the interpolation kernel.
-    return Kn @ alpha - nugget * alpha - np.asarray(z, dtype=float).reshape(-1)
+    return system @ alpha - nugget * alpha - np.asarray(z, dtype=float).reshape(-1)
 
 
 def coalesce_sites(s1, s2, z, g1=None, g2=None, ndigits: int = 9):
@@ -109,7 +111,7 @@ def coalesce_sites(s1, s2, z, g1=None, g2=None, ndigits: int = 9):
 def farthest_indices(xy: np.ndarray, k: int, seed: int = 0) -> np.ndarray:
     """Gonzalez farthest-point subset of the observation table."""
     xy = np.asarray(xy, dtype=float)
-    if xy.ndim != 2 or xy.shape[1] != 2 or not np.isfinite(xy).all():
+    if xy.shape[1:] != (2,) or not np.isfinite(xy).all():
         msg = "xy must be a finite (n, 2) array"
         raise ValueError(msg)
     n = xy.shape[0]
