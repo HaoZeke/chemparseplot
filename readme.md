@@ -1,5 +1,13 @@
 # chemparseplot
 
+The highest image on this Grignard path sits 1.223 eV above the reactant.
+Turn the molecule, compare the Birkholz structure and follow the band
+across a Gaussian process fitted to 4,120 observations.
+
+[![The measured Grignard path rises to 1.223 eV. Steep peaks in the fitted surface lie away from the band. The Birkholz structure sits above the path in the plan.](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c455351b1a0e42cc9cf0674a5226416b7066dbf7/methods/grignard-height-web.png)](https://chemparseplot.rgoswami.me/grignard.html)
+
+[Turn the molecule](https://chemparseplot.rgoswami.me/grignard.html) · [Print the plate](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c455351b1a0e42cc9cf0674a5226416b7066dbf7/methods/grignard-height.pdf) · [Make a map from Python](https://chemparseplot.rgoswami.me/tutorials/neb-corpus.html) · [Reproduce three MethodsX paths](https://rgpycrumbs.rgoswami.me/tutorials/neb-examples.html)
+
 A carbon cage closes with twelve pentagons and twenty hexagons.
 Given just the atomic positions, can we recover all 32 rings?
 
