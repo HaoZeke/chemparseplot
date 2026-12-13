@@ -200,11 +200,8 @@ This documentation follows the [[https://diataxis.fr/][Diataxis]] framework.
 MIT. Cite via the [[https://doi.org/10.5281/zenodo.18529752][Zenodo DOI]]
 and the ~wailord~ paper for ORCA usage.
 
-#+begin_export rst
-Indices and tables
-==================
+* Find a function or module
 
-* :ref:`genindex`
-* :ref:`modindex`
-* :ref:`search`
+#+begin_export rst
+:ref:`General index <genindex>` · :ref:`Python modules <modindex>` · :ref:`Search the manual <search>`
 #+end_export
