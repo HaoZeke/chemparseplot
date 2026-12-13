@@ -1638,7 +1638,7 @@ def plot_landscape_surface(
             xg_1d = np.linspace(s_min - s_pad, s_max + s_pad, 150)
             # Y-grid centered on 0, covering at least the data range
             x_span = xg_1d.max() - xg_1d.min()
-            y_half = max(x_span / 2, abs(d_data.max()), abs(d_data.min())) * 1.1
+            y_half = max(x_span / 2, abs(d_max), abs(d_min)) * 1.1
             # If extra points pushed Y much larger, expand X to match
             if 2 * y_half > x_span:
                 x_center = (s_min + s_max) / 2
@@ -1649,7 +1649,7 @@ def plot_landscape_surface(
     else:
         r_min, r_max = rmsd_r.min(), rmsd_r.max()
         p_min, p_max = rmsd_p.min(), rmsd_p.max()
-        if extra_points is not None:
+        if extra_points is not None and len(extra_points):
             r_min, r_max = (
                 min(r_min, extra_points[:, 0].min()),
                 max(r_max, extra_points[:, 0].max()),
@@ -1659,12 +1659,15 @@ def plot_landscape_surface(
                 max(p_max, extra_points[:, 1].max()),
             )
 
-        xg_1d = np.linspace(
-            r_min - (r_max - r_min) * 0.1, r_max + (r_max - r_min) * 0.1, 150
-        )
-        yg_1d = np.linspace(
-            p_min - (p_max - p_min) * 0.1, p_max + (p_max - p_min) * 0.1, 150
-        )
+        # A map can require equal spatial scales even on the unrotated axes.
+        r_pad = (r_max - r_min) * 0.1
+        p_pad = (p_max - p_min) * 0.1
+        if xlim is None:
+            xlim = r_min - r_pad, r_max + r_pad
+        if ylim is None:
+            ylim = p_min - p_pad, p_max + p_pad
+        xg_1d = np.linspace(*xlim, 150)
+        yg_1d = np.linspace(*ylim, 150)
         xg, yg = np.meshgrid(xg_1d, yg_1d)
 
     if fit_step is not None:

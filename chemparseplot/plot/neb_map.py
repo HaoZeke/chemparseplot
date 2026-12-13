@@ -239,7 +239,7 @@ def _badges(data):
     pos = data.positions
     yield ("o", "#155578", pos[0], "Reactant", 0)
     i = data.highest
-    yield ("D", _RED, pos[i], f"High image {i}", i)
+    yield ("D", _RED, pos[i], f"Highest image {i}", i)
     for j, (reference, xy) in enumerate(
         zip(data.references, data.reference_xy, strict=True)
     ):
@@ -434,10 +434,26 @@ def _orient(frames, radii):
         frame.positions = frame.positions @ rotation
 
 
-def _molecules(data, atoms):
+def _check_path(data, atoms):
+    """Check all measured images, including ones outside the printed strip."""
     if len(atoms) != len(data.positions):
         msg = "Supply exactly one geometry for each bead in the final band"
         raise ValueError(msg)
+    reference = atoms[0]
+    ids = reference.arrays.get("atom_id")
+    for image in atoms:
+        if not len(image) or not np.isfinite(image.positions).all():
+            msg = "Molecular panels need nonempty, finite coordinates"
+            raise ValueError(msg)
+        if not np.array_equal(reference.numbers, image.numbers) or not np.array_equal(
+            ids, image.arrays.get("atom_id")
+        ):
+            msg = "All images must retain the same atom identities and order"
+            raise ValueError(msg)
+
+
+def _molecules(data, atoms):
+    _check_path(data, atoms)
     key = data.highest
     # The same projection and physical magnification apply to all images.
     geom = [atoms[0], atoms[key], *(r.atoms for r in data.references), atoms[-1]]
