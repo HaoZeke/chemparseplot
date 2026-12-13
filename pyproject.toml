@@ -103,7 +103,7 @@ Source = "https://github.com/HaoZeke/chemparseplot"
 Changelog = "https://github.com/HaoZeke/chemparseplot/blob/main/CHANGELOG.md"
 
 [dependency-groups]
-manual = ["sphinx-ookcite @ git+https://github.com/TurtleTech-ehf/ookcite-ssg.git@a6100f2156dda6b4f3b0836581afc5ed6c59cf52#subdirectory=packages/sphinx-ookcite"]
+manual = ["sphinx-ookcite @ git+https://github.com/TurtleTech-ehf/ookcite-ssg.git@41d0de9955852f2238f773ec0d2cb30d30895d8b#subdirectory=packages/sphinx-ookcite"]
 
 [tool.uv]
 cache-keys = [
