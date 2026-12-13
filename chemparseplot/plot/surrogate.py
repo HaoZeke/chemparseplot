@@ -922,7 +922,7 @@ def plot_reduced_landscape(
     energy_unit: str = "eV",
     surface: str | None = "grad_matern",
     color_by: str = "energy",
-    fade_variance: float | None = 0.95,
+    fade_variance: float | None = None,
     fade_distance: float | None = None,
     show_variance_contours: bool = True,
     show_legend: bool = True,
@@ -953,11 +953,11 @@ def plot_reduced_landscape(
     - the GP energy surface is a fresh fit to the oracle energies and the
       in-plane gradient components in the reduced (s, d) plane, optionally
       with dashed relative variance contours; it is not the search's own model.
-      Where the relative variance exceeds ``fade_variance`` (default 0.95, the
-      outermost labelled contour; None keeps it all) the surface is faded to
-      the background, so no confident surface is drawn where nothing was
-      evaluated. ``show_variance_contours=False`` hides only the dashed
-      contours and their legend entry; ``surface=None`` omits the surface;
+      The full fitted surface is visible by default. Relative variance
+      contours describe uncertainty across the displayed grid. Pass
+      ``fade_variance=0.95`` to fade cells outside the outer contour.
+      ``show_variance_contours=False`` hides the dashed contours and their
+      legend entry. ``surface=None`` omits the surface.
     - ``fade_distance`` additionally fades cells farther than that many
       angstroms in the displayed ``(s, d)`` plane from every oracle
       observation, providing a deterministic data-support mask;

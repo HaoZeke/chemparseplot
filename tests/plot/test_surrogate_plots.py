@@ -690,7 +690,7 @@ def test_landscape_uses_the_shared_neb_functions_and_labels(baker, monkeypatch):
             return _o(*a, **k)
 
         monkeypatch.setattr(neb_plot, name, wrap)
-    fig = surr.plot_reduced_landscape(baker.band)
+    fig = surr.plot_reduced_landscape(baker.band, fade_variance=0.95)
     assert calls == [
         "plot_landscape_surface",
         "plot_landscape_path_overlay",
@@ -779,9 +779,25 @@ def test_landscape_pdf_embeds_only_the_requested_family(baker, tmp_path):
     assert names and all(n.startswith("ZetaLandscape") for n in names), names
 
 
+def test_landscape_shows_the_full_gp_and_uncertainty_by_default(baker):
+    _jax_surfaces()
+    fig = surr.plot_reduced_landscape(baker.band)
+    ax = fig.axes[0]
+    names = [t.get_text() for t in fig.legends[0].get_texts()]
+    assert not any(n.startswith("faded") for n in names)
+    assert any("relative variance contours" in name for name in names)
+    assert any(t.get_text().startswith("relative variance ") for t in ax.texts)
+    assert not any(c.get_alpha() == pytest.approx(0.78) for c in ax.collections)
+    filled = next(c for c in ax.collections if getattr(c, "filled", False))
+    xy = np.concatenate([path.vertices for path in filled.get_paths()])
+    np.testing.assert_allclose([xy.min(axis=0), xy.max(axis=0)], np.array([
+        ax.get_xlim(), ax.get_ylim()
+    ]).T, rtol=1e-10, atol=1e-12)
+
+
 def test_landscape_fades_where_the_model_has_no_data(baker):
     _jax_surfaces()
-    faded = surr.plot_reduced_landscape(baker.band)
+    faded = surr.plot_reduced_landscape(baker.band, fade_variance=0.95)
     plain = surr.plot_reduced_landscape(baker.band, fade_variance=None)
     names = [t.get_text() for t in plain.legends[0].get_texts()]
     assert not any(n.startswith("faded") for n in names)
@@ -810,7 +826,9 @@ def test_landscape_can_fade_beyond_observation_distance(baker):
 
 def test_landscape_can_hide_variance_contours(baker):
     _jax_surfaces()
-    fig = surr.plot_reduced_landscape(baker.band, show_variance_contours=False)
+    fig = surr.plot_reduced_landscape(
+        baker.band, show_variance_contours=False, fade_variance=0.95
+    )
     assert not any(
         text.get_text().startswith("relative variance") for text in fig.axes[0].texts
     )
