@@ -113,5 +113,5 @@ jobs:
       - name: Check rotations, Cartesian derivatives and minimum images
         run: |
           uv run --no-project --with-editable '.[neb,compute]' --with scipy \
-            --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
+            --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
             python scripts/check_observations.py
