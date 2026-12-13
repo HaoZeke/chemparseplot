@@ -1398,7 +1398,8 @@ def landscape_colorbar(ax, label):
         ax.collections[0] if ax.collections else None,
     )
     if field is None:
-        raise ValueError("A landscape colour bar needs a plotted field")
+        msg = "A landscape colour bar needs a plotted field"
+        raise ValueError(msg)
     # A contour set limits its own colour bar to the contour levels. A
     # continuous mappable covers the full range shared with the markers.
     scale = ScalarMappable(norm=field.norm, cmap=field.get_cmap())
@@ -1446,6 +1447,9 @@ def plot_landscape_surface(
 
     Parameters
     ----------
+    rbf_smooth : float or None
+        Initial kernel length in the plane's coordinate units for Matérn and
+        inverse multiquadric fits. The fitted scale carries over to the grid.
     basis : ProjectionBasis or None
         Pre-computed projection basis. When provided, this basis is used
         instead of computing one from ``rmsd_r``/``rmsd_p``. Pass this
@@ -1565,7 +1569,8 @@ def plot_landscape_surface(
         if not (rmsd_r.size == rmsd_p.size == z_data.size > 0) or not all(
             np.isfinite(values).all() for values in (rmsd_r, rmsd_p, z_data)
         ):
-            raise ValueError("Display observations need matching finite x, y, z vectors")
+            msg = "Display observations need matching finite x, y, z vectors"
+            raise ValueError(msg)
 
     log.info(f"Generating 2D surface using {method} (Projected: {project_path})...")
 
@@ -1636,10 +1641,20 @@ def plot_landscape_surface(
             NYSTROM_THRESHOLD,
         )
         method = method + "_ny"
-    model_class = get_surface_model(method)
+    if method == "idw":
+        # A factory that falls back to a gradient kernel for unknown names
+        # cannot establish that inverse-distance interpolation is available.
+        try:
+            from rgpycrumbs.surfaces import InverseDistanceSurface as model_class
+        except ImportError as exc:
+            msg = "IDW requires rgpycrumbs.surfaces.InverseDistanceSurface"
+            raise ImportError(msg) from exc
+    else:
+        model_class = get_surface_model(method)
     is_gradient_model = method.startswith("grad_")
-    _min_rbf_smooth = 1e-4
-    h_ls = rbf_smooth if rbf_smooth and rbf_smooth > _min_rbf_smooth else 0.5
+    has_scale = is_gradient_model or method in {"matern", "imq"}
+    hint = rbf_smooth if rbf_smooth and rbf_smooth > 0 else None
+    h_ls = hint or 0.5
     h_noise = 1e-2
 
     mask_opt = (
@@ -1655,7 +1670,7 @@ def plot_landscape_surface(
     opt_kwargs = {
         "x": np.column_stack([fit_r, fit_p])[mask_opt],
         "y": fit_z[mask_opt],
-        "ls": h_ls,
+        "length_scale": hint,
         "smoothing": h_noise,
         "nimags": len(fit_z),
         "optimize": True,
@@ -1673,6 +1688,7 @@ def plot_landscape_surface(
                 y_obs=opt_kwargs["y"],
                 smoothing=opt_kwargs["smoothing"],
                 optimize=opt_kwargs["optimize"],
+                **({"length_scale": hint} if has_scale else {}),
             )
         )
         best_ls = getattr(learner, "ls", getattr(learner, "epsilon", h_ls))
@@ -1734,6 +1750,7 @@ def plot_landscape_surface(
             y_obs=fit_z,
             smoothing=best_noise,
             optimize=False,
+            **({"length_scale": best_ls} if has_scale else {}),
         )
 
     zg = np.array(rbf(grid_pts_eval).reshape(xg.shape))
