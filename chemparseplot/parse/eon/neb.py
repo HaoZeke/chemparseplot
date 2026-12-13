@@ -26,12 +26,20 @@ log = logging.getLogger(__name__)
 
 
 def ase_read(path, index=None):
-    """Read a CON path through :mod:`chemparseplot.parse.eon.con_io`.
+    """Read eOn paths through readcon and XYZ overlays through ASE.
 
     ``index=":"`` returns every frame. Any other index returns the first frame.
     """
     from chemparseplot.parse.eon.con_io import read_con_as_ase, read_first_atoms
 
+    if Path(path).suffix.lower() in {".xyz", ".extxyz"}:
+        from chemparseplot.parse.trajectory.neb import load_trajectory
+
+        frames = load_trajectory(str(path))
+        if not frames:
+            msg = f"No coordinates found in {path}"
+            raise ValueError(msg)
+        return frames if index == ":" else frames[0]
     if index == ":":
         return read_con_as_ase(path)
     return read_first_atoms(path)
