@@ -45,6 +45,7 @@ An unavailable force is NaN.
 
 ### Fixed
 
+- Estimate parallel forces at uneven path samples with a local quadratic in arc length. Projected tangents use the same segment lengths. Endpoints use one-sided slopes.
 - Keep the same periodic image for each atom when removing the mean displacement and differentiating the endpoint distances. Rigid translation has zero derivative even when displacements straddle half the cell.
 - Keep the same viewing direction across a diatomic strip so the image records which end moves.
 - Map indexed bands from the published NEB dependencies. The optional readcon-ops backend and the NumPy and ASE path both preserve handedness and open slab axes.
