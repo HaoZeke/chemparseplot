@@ -17,93 +17,51 @@ _ALPHABET_SIZE = 26
 _MIN_BIN_SIZE = 2
 
 
+def _kernels(grid, centers, sigmas, periodic):
+    """Gaussian basis for one axis, arranged as grid points by hills."""
+    if np.any(sigmas <= 0):
+        msg = "HILLS widths must be positive"
+        raise ValueError(msg)
+    distance = grid[:, None] - centers
+    if periodic:
+        period = grid[-1] - grid[0]
+        if not period > 0:
+            msg = "Periodic bounds must increase"
+            raise ValueError(msg)
+        distance -= period * np.rint(distance / period)
+    distance /= sigmas
+    np.square(distance, out=distance)
+    distance *= -0.5
+    return np.exp(distance, out=distance)
+
+
 def _calculate_fes_2d(hills_data, x, y, per, npoints):
-    """
-    Helper function to calculate the 2D Free Energy Surface.
-
-    The FES is calculated as the negative sum of Gaussian kernels.
-    FES(x, y) = - sum_{i} [ H_i * exp( - (dx_i^2 / (2*sx_i^2)) - (dy_i^2 / (2*sy_i^2)) ) ]
-    """
-    # Create a 2D grid of coordinates
-    # Note: The 'ij' indexing ensures the output grid has shape (len(x), len(y))
-    grid_x, grid_y = np.meshgrid(x, y, indexing="ij")
-
-    # Initialize FES to zero
+    """Sum separable, axis-aligned hills in bounded blocks, indexed as F[x, y]."""
     fes = np.zeros((npoints, npoints))
-
-    # Get periodicity and ranges
-    per_x, per_y = per
-    range_x = x[-1] - x[0]
-    range_y = y[-1] - y[0]
-
-    # Unpack hills data for clarity
-    centers_x = hills_data[:, 1]
-    centers_y = hills_data[:, 2]
-    sigmas_x = hills_data[:, 3]
-    sigmas_y = hills_data[:, 4]
-    heights = hills_data[:, 5]
-
-    # Loop over each Gaussian hill and add it to the FES
-    for i in range(len(heights)):
-        # Calculate distance from grid points to the center of the current hill
-        dx = grid_x - centers_x[i]
-        dy = grid_y - centers_y[i]
-
-        # Apply periodic boundary conditions if necessary
-        if per_x:
-            dx = dx - range_x * np.round(dx / range_x)
-        if per_y:
-            dy = dy - range_y * np.round(dy / range_y)
-
-        # Calculate the Gaussian kernel for the current hill
-        arg_x = (dx / sigmas_x[i]) ** 2
-        arg_y = (dy / sigmas_y[i]) ** 2
-
-        # Add the contribution of this hill to the total bias potential
-        fes += heights[i] * np.exp(-0.5 * (arg_x + arg_y))
-
-    # The Free Energy Surface is the negative of the summed bias potential
-    return -fes
+    # Each block holds two one-dimensional bases, never a stack of 2D surfaces.
+    for offset in range(0, len(hills_data), 256):
+        block = hills_data[offset : offset + 256]
+        left = _kernels(x, block[:, 1], block[:, 3], per[0])
+        right = _kernels(y, block[:, 2], block[:, 4], per[1])
+        left *= block[:, 5]
+        fes -= left @ right.T
+    return fes
 
 
 def _calculate_fes_1d(hills_data, x, per, npoints):
-    """
-    Helper function to calculate the 1D Free Energy Surface.
-
-    FES(x) = - sum_{i} [ H_i * exp( - (dx_i^2 / (2*sx_i^2)) ) ]
-    """
-    # Grid is just the 1D vector x
-    grid_x = x
-
-    # Initialize FES to zero
+    """Sum one-dimensional Gaussian hills over the selected CV range."""
     fes = np.zeros(npoints)
+    for offset in range(0, len(hills_data), 256):
+        block = hills_data[offset : offset + 256]
+        fes -= _kernels(x, block[:, 1], block[:, 2], per[0]) @ block[:, 3]
+    return fes
 
-    # Get periodicity and range
-    per_x = per[0]
-    range_x = x[-1] - x[0]
 
-    # Unpack hills data
-    centers_x = hills_data[:, 1]
-    sigmas_x = hills_data[:, 2]
-    heights = hills_data[:, 3]
-
-    # Loop over each Gaussian hill
-    for i in range(len(heights)):
-        # Calculate distance
-        dx = grid_x - centers_x[i]
-
-        # Apply periodic boundary conditions if necessary
-        if per_x:
-            dx = dx - range_x * np.round(dx / range_x)
-
-        # Calculate Gaussian kernel
-        arg_x = (dx / sigmas_x[i]) ** 2
-
-        # Add to bias potential
-        fes += heights[i] * np.exp(-0.5 * arg_x)
-
-    # The FES is the negative of the bias potential
-    return -fes
+def _extent(centers, sigmas):
+    """Pad by 5% of the span, or three widths on each side of a lone center."""
+    lo, hi = np.min(centers), np.max(centers)
+    pad = 0.05 * (hi - lo) if hi > lo else 3.0 * np.max(sigmas)
+    return [lo - pad, hi + pad]
 
 
 def calculate_fes_from_hills(hills, imin=1, imax=None, xlim=None, ylim=None, npoints=256):
@@ -139,7 +97,13 @@ def calculate_fes_from_hills(hills, imin=1, imax=None, xlim=None, ylim=None, npo
     Returns:
         PlumedFesResult: Typed free-energy-surface data with mapping-style access.
     """
-    hills_data = hills["hillsfile"]
+    hills_data = np.asarray(hills["hillsfile"], dtype=float)
+    if hills_data.ndim != 2 or not np.isfinite(hills_data).all():
+        msg = "HILLS must be a finite two-dimensional table"
+        raise ValueError(msg)
+    if npoints < 2 or imin < 1 or (imax is not None and imax < 0):
+        msg = "Require at least two grid points, imin >= 1 and imax >= 0"
+        raise ValueError(msg)
     num_hills, num_cols = hills_data.shape
 
     # --- Parameter Validation and Setup ---
@@ -184,22 +148,9 @@ def calculate_fes_from_hills(hills, imin=1, imax=None, xlim=None, ylim=None, npo
             y = np.linspace(ylims[0], ylims[1], npoints)
             fesm = np.zeros((npoints, npoints))
         else:
-            # Determine grid boundaries
-            min_cv1, max_cv1 = np.min(hills_data[:, 1]), np.max(hills_data[:, 1])
-            min_cv2, max_cv2 = np.min(hills_data[:, 2]), np.max(hills_data[:, 2])
+            xlims = _extent(hills_data[:, 1], hills_data[:, 3])
+            ylims = _extent(hills_data[:, 2], hills_data[:, 4])
 
-            dx = max_cv1 - min_cv1
-            dy = max_cv2 - min_cv2
-            if dx == 0:
-                sigma_x = np.max(hills_data[:, 3])
-                dx = 6 * sigma_x
-            if dy == 0:
-                sigma_y = np.max(hills_data[:, 4])
-                dy = 6 * sigma_y
-            xlims = [min_cv1 - 0.05 * dx, max_cv1 + 0.05 * dx]
-            ylims = [min_cv2 - 0.05 * dy, max_cv2 + 0.05 * dy]
-
-            # Override with user-defined or periodic limits
             if xlim is not None:
                 xlims = xlim
             elif hills["per"][0] and "pcv1" in hills:
@@ -244,16 +195,8 @@ def calculate_fes_from_hills(hills, imin=1, imax=None, xlim=None, ylim=None, npo
             x = np.linspace(xlims[0], xlims[1], npoints)
             fesm = np.zeros(npoints)
         else:
-            # Determine grid boundaries
-            min_cv1, max_cv1 = np.min(hills_data[:, 1]), np.max(hills_data[:, 1])
-            dx = max_cv1 - min_cv1
-            if dx == 0:
-                # Single-point CV range: use 3*sigma as padding
-                sigma = np.max(hills_data[:, 2])
-                dx = 6 * sigma
-            xlims = [min_cv1 - 0.05 * dx, max_cv1 + 0.05 * dx]
+            xlims = _extent(hills_data[:, 1], hills_data[:, 2])
 
-            # Override with user-defined or periodic limits
             if xlim is not None:
                 xlims = xlim
             elif hills["per"][0] and "pcv1" in hills:
