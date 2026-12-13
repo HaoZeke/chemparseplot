@@ -124,11 +124,11 @@ def _read_results_dat(eresp: Path) -> EonSaddleResults | None:
     data = {}
     for line in respth.read_text().splitlines():
         fields = line.split()
-        if len(fields) == 2:
-            if fields[0] == "time_seconds":
-                data[fields[0]] = fields[1]
-            else:
-                data[fields[1]] = fields[0]
+        match fields:
+            case ["time_seconds", value]:
+                data["time_seconds"] = value
+            case [value, key]:
+                data[key] = value
 
     try:
         status = EONSaddleStatus.from_value(int(data["termination_reason"]))

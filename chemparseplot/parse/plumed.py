@@ -99,10 +99,11 @@ def calculate_fes_from_hills(hills, imin=1, imax=None, xlim=None, ylim=None, npo
         PlumedFesResult: Typed free-energy-surface data with mapping-style access.
     """
     hills_data = np.asarray(hills["hillsfile"], dtype=float)
-    if hills_data.ndim != 2 or not np.isfinite(hills_data).all():
+    table_rank = 2
+    if hills_data.ndim != table_rank or not np.isfinite(hills_data).all():
         msg = "HILLS must be a finite two-dimensional table"
         raise ValueError(msg)
-    if npoints < 2 or imin < 1 or (imax is not None and imax < 0):
+    if npoints < _MIN_BIN_SIZE or imin < 1 or (imax is not None and imax < 0):
         msg = "Require at least two grid points, imin >= 1 and imax >= 0"
         raise ValueError(msg)
     num_hills, num_cols = hills_data.shape

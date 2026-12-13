@@ -76,7 +76,10 @@ def _parse_fes_csv_headers(
                     msg = f"{path}: invalid # landfold-kt header value {kt_text!r}"
                     raise ValueError(msg) from exc
                 if not math.isfinite(kt_val) or kt_val <= 0.0:
-                    msg = f"{path}: # landfold-kt must be finite and positive, got {kt_val!r}"
+                    msg = (
+                        f"{path}: # landfold-kt must be finite and positive, "
+                        f"got {kt_val!r}"
+                    )
                     raise ValueError(msg)
                 header_kt = kt_val
             elif line.startswith(_PROVENANCE_HEADER_PREFIX):
@@ -90,12 +93,16 @@ def _parse_fes_csv_headers(
                     msg = f"{path}: malformed JSON in # landfold-provenance header"
                     raise ValueError(msg) from exc
                 if not isinstance(parsed, dict):
-                    msg = f"{path}: # landfold-provenance header must decode to a JSON object"
+                    msg = (
+                        f"{path}: # landfold-provenance header must decode "
+                        "to a JSON object"
+                    )
                     raise ValueError(msg)
                 prov_schema = parsed.get("schema")
                 if prov_schema != LANDFOLD_PROVENANCE_SCHEMA:
                     msg = (
-                        f"{path}: expected provenance schema {LANDFOLD_PROVENANCE_SCHEMA}, "
+                        f"{path}: expected provenance schema "
+                        f"{LANDFOLD_PROVENANCE_SCHEMA}, "
                         f"got {prov_schema!r}"
                     )
                     raise ValueError(msg)
@@ -119,7 +126,8 @@ def load_fes_csv(path: str | Path, *, kt: float | None = None) -> LandfoldFesRes
     if not raw.size:
         msg = f"{path} has no FES samples"
         raise ValueError(msg)
-    if raw.shape[1] not in (3, 4):
+    density_columns = 4
+    if raw.shape[1] not in (3, density_columns):
         msg = f"{path} is not a landfold FES CSV (need columns x y F [rho])"
         raise ValueError(msg)
     if not np.all(np.isfinite(raw[:, :2])):
@@ -140,7 +148,7 @@ def load_fes_csv(path: str | Path, *, kt: float | None = None) -> LandfoldFesRes
     fes = np.empty((ny, nx), dtype=float)
     fes[iy, ix] = raw[:, 2]
     rho = np.zeros_like(fes)
-    if raw.shape[1] == 4:
+    if raw.shape[1] == density_columns:
         rho[iy, ix] = raw[:, 3]
 
     resolved_kt = kt if kt is not None else (header_kt if header_kt is not None else 1.0)

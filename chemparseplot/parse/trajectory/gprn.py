@@ -89,7 +89,8 @@ def _trace_band(step) -> NebBand:
     geom = step["global_gp"]
     n = _dimension(geom, "n_images")
     dof = _dimension(geom, "dof")
-    if n < 2 or dof % 3:
+    endpoints = 2
+    if n < endpoints or dof % 3:
         msg = f"{geom.name} needs at least two images and Cartesian coordinates"
         raise ValueError(msg)
     positions = _values(geom, "positions", n * dof).reshape(n, -1, 3)

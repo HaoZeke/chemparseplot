@@ -93,6 +93,8 @@ _FREE_PADDING = 10.0
 _ORTHO_TOL = 1e-8
 # /training rows stored as a (n_rows, dof) matrix (neb-band/1).
 _MATRIX_NDIM = 2
+_BAND_NDIM = 3
+_CARTESIAN = 3
 
 
 @dataclass(frozen=True)
@@ -387,15 +389,18 @@ def _read_gpridge_band(f) -> dict:
     pos, grad, energy = [], [], []
     for key in keys:
         img = f["converged"][key]
-        for field in ("positions", "energy"):
-            if field not in img:
-                msg = f"{img.name} is missing {field}"
+        for key_name in ("positions", "energy"):
+            if key_name not in img:
+                msg = f"{img.name} is missing {key_name}"
                 raise ValueError(msg)
         xyz = np.asarray(img["positions"], dtype=float)
         if (
             not xyz.size
-            or xyz.size % 3
-            or (xyz.ndim != 1 and not (xyz.ndim == 2 and xyz.shape[1] == 3))
+            or xyz.size % _CARTESIAN
+            or (
+                xyz.ndim != 1
+                and not (xyz.ndim == _MATRIX_NDIM and xyz.shape[1] == _CARTESIAN)
+            )
             or (pos and xyz.size != pos[0].size)
             or not np.isfinite(xyz).all()
         ):
@@ -914,8 +919,8 @@ def write_band_h5(
         msg = f"unknown layout {layout!r}: use {CHEMGP!r} or {GPRIDGE!r}"
         raise ValueError(msg)
     if (
-        band.positions.ndim != 3
-        or band.positions.shape[-1] != 3
+        band.positions.ndim != _BAND_NDIM
+        or band.positions.shape[-1] != _CARTESIAN
         or not band.positions.size
     ):
         msg = "Expected nonempty band positions with shape (images, atoms, 3)"
