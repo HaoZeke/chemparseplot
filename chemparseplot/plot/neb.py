@@ -108,6 +108,7 @@ class _OrcaNebPlotPayload:
     rmsd_p: np.ndarray | None = None
     grad_r: np.ndarray | None = None
     grad_p: np.ndarray | None = None
+    path_length: np.ndarray | None = None
 
 
 MIN_PATH_LENGTH = 1e-6
@@ -2505,19 +2506,34 @@ def plot_orca_neb_profile(
         reactant_markersize=12,
         product_markersize=12,
         saddle_markersize=12,
-        barrier_dx=1.0,
-        barrier_dy=0.5,
     )
 
     # Labels and formatting
     ax.set_xlabel("Image Index")
     ax.set_ylabel(energy_axis_label(energy_unit))
-    ax.set_title("ORCA NEB Energy Profile")
-    ax.legend()
+    ax.set_title("ORCA NEB energy profile")
+    ax.legend(
+        frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16),
+        ncol=3, fontsize=9, columnspacing=0.9, handletextpad=0.3,
+    )
     ax.grid(True, alpha=0.3)
     ax.minorticks_on()
 
     _save_orca_figure(fig, output, dpi=dpi)
+
+
+def _orca_profile_coordinates(payload):
+    """Choose a monotone abscissa and its conjugate force, if measured."""
+    if payload.path_length is not None and np.all(np.diff(payload.path_length) > 0):
+        return payload.path_length, None, r"Path length ($\AA$)"
+    r, p = payload.rmsd_r, payload.rmsd_p
+    if r is not None and len(r) > 1 and np.all(np.diff(r) > 0):
+        force = None
+        if p is not None and payload.grad_r is not None and payload.grad_p is not None:
+            # dE/dr along the path includes the motion of the product distance.
+            force = -(payload.grad_r + payload.grad_p * np.gradient(p) / np.gradient(r))
+        return r, force, r"RMSD from reactant ($\AA$)"
+    return np.arange(payload.n_images), None, "Image index"
 
 
 def plot_orca_neb_energy_profile(
@@ -2563,28 +2579,12 @@ def plot_orca_neb_energy_profile(
 
     payload = _normalize_orca_neb_plot_payload(neb_data, energy_unit)
     energies = payload.energies
-    n_images = payload.n_images
-
-    # Use RMSD as reaction coordinate if available, otherwise use image index
-    if payload.rmsd_r is not None and payload.rmsd_p is not None:
-        # Use progress coordinate (similar to eOn)
-        rc = payload.rmsd_r
-        f_para = payload.grad_r
-        xlabel = r"RMSD from Reactant ($\AA$)"
-    else:
-        rc = np.arange(n_images)
-        f_para = None
-        xlabel = "Image Index"
+    rc, f_para, xlabel = _orca_profile_coordinates(payload)
 
     # Create figure
     fig = plt.figure(figsize=(width, height), dpi=dpi)
     gs = GridSpec(1, 1, figure=fig)
     ax = fig.add_subplot(gs[0])
-
-    # Plot energy profile using same function as eOn
-    from chemparseplot.plot.theme import get_theme
-
-    get_theme("ruhi")
 
     color = RUHI_CYCLE[0]
     plot_energy_path(
@@ -2608,8 +2608,6 @@ def plot_orca_neb_energy_profile(
         reactant_markersize=10,
         product_markersize=10,
         saddle_markersize=12,
-        barrier_dx=0.5,
-        barrier_dy=0.5,
         use_math_text=True,
         zorder=20,
         barrier_zorder=30,
@@ -2618,8 +2616,11 @@ def plot_orca_neb_energy_profile(
     # Labels and formatting
     ax.set_xlabel(xlabel)
     ax.set_ylabel(energy_axis_label(energy_unit))
-    ax.set_title("ORCA NEB Energy Profile")
-    ax.legend(frameon=False)
+    ax.set_title("ORCA NEB energy profile")
+    ax.legend(
+        frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16),
+        ncol=3, fontsize=9, columnspacing=0.9, handletextpad=0.3,
+    )
     ax.grid(True, alpha=0.3, linestyle="--")
     ax.minorticks_on()
 
@@ -2694,8 +2695,8 @@ def plot_orca_neb_landscape(
         ax,
         rmsd_r,
         rmsd_p,
-        payload.grad_r if payload.grad_r is not None else np.zeros_like(rmsd_r),
-        payload.grad_p if payload.grad_p is not None else np.zeros_like(rmsd_p),
+        payload.grad_r,
+        payload.grad_p,
         payload.energies,
         method=method,
         cmap=cmap,
@@ -2748,6 +2749,18 @@ def _normalize_orca_neb_plot_payload(
         msg = "No energy data in neb_data"
         raise ValueError(msg)
 
+    if energies.ndim != 1 or not np.isfinite(energies).all():
+        msg = "ORCA energies must be a finite vector"
+        raise ValueError(msg)
+    if typed_result.n_images != len(energies):
+        msg = "ORCA image count does not match the energies"
+        raise ValueError(msg)
+    for field in ("path_length", "rmsd_r", "rmsd_p", "grad_r", "grad_p"):
+        values = getattr(typed_result, field)
+        if values is not None and np.shape(values) != energies.shape:
+            msg = f"Expected one {field} per ORCA image"
+            raise ValueError(msg)
+
     def _maybe_energy(values: np.ndarray | None) -> np.ndarray | None:
         if values is None:
             return None
@@ -2757,6 +2770,7 @@ def _normalize_orca_neb_plot_payload(
         energies=energies,
         n_images=int(typed_result.n_images or len(energies)),
         barrier_forward=typed_result.barrier_forward,
+        path_length=typed_result.path_length,
         rmsd_r=typed_result.rmsd_r,
         rmsd_p=typed_result.rmsd_p,
         grad_r=_maybe_energy(typed_result.grad_r),
@@ -2782,8 +2796,6 @@ def _annotate_orca_barrier(
     y: float,
     barrier_forward: float | None,
     energy_unit: str,
-    dx: float,
-    dy: float,
     use_math_text: bool = False,
     zorder: int | None = None,
 ) -> None:
@@ -2798,13 +2810,17 @@ def _annotate_orca_barrier(
         if use_math_text
         else f"ΔE‡ = {converted:.2f} {energy_unit}"
     )
+    ax.margins(y=0.25)
     annotation_kwargs = {"fontsize": 10 if not use_math_text else 9}
     if zorder is not None:
         annotation_kwargs["zorder"] = zorder
     ax.annotate(
         text,
         xy=(x, y),
-        xytext=(x + dx, y + dy),
+        xytext=(0.5, 0.96),
+        textcoords="axes fraction",
+        ha="center",
+        va="top",
         arrowprops={"arrowstyle": "->", "color": "black", "lw": 1.5},
         **annotation_kwargs,
     )
@@ -2820,8 +2836,6 @@ def _plot_orca_profile_keypoints(
     reactant_markersize: float,
     product_markersize: float,
     saddle_markersize: float,
-    barrier_dx: float,
-    barrier_dy: float,
     use_math_text: bool = False,
     zorder: int | None = None,
     barrier_zorder: int | None = None,
@@ -2865,7 +2879,7 @@ def _plot_orca_profile_keypoints(
         color=RUHI_COLORS["sunshine"],
         markeredgecolor="black",
         markersize=saddle_markersize,
-        label="Saddle",
+        label="Highest image",
         **plot_kwargs,
     )
     _annotate_orca_barrier(
@@ -2874,8 +2888,6 @@ def _plot_orca_profile_keypoints(
         y=float(energies[saddle_idx]),
         barrier_forward=payload.barrier_forward,
         energy_unit=energy_unit,
-        dx=barrier_dx,
-        dy=barrier_dy,
         use_math_text=use_math_text,
         zorder=barrier_zorder,
     )
@@ -2885,6 +2897,9 @@ def _plot_orca_profile_keypoints(
 def _save_orca_figure(fig, output: Path, *, dpi: int) -> None:
     """Save an ORCA plotting figure with the standard settings."""
 
-    output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(str(output), dpi=dpi, bbox_inches="tight")
-    plt.close(fig)
+    output = Path(output)
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(output, dpi=dpi, bbox_inches="tight")
+    finally:
+        plt.close(fig)
