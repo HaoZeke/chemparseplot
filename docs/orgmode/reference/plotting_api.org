@@ -30,13 +30,13 @@ Dataclass for Savitzky-Golay smoothing of NEB force profiles.
 
 *** =plot_energy_path=
 
-#+begin_src python
+#+begin_example
 plot_energy_path(
-    ax, rc, energy, f_para, color, alpha, zorder,
-    method="hermite", smoothing=None, label=None, *,
-    markersize=None, markeredgewidth=None, markeredgecolor=None, samples=None,
+    ax, rc, energy, f_para, color, alpha, zorder, method='hermite',
+    smoothing=None, label=None, *, markersize=None,
+    markeredgewidth=None, markeredgecolor=None, samples=None,
 )
-#+end_src
+#+end_example
 
 Plots a 1D energy profile with optional Hermite spline interpolation.
 
@@ -61,7 +61,7 @@ Plots a 1D energy profile with optional Hermite spline interpolation.
 
 **** Notes
 
-- =hermite=: CubicHermiteSpline using Savitzky-Golay smoothed force derivatives. Produces physically meaningful interpolation when forces are available.
+- =hermite=: CubicHermiteSpline using Savitzky-Golay smoothed force derivatives. Missing force information selects PCHIP.
 - =spline=: Standard B-spline via =splrep/splev= (cubic, k=3). Does not use force information.
 - =none=: markers joined by straight segments.
 - Normalizes reaction coordinate to [0, 1] before fitting, then maps back.
@@ -70,19 +70,19 @@ Plots a 1D energy profile with optional Hermite spline interpolation.
   Before 1.14.0 they were fixed at 6 and 0.5 points.
 - With =samples= left at =None= the curve has a point for every pixel column at =savefig.dpi=.
   =apply_style= sets that to the journal's line-art resolution, so the count matches =plot_neb_profile=.
-  Before 1.14.0 the curve always had 300 points.
+
 
 *** =plot_neb_profile=
 
-#+begin_src python
+#+begin_example
 plot_neb_profile(
     rc, energy, f_para=None, *, history=None, iterations=None,
-    reference=None, reference_label="Reference", ax=None, journal=None,
-    columns="single", method="hermite", smoothing=None, color=None,
-    label=None, energy_unit="eV", xlabel="Path length (\u00c5)", ylabel=None,
-    barrier=True,
+    reference=None, reference_label='Reference', ax=None, journal=None,
+    columns='single', method='hermite', smoothing=None, color=None,
+    label=None, energy_unit='eV', xlabel='Path length (Å)',
+    ylabel=None, barrier=True,
 )
-#+end_src
+#+end_example
 
 Nudged elastic band (NEB) energy profile in the journal style.
 Returns the figure.
@@ -124,9 +124,11 @@ All but =rc= and =energy= have defaults:
 
 *** =plot_eigenvalue_path=
 
-#+begin_src python
-plot_eigenvalue_path(ax, rc, eigenvalue, color, alpha, zorder, grid_color="white")
-#+end_src
+#+begin_example
+plot_eigenvalue_path(
+    ax, rc, eigenvalue, color, alpha, zorder, grid_color='white',
+)
+#+end_example
 
 Plots a 1D eigenvalue profile with cubic spline interpolation.
 
@@ -151,6 +153,21 @@ Plots a 1D eigenvalue profile with cubic spline interpolation.
 
 *** =chemparseplot.plot.representation.plot_energy(rep, ...)=
 
+#+begin_example
+plot_energy(
+    rep, *, project_path=None, xlabel=None, ylabel=None, clabel=None,
+    method='grad_imq', surface_fit=None, rbf_smooth=None,
+    n_inducing=None, show_pts=True, support_radius=None,
+    extra_points=None, figsize=(5.6, 4.8), dpi=170,
+    return_surface=False,
+)
+#+end_example
+
+Pass =return_surface=True= for the pair of figure and fitted surface.
+The signed residuals compare predictions at every observation with its
+input value. [[file:../howto/create_energy_representation.org][The Diels–Alder example]] compares those residuals
+with an error measured by withholding a complete image.
+
 Potential energy on a metric 2D plane. =rep= is
 =chemparseplot.energy.v1= / =EnergyRepresentation=: =(x, y, energy)=
 plus optional =f_para= (synthetic path-tangent gradients, Savitzky-Golay
@@ -166,10 +183,10 @@ Build a path representation with
 =chemparseplot.parse.representation.from_path_forces= or load
 =# x y energy [f_para] [step]= via =load_energy_table=.
 
-Dispatch::
-
-  rgpycrumbs landfold plot-energy --input cloud.energy.csv \
-      --output energy.png --frame rmsd --method grad_imq
+#+begin_src bash
+rgpycrumbs landfold plot-energy --input cloud.energy.csv \
+    --output energy.png --frame rmsd --method grad_imq
+#+end_src
 
 ** Landfold occupancy FES
 
@@ -185,26 +202,29 @@ target is the observation cloud, not a clipped histogram of =F=.
 - =cloud=(s1, s2, z[, gs1, gs2])=: frames, landmarks, or minima
   energies
 
-=fmax= drops =z >= fmax= from the fit set; it does not clip =z=.
+=fmax= excludes observations at or above the cutoff from the fit.
 =project_path= is false: the plane is already the sketch-map.
 
-#+begin_src python
-  plot_fes(
-      fes_result, on="density", floor=0.0, cloud=None,
-      xlabel=r"$s_1$", ylabel=r"$s_2$",
-      clabel=None, fmax=None, points=None,
-      method="grad_imq", surface_fit=None, n_inducing=None,
-      show_pts=False, figsize=(5.6, 4.8), dpi=170,
-  )
-#+end_src
+#+begin_example
+plot_fes(
+    fes_result=None, *, on='density', floor=0.006, cloud=None,
+    xlabel='$s_1$', ylabel='$s_2$', clabel=None, fmax=None,
+    points=None, method='grad_imq', surface_fit=None, rbf_smooth=None,
+    n_inducing=None, show_pts=False, support_radius=None, figsize=(5.6, 4.8), dpi=170, return_surface=False,
+)
+#+end_example
 
 Default =method= is =grad_imq= (eOn NEB plot TOML). A value-only
 cloud falls back to =rbf=. Default =surface_fit= thins to 300 points.
 
-Dispatch from the suite CLI::
+The returned surface includes the fit method and distance to the nearest
+observation. Use [[file:../howto/create_landfold_fes.org][the LJ38 example]] to compare with the original grid.
+The CLI accepts the same energy cutoff.
 
-  rgpycrumbs landfold plot-fes --input fes.csv --output fes.png \
-      --kt 0.168 --fmax 2 --method grad_imq
+#+begin_src bash
+rgpycrumbs landfold plot-fes --input fes.csv --output fes.png \
+    --kt 0.168 --fmax 2 --method grad_imq
+#+end_src
 
 ** 2D Landscape Functions
 
@@ -212,20 +232,22 @@ Dispatch from the suite CLI::
 
 Plots a 2D landscape surface using gradient-enhanced GP/RBF interpolation.
 
-The signature below shows the core arguments only.
+Use =fade_distance_above= to limit how far the field extends from observations.
+=evaluate_observations=True= also evaluates the fit at the original sites.
 
-#+begin_src python
+#+begin_example
 plot_landscape_surface(
-    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
-    step_data=None, method="grad_matern", rbf_smooth=None,
-    cmap="ruhi_diverging", show_pts=True, variance_threshold=0.05,
-    project_path=True, extra_points=None, n_inducing=None,
-    xlim=None, ylim=None, basis=None,
-    auto_thin=False, max_surface_points=64,
-    surface_fit=None,
-    show_variance_contours=True, fade_distance_above=None,
+    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data, step_data=None,
+    method='grad_matern', rbf_smooth=None, cmap='ruhi_diverging',
+    show_pts=True, variance_threshold=0.05, project_path=True,
+    extra_points=None, n_inducing=None, xlim=None, ylim=None,
+    basis=None, auto_thin=False, max_surface_points=64,
+    surface_fit=None, variance_label=None, show_variance_contours=True,
+    fade_variance_above=None, fade_distance_above=None,
+    color_observations=False, observations=None,
+    evaluate_observations=False,
 )
-#+end_src
+#+end_example
 
 **** Parameters
 
@@ -270,7 +292,8 @@ plot_landscape_surface(
 )
 #+end_src
 
-Defaults keep historical behaviour (~auto_thin=False=).
+The default keeps all observations. Set =optimize=False= to hold kernel
+parameters fixed. Set =smoothing= for the diagonal regularisation.
 
 **** Interpolation Methods
 
@@ -280,6 +303,7 @@ Defaults keep historical behaviour (~auto_thin=False=).
 | ="grad_imq"= | Gradient-enhanced Inverse MultiQuadric |
 | ="grad_imq_ny"= | Nystrom-approximated =grad_imq= (auto for large N) |
 | ="rbf"= | Value-only RBF (no gradients) |
+| ="idw"= | Inverse distance weighting with coincident values averaged |
 
 **** Notes
 
@@ -288,8 +312,8 @@ Defaults keep historical behaviour (~auto_thin=False=).
 - When Nystrom is active, non-inducing points are drawn with reduced opacity (alpha=0.15)
 - Reaction valley projection rotates (RMSD-R, RMSD-P) into (progress =s=, deviation =d=) along the R-to-P line
 - Surface models come from =rgpycrumbs.surfaces=
-- With =auto_thin=, the GP trains on a thinned set; scatter and viewport still use the full cloud
-- Dense force-eval movies can yield non-finite =grad_imq= grids without thinning; opt in explicitly
+- With =auto_thin=, only the fit uses a subset. The points and viewport include the full cloud.
+- For large force-evaluation movies inspect the residuals at the points omitted from the fit.
 
 *** =plot_landscape_path_overlay(ax, r, p, z, cmap, z_label, project_path=True)=
 
@@ -337,13 +361,17 @@ Renders an ASE Atoms object to a numpy RGBA image array using ASE's built-in PNG
 
 *** =plot_structure_strip=
 
-#+begin_src python
+#+begin_example
 plot_structure_strip(
-    ax, atoms_list, labels=None, zoom=0.3, rotation="0x,90y,0z", theme_color="black",
-    max_cols=6, renderer="xyzrender", label_ax=None,
-    label_fontsize=None, label_padding_px=3.0
+    ax, atoms_list, labels=None, zoom=0.3, rotation='0x,90y,0z',
+    theme_color='black', max_cols=6, renderer=None, col_spacing=1.5,
+    show_dividers=False, xyzrender_config='paton',
+    divider_color='gray', divider_style='--', perspective_tilt=0.0,
+    max_display_height_px=None, width_fill_fraction=0.82,
+    prefer_single_row=True, label_ax=None, label_fontsize=None,
+    label_padding_px=3.0,
 )
-#+end_src
+#+end_example
 
 Renders a horizontal gallery of atomic structures.
 
@@ -358,7 +386,7 @@ Renders a horizontal gallery of atomic structures.
 | =rotation= | =str= | ="0x,90y,0z"= | ASE rotation string |
 | =theme_color= | =str= | ="black"= | Label text color |
 | =max_cols= | =int= | =6= | Maximum columns before wrapping |
-| =renderer= | =str= | ="xyzrender"= | Structure rendering backend |
+| =renderer= | =str= or =None= | =None= | Use xyzrender if available, otherwise spheres |
 | =label_ax= | =matplotlib.axes.Axes= or =None= | =None= | Optional caption-only axis aligned with the structure gallery |
 | =label_fontsize= | =float= or =None= | =None= | Caption size in points; =None= keeps the adaptive size |
 | =label_padding_px= | =float= | =3.0= | Inset in pixels from the bottom of the row; ignored when =label_ax= is set |
@@ -367,18 +395,19 @@ Renders a horizontal gallery of atomic structures.
 
 - Adaptive font size: shrinks for more than 4 items
 - Multi-row layout with =max_cols= wrapping
-- =xyzrender= renderer requires =pip install 'xyzrender>=0.1.3'=
+- Use =renderer="spheres"= for the built-in renderer. The xyzrender backend is available with =chemparseplot[xyzrender]=.
 - =StructurePlacement= lets callers pass a typed strip payload instead of parallel =atoms_list= / =labels= lists
 - Supplying =label_ax= keeps captions out of the structure-image axis and uses matching normalized row and column positions
 
 *** =plot_structure_inset=
 
-#+begin_src python
+#+begin_example
 plot_structure_inset(
-    ax, atoms, x, y, xybox, rad, zoom=0.4, rotation="0x,90y,0z", arrow_props=None,
-    renderer="ase"
+    ax, atoms, x, y, xybox, rad, zoom=0.4, rotation='0x,90y,0z',
+    arrow_props=None, renderer=None, perspective_tilt=0.0,
+    xyzrender_config='paton',
 )
-#+end_src
+#+end_example
 
 Plots a single structure as an annotation inset with an arrow.
 
@@ -395,7 +424,7 @@ Plots a single structure as an annotation inset with an arrow.
 | =zoom= | =float= | =0.4= | Image zoom level |
 | =rotation= | =str= | ="0x,90y,0z"= | ASE rotation string |
 | =arrow_props= | =dict= or =None= | =None= | Override default arrow properties |
-| =renderer= | =str= | ="ase"= | ="ase"= or ="xyzrender"= |
+| =renderer= | =str= or =None= | =None= | Same renderer selection as the structure strip |
 
 **** Notes
 
@@ -406,10 +435,12 @@ Plots a single structure as an annotation inset with an arrow.
 
 *** =plot_mmf_peaks_overlay=
 
-#+begin_src python
-plot_mmf_peaks_overlay(ax, peak_rmsd_r, peak_rmsd_p, peak_energies, project_path=True,
-                       path_rmsd_r=None, path_rmsd_p=None, cmap="ruhi_diverging")
-#+end_src
+#+begin_example
+plot_mmf_peaks_overlay(
+    ax, peak_rmsd_r, peak_rmsd_p, peak_energies, project_path=True,
+    path_rmsd_r=None, path_rmsd_p=None, cmap='ruhi_diverging',
+)
+#+end_example
 
 Overlays MMF (mode-following) refinement peak positions on the landscape. Used for OCI-NEB/RONEB to show where dimer refinement was applied.
 
@@ -461,12 +492,12 @@ Simple ORCA NEB energy profile. Plots image index vs energy with labeled reactan
 
 *** =plot_orca_neb_energy_profile=
 
-#+begin_src python
+#+begin_example
 plot_orca_neb_energy_profile(
-    neb_data, output, *, width=5.37, height=5.37, dpi=200, method="hermite",
-    smoothing=None
+    neb_data, output, *, width=5.37, height=5.37, dpi=200,
+    method='hermite', smoothing=None, energy_unit='eV',
 )
-#+end_src
+#+end_example
 
 Publication ORCA NEB energy profile using the eOn-style =plot_energy_path()= function.
 
@@ -490,12 +521,12 @@ Publication ORCA NEB energy profile using the eOn-style =plot_energy_path()= fun
 
 *** =plot_orca_neb_landscape=
 
-#+begin_src python
+#+begin_example
 plot_orca_neb_landscape(
-    neb_data, output, *, width=5.37, height=5.37, dpi=200, method="grad_matern",
-    project_path=True
+    neb_data, output, *, width=5.37, height=5.37, dpi=200,
+    method='grad_matern', project_path=True, energy_unit='eV',
 )
-#+end_src
+#+end_example
 
 Publication ORCA NEB 2D landscape using =plot_landscape_surface()= and =plot_landscape_path_overlay()=.
 
@@ -708,9 +739,9 @@ Looks up a preset by key or alias, case-insensitively; raises =ValueError= for u
 
 ** =figure_style=
 
-#+begin_src python
-figure_style(journal="acs", *, font=None, theme="ruhi")
-#+end_src
+#+begin_example
+figure_style(journal='acs', *, font=None, theme='ruhi')
+#+end_example
 
 Returns a =JournalStyle=, the lengths derived from the preset.
 Here h is the capital height of the face at the body size.
@@ -735,10 +766,10 @@ Missing ones give way to their metric clones (Nimbus Sans, Liberation Sans, Arim
 
 ** =apply_style= and =journal_style=
 
-#+begin_src python
-apply_style(journal="acs", **kwargs)
-journal_style(journal="acs", **kwargs)
-#+end_src
+#+begin_example
+apply_style(journal='acs', **kwargs)
+journal_style(journal='acs', **kwargs)
+#+end_example
 
 =apply_style= puts the style into the global rcParams and returns it.
 =journal_style= is a context manager that yields the style and restores the rcParams on exit.
@@ -746,10 +777,12 @@ Keyword arguments go to =figure_style=.
 
 ** =journal_figure=
 
-#+begin_src python
-journal_figure(journal="acs", columns="single", *, nrows=1, ncols=1,
-               aspect=None, height=None, style=None, **subplots_kw)
-#+end_src
+#+begin_example
+journal_figure(
+    journal='acs', columns='single', *, nrows=1, ncols=1,
+    aspect=None, height=None, style=None, **subplots_kw,
+)
+#+end_example
 
 Returns =(fig, axes)= as =plt.subplots= does, for a constrained-layout figure at the exact column width.
 Without =style= the journal style is applied globally.
@@ -772,9 +805,12 @@ Returns the path.
 
 ** =label_panels=
 
-#+begin_src python
-label_panels(target, labels=None, *, fmt=None, journal=None, fontweight="normal")
-#+end_src
+#+begin_example
+label_panels(
+    target, labels=None, *, fmt=None, journal=None,
+    fontweight='normal',
+)
+#+end_example
 
 Letters the panels of a figure, or a sequence of panels, in order from "(a)".
 Each letter goes above the top left of its panel, on the left edge of the panel's tick labels and y label.
@@ -843,9 +879,9 @@ The Ruhi palette (Ruhila Goswami), the colour science used to check it and the c
 
 *** =palette_report=
 
-#+begin_src python
-palette_report(colors=None, background="white", reference=OKABE_ITO)
-#+end_src
+#+begin_example
+palette_report(colors=None, background='white', reference=OKABE_ITO)
+#+end_example
 
 Returns a =PaletteReport= of =colors= (default =RUHI_COLORS=).
 Its =contrast= is the WCAG contrast of each colour on =background=.
@@ -861,9 +897,9 @@ Its methods =lightness_monotonic(kind)=, =arms_monotonic(kind)= (for diverging m
 
 ** Element colours
 
-#+begin_src python
+#+begin_example
 assign_element_colors(reference, colors, anchors=CPK_ANCHORS)
-#+end_src
+#+end_example
 
 Returns a map from each symbol of =reference= to one of the hex values in =colors=.
 =reference= maps each element to its usual colour, such as its Jmol colour.
@@ -900,13 +936,14 @@ Functions for single-ended method (dimer, minimization) visualization.
 
 ** =plot_optimization_landscape=
 
-#+begin_src python
+#+begin_example
 plot_optimization_landscape(
-    ax, rmsd_a, rmsd_b, grad_a, grad_b, z_data, *, label_mode="optimization",
-    project_path=True, method="grad_matern", cmap="ruhi_diverging", energy_unit="eV",
-    z_label=None, **surface_kwargs,
+    ax, rmsd_a, rmsd_b, grad_a, grad_b, z_data, *,
+    label_mode='optimization', project_path=True, method='grad_matern',
+    cmap='ruhi_diverging', energy_unit='eV', z_label=None,
+    **surface_kwargs,
 )
-#+end_src
+#+end_example
 
 Wraps =plot_landscape_surface()= and =plot_landscape_path_overlay()= with semantically correct axis labels for single-ended methods.
 
@@ -927,21 +964,23 @@ See =plot_landscape_surface= above.
 
 ** =plot_optimization_profile=
 
-#+begin_src python
+#+begin_example
 plot_optimization_profile(
-    ax, iterations, energies, *, eigenvalues=None, ax_eigen=None, color="#004D40",
-    eigen_color="#FF655D"
+    ax, iterations, energies, *, eigenvalues=None, ax_eigen=None,
+    color='#004D40', eigen_color='#FF655D', energy_unit='eV',
 )
-#+end_src
+#+end_example
 
 Plots energy (and optionally eigenvalue) vs iteration.
 
 ** =plot_convergence_panel=
 
-#+begin_src python
-plot_convergence_panel(ax_force, ax_step, dat_df, *, force_col="convergence",
-                       step_col="step_size", iter_col="iteration", color="#004D40")
-#+end_src
+#+begin_example
+plot_convergence_panel(
+    ax_force, ax_step, dat_df, *, force_col='convergence',
+    step_col='step_size', iter_col='iteration', color='#004D40',
+)
+#+end_example
 
 Plots convergence metrics (force norm and step size) from a trajectory DataFrame.
 Both scales are logarithmic, with decades labelled as powers of ten.
@@ -949,13 +988,13 @@ Steps of zero length are left out, and a marker shows the last iteration.
 
 ** =plot_single_ended_convergence=
 
-#+begin_src python
+#+begin_example
 plot_single_ended_convergence(
-    trajs, labels, output, dpi, *, journal=None, columns="double",
-    threshold=None, threshold_label="Threshold",
-    force_label="Convergence", step_label="Step size",
+    trajs, labels, output, dpi, *, journal=None, columns='double',
+    threshold=None, threshold_label='Threshold',
+    force_label='Convergence', step_label='Step size',
 )
-#+end_src
+#+end_example
 
 Two panels, (a) the convergence measure and (b) the step size against iteration, saved to =output=.
 The figure is in the style of =journal= (=acs= when =None=) and one =columns= of it wide.
@@ -967,10 +1006,12 @@ The global rcParams are left as they were.
 
 ** =plot_relative_error=
 
-#+begin_src python
-plot_relative_error(ax, x, values, reference, *, label=None, index=0,
-                    xlabel="Iteration", ylabel="Relative error")
-#+end_src
+#+begin_example
+plot_relative_error(
+    ax, x, values, reference, *, label=None, index=0,
+    xlabel='Iteration', ylabel='Relative error',
+)
+#+end_example
 
 Plots =abs(values - reference) / abs(reference)= on a log scale with decades labelled as powers of ten.
 Errors below machine epsilon are drawn at epsilon, so an exact result stays on the plot.
@@ -979,9 +1020,9 @@ Returns the line.
 
 ** =plot_dimer_mode_evolution=
 
-#+begin_src python
-plot_dimer_mode_evolution(ax, mode_vectors, *, color="#004D40")
-#+end_src
+#+begin_example
+plot_dimer_mode_evolution(ax, mode_vectors, *, color='#004D40')
+#+end_example
 
 Plots alignment of per-iteration dimer mode with the final converged mode (=|cos(mode, final)|=).
 
@@ -989,15 +1030,14 @@ Plots alignment of per-iteration dimer mode with the final converged mode (=|cos
 
 ** =plot_surface_contour=
 
-#+begin_src python
+#+begin_example
 plot_surface_contour(
-    grid_x, grid_y, grid_z, paths=None, points=None,
-    clamp_lo=None, clamp_hi=None, levels=None, contour_step=None,
-    _point_style="star", width=None, height=None, *,
-    journal=None, columns="single", cmap=None,
-    xlabel=r"$x$", ylabel=r"$y$", zlabel=r"$E$ (eV)",
+    grid_x, grid_y, grid_z, paths=None, points=None, clamp_lo=None,
+    clamp_hi=None, levels=None, contour_step=None, _point_style='star',
+    width=None, height=None, *, journal=None, columns='single',
+    cmap=None, xlabel='$x$', ylabel='$y$', zlabel='$E$ (eV)',
 )
-#+end_src
+#+end_example
 
 Filled contour map of a 2D surface with optional paths and stationary points, in the journal style.
 Returns the figure.
