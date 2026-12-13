@@ -61,9 +61,24 @@ dependency for landscape GPs. Input files for the same engines are written
 by [[https://pychum.rgoswami.me][pychum]]. The header *Ecosystem* menu jumps
 between the three Shibuya sites.
 
-* Suite stack
+* Test the interpolation
 
-How parsers, plot helpers, and the CLI suite relate:
+A clean line can miss the highest energy on a band. The
+[[file:howto/create_energy_representation.org][Diels–Alder guide]] compares four estimates for each omitted image.
+Click the figure for the print version.
+
+#+begin_export rst
+.. figure:: /_figures/chemparseplot/holdouts-web.png
+   :alt: Image 14 lies above both predictions. Over twenty trials, the mean absolute errors are 193.6, 121.5, 31.4 and 18.9 meV for IDW, gradient IMQ, PCHIP and Hermite respectively.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c40f76a09a1be058e12d1e344fb5de38ca9f08fc/chemparseplot/holdouts.pdf
+
+   Every bar represents one omitted energy. A bar below the line
+   means that the estimate was too low. The gold strip marks image 14.
+#+end_export
+
+* How the packages work together
+
+The parsers supply the structures and energies to the plotting routines.
 
 #+begin_export rst
 .. mermaid::

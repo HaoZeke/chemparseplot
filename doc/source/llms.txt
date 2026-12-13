@@ -39,6 +39,7 @@ eOn configuration options are not listed here. The option schema is published wi
 - [Installation guide](https://chemparseplot.rgoswami.me/howto/install): install for development and use
 - [Parse ORCA NEB calculations](https://chemparseplot.rgoswami.me/howto/parse_orca_neb): energies and barriers from ORCA NEB
 - [Parse eOn NEB calculations](https://chemparseplot.rgoswami.me/howto/parse_eon_neb): data from eOn NEB output
+- [CON trajectories](https://chemparseplot.rgoswami.me/howto/plot_con_trajectory) for structures outside an eOn job
 - [Landfold free energy](https://chemparseplot.rgoswami.me/howto/create_landfold_fes): render the original cells or fit a surface
 - [Energies on a representation plane](https://chemparseplot.rgoswami.me/howto/create_energy_representation): compare the field with the observations
 - [Journal figures](https://chemparseplot.rgoswami.me/howto/journal_figures): select column widths and label sizes
@@ -57,12 +58,14 @@ eOn configuration options are not listed here. The option schema is published wi
 - [Lazy import pattern](https://chemparseplot.rgoswami.me/explanation/lazy_imports): optional dependency loading
 - [NEB parsing design](https://chemparseplot.rgoswami.me/explanation/neb_parsing_design): shared NEB data
 - [ORCA NEB integration design](https://chemparseplot.rgoswami.me/explanation/orca_neb_design): OPI and compatible formats
+- [Figure style](https://chemparseplot.rgoswami.me/explanation/figure_style) for print geometry and lettering
 - [How to cite](https://chemparseplot.rgoswami.me/explanation/citation): citation
 
 ## Reference
 
 - [Reference](https://chemparseplot.rgoswami.me/reference/): prose API guides
 - [Glossary](https://chemparseplot.rgoswami.me/reference/glossary): terms
+- [ORCA molecular Hessians](https://chemparseplot.rgoswami.me/reference/orca_hessian) for atom order, masses and normal modes
 - [ORCA NEB API reference](https://chemparseplot.rgoswami.me/reference/orca_neb_api): ORCA NEB parse and plot guide
 - [eOn NEB API reference](https://chemparseplot.rgoswami.me/reference/eon_neb_api): eOn NEB parse and plot guide
 - [Plotting API reference](https://chemparseplot.rgoswami.me/reference/plotting_api): plotting guide

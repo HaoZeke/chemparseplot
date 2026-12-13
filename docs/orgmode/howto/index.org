@@ -3,7 +3,18 @@
 
 * How-to Guides
 
-How-to guides are goal-oriented. Use them to solve specific problems.
+*How much of a reaction profile can we recover from its neighbours?*
+Open the [[file:create_energy_representation.org][Diels–Alder example]] to make the figure, inspect the errors
+and decide which interpolation to use.
+
+#+begin_export rst
+.. figure:: /_figures/chemparseplot/holdouts-web.png
+   :alt: Image 14 lies above both predictions. Over twenty trials, the mean absolute errors are 193.6, 121.5, 31.4 and 18.9 meV for IDW, gradient IMQ, PCHIP and Hermite respectively.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c40f76a09a1be058e12d1e344fb5de38ca9f08fc/chemparseplot/holdouts.pdf
+
+   Every bar represents one omitted energy. A bar below the line
+   means that the estimate was too low. The gold strip marks image 14.
+#+end_export
 
 ** Available How-tos
 
@@ -19,15 +30,7 @@ How-to guides are goal-oriented. Use them to solve specific problems.
 | [[file:qmcpack_output.org][Read and Plot QMCPACK Output]] | Timer trees, scalar.dat and dmc.dat, blocking errors, run records and their figures |
 | [[file:neb_band_h5.org][Read gpridge NEB Bands and HDF5 Band Files]] | gpridge band.con, observation archives and HDF5 band files as arrays, readcon frames and plt-neb figures |
 
-** Structure
-
-Each how-to guide follows this structure:
-1. Problem statement
-2. Solution with code examples
-3. Data format (if applicable)
-4. See also links
-
-** Getting Help
+** Related pages
 
 - [[file:../tutorials/index.org][Tutorials]] - Learn from scratch
 - [[file:../reference/index.org][Reference]] - API documentation

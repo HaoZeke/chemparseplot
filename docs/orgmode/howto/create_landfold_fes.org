@@ -1,21 +1,38 @@
 #+TITLE: How-to: Draw a landfold FES
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
-#+EMAIL: rgoswami@ieee.org
-#+OPTIONS: toc:nil num:nil
+#+OPTIONS: toc:nil num:nil ^:nil
 
-* Problem
+* Which cells did we visit?
 
-You have a landfold embedding or out-of-sample projection and want an
-occupancy free-energy diagnostic on that plane. For potential energy
-on the same plane (MethodsX), use [[file:create_energy_representation.org][plot energy on the representation plane]].
+The LJ38 example places 3,451 structures on an 80 by 80 grid.
+Only 1,208 cells contain a structure. Looking at the grid before
+fitting a surface makes it easier to see the gaps in the sampling.
 
-* Inspect the measured grid
+#+begin_export rst
+.. figure:: /_figures/rgpycrumbs/gallery/grid.png
+   :alt: Two clusters of occupied cells with the share of the sample in each column and row drawn in the margins.
+   :width: 620px
 
-Start with the occupied cells. The marginals show the share of the
-sample in each row and column. Empty cells stay blank. The example uses
-the [[https://github.com/lode-org/landfold/tree/main/examples/cosmo-lj38][Landfold LJ38 teaching data]].
-A selected transition ensemble shows how often a bin was visited in that
-sample. Equilibrium free energies require equilibrium weights.
+   White space marks empty cells. The margins integrate the original
+   density over the bin areas.
+#+end_export
+
+** Make the native grid
+
+Follow the [[https://github.com/lode-org/landfold/tree/main/examples/cosmo-lj38][Landfold LJ38 example]]. Running =bash run.sh= in
+=examples/cosmo-lj38= projects the structures into =out/ts.proj= and
+writes =out/fes.csv=. To change the resolution, repeat just the
+histogram step from that directory.
+
+#+begin_src bash
+landfold fes --input out/ts.proj --nx 80 --ny 80 --kt 0.168 \
+    --csv-metadata --csv out/fes.csv
+#+end_src
+
+The file records the coordinates, inverted occupancy and density of
+each cell. The parser reads the thermal energy of 0.168 in reduced
+units from the header. Keep the four-column table to retain the
+information needed for the marginal distributions.
 
 #+begin_src python
 from chemparseplot.parse.landfold import load_fes_csv
@@ -26,88 +43,70 @@ fig = plot_fes_grid(grid, title="LJ38   /   Transition-state sample")
 fig.savefig("grid.png", dpi=240)
 #+end_src
 
+** Compare a smooth rendering
+
+The most populated cell has zero cost. At half that density the
+cost is the thermal energy times the natural logarithm of two.
+This example interpolates that quantity with inverse-square distance
+weights. A circle marks each retained cell. Only 300 of the cells
+enter the fit, chosen by farthest-point sampling.
+
 #+begin_export rst
-.. figure:: /_figures/rgpycrumbs/gallery/grid.png
-   :alt: LJ38 occupancy cost on the original Landfold grid with the mass projected onto both axes.
+.. figure:: /_figures/rgpycrumbs/gallery/density.png
+   :alt: A cloud of outlined cell centres on the left is separated by a sparse band from the denser cloud on the right.
    :width: 620px
 
-   The thermal energy of 0.168 comes from the CSV header.
+   Colour fades at distances greater than 0.65 map units from the
+   nearest observation. The points and colour scale include cells
+   omitted from the fit.
 #+end_export
 
-Data adapted from M. Ceriotti, [[https://github.com/lab-cosmo/sampling-tutorial/tree/bf9b1018215102021847ffb374706defbbe0c16e/ex5][exercise 5, Statistical methods in atomistic computer simulations]] (2019), [[https://creativecommons.org/licenses/by-sa/4.0/][CC BY-SA 4.0]].
-
-* Split of work
-
-- *landfold* inverts =F = -kT ln(rho/rhomax)= (=landfold fes --csv= or
-  =fes_xy_result= / =landfold.fes.v1=).
-- *chemparseplot* turns finite cells into GP observations and draws
-  the Ruhi landscape.
-- *rgpycrumbs* dispatches (=rgpycrumbs landfold plot-fes=).
-
-Do not shell out to =dimred= / =dimlandmark= for this figure.
-
-* Invert, then plot
-
-#+begin_src sh
-landfold fes --input colvar.ld --nx 280 --ny 280 --kt 1.0 \
-    --blur 4 --floor 0.004 --fmax 4 --csv fes.csv
-rgpycrumbs landfold plot-fes --input fes.csv --output fes.png \
-    --kt 1 --fmax 4 --method grad_imq
-#+end_src
-
-* Library
+Continue with the same =grid=. This part uses =chemparseplot[plot,neb]=,
+SciPy and the IDW implementation in rgpycrumbs.
 
 #+begin_src python
-from chemparseplot.parse.landfold import load_fes_csv, load_fes_result
+import numpy as np
 from chemparseplot.plot.landfold import plot_fes
-from chemparseplot.plot.neb import SurfaceFitConfig
 
-fes = load_fes_csv("fes.csv", kt=1.0)
-# or: fes = load_fes_result(fes_xy_result_dict)
-fig = plot_fes(
-    fes,
-    fmax=4.0,
-    method="grad_imq",
-    surface_fit=SurfaceFitConfig(auto_thin=True, max_surface_points=300),
-    clabel=r"$F/kT$",
+fig, surface = plot_fes(
+    grid,
+    method="idw",
+    clabel="Occupancy cost (reduced units)",
+    show_pts=True,
+    support_radius=0.65,
+    return_surface=True,
 )
-fig.savefig("fes.png", dpi=170, facecolor="white")
+fig.savefig("density.png", dpi=170, bbox_inches="tight")
+print(len(surface.residuals), np.mean(abs(surface.residuals)))
 #+end_src
 
-Default =on="density"= fits unclipped log-density, not the clipped
-=F= histogram (that plateau is a bad GP target). Pass
-=cloud=(s1, s2, energies)= to fit minima or frame energies on the
-same map. =method="grad_imq"= matches the eOn NEB plot TOML.
-=project_path= stays false.
+The mean absolute difference between the fitted and observed costs
+over the 1,208 sites is about 0.059 in reduced units. To fit all
+sites, pass ~surface_fit={"auto_thin": False}~. This sample consists
+of transition states. Inferring equilibrium populations or a barrier
+from their frequency would require additional information about the
+sampling weights.
 
-* Why unclipped log-density
+** Choose the field
 
-A GP posterior mean is linear in the observations. Clipping =F= to
-=fmax= before the fit sends every tail cell to the same value
-(Eqs. clip, tail, lerp-ceil). The membership cut (Eq. cut) does not
-identify those values.
+- With ~on="density"~, the default, the fit uses the negative log of
+  relative density multiplied by the thermal energy. A display cut
+  applied to the stored energy column leaves the density intact.
+- Use ~on="free-energy"~ to read the stored field. Clipping a tail
+  to a single value produces a plateau. Setting ~fmax~ instead
+  excludes cells at or above the threshold.
+- To use a Gaussian process, ~method="grad_imq"~ estimates slopes
+  from neighbouring cells. If either slope is unavailable, the fit
+  uses the measured values alone. The returned =surface.method=
+  records the actual model.
+- For potential energy measured on individual structures, use
+  [[file:create_energy_representation.org][the energy representation]]. The occupancy of a cell and the
+  energy of a structure are different quantities.
 
-The statements are Lea-tagged in =proofs/org/supplement.org=; Lean
-names match the labels (d-SEAMS 2.0 / VIDA-NYU Lea contract).
-=lake build= in =proofs/lean= and
-=python3 proofs/scripts/validate_lea.py=.
+Data adapted from Michele Ceriotti,
+[[https://github.com/lab-cosmo/sampling-tutorial/tree/bf9b1018215102021847ffb374706defbbe0c16e/ex5][exercise 5, Statistical methods in atomistic computer simulations]]
+(2019), [[https://creativecommons.org/licenses/by-sa/4.0/][CC BY-SA 4.0]].
 
-The GP itself is the finite representer $\mu=K\alpha$ with $K\alpha=y$
-(Eqs. representer, interp, linear, gram-adj, unique-two, spd-two).
-=plot_fes= coalesces coincident sites, takes a Gonzalez subset, and
-checks that the IMQ Gram section reproduces that table
-(=training_residual=) before calling =plot_landscape_surface=.
-
-* Length scale
-
-NEB RMSD planes span a few angstrom. A sketch-map plane spans tens of
-units. =plot_fes= sets the IMQ length hint to one-tenth of the
-=(s1, s2)= span. If hyperparameter optimization returns a missing
-=ls=, =plot_landscape_surface= keeps that hint (otherwise the grid is
-all-NaN). Override with =rbf_smooth= / ~--rbf-smooth~.
-
-* See also
-
-- [[file:../reference/plotting_api.org][Plotting API]] (=plot_fes=, =plot_landscape_surface=)
-- [[file:create_neb_figures.org][Create publication NEB figures]]
-- [[file:troubleshooting.org][Troubleshooting]] (non-finite GP grids)
+- [[file:../reference/plotting_api.org][Plotting API]]
+- [[file:troubleshooting.org][Troubleshooting a non-finite field]]
+- [[https://github.com/HaoZeke/chemparseplot/tree/main/proofs][Proofs for density clipping, interpolation and the kernel matrix]]

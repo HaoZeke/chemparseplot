@@ -1,59 +1,158 @@
 #+TITLE: How-to: Plot energy on the representation plane
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
-#+EMAIL: rgoswami@ieee.org
-#+OPTIONS: toc:nil num:nil
+#+OPTIONS: toc:nil num:nil ^:nil
 
-* Problem
+* Can the curve recover the highest image?
 
-The GP has to interpolate a field the figure can be read by. Occupancy
-invert is a histogram diagnostic, not that field.
+In this [[https://github.com/HaoZeke/rgpycrumbs/tree/de87b87a6d6781fd59cb842ef33adf2fa7c98a9e/docs/orgmode/tutorials/data/diels_alder][Diels–Alder band]], image 14 has the highest measured
+energy, 0.788 eV above the reactant. Leave it out. A shape-preserving
+cubic fit falls short by 218 meV. Giving the cubic the slopes from
+the neighbouring forces cuts that shortfall to 78 meV.
 
-For a NEB path the field is potential energy on RMSD =(r, p)= /
-=(s, d)= (MethodsX). For a landfold χ map the field is a structural
-order parameter on the high-D descriptors that built the map: the
-fcc/ico basin coordinate of the n4..n13 coordination counts for LJ38.
+#+begin_export rst
+.. figure:: /_figures/chemparseplot/holdouts-web.png
+   :alt: Image 14 lies above both predictions. Over twenty trials, the mean absolute errors are 193.6, 121.5, 31.4 and 18.9 meV for IDW, gradient IMQ, PCHIP and Hermite respectively.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c40f76a09a1be058e12d1e344fb5de38ca9f08fc/chemparseplot/holdouts.pdf
 
-* Representation
+   Every bar represents one omitted energy. A bar below the line
+   means that the estimate was too low. The gold strip marks image 14.
+#+end_export
 
-The plane is RMSD =(r, p)= / =(s, d)=, or a landfold =(s1, s2)= map.
-The field is potential energy on a path, or the basin coordinate
-=ξ = d(x,a)/(d(x,a)+d(x,b))= of high-D descriptors on a χ map.
-Path gradients come from =F_parallel= along the Savitzky-Golay tangent.
+** Reproduce the comparison
 
-#+begin_src python
-from chemparseplot.parse.representation import from_path_forces, load_energy_table
-from chemparseplot.plot.representation import plot_energy
+Place the [[https://github.com/HaoZeke/chemparseplot/blob/8ec46fb602777cb03a02f935ee895c3643f87ed5/scripts/draw_holdouts.py][comparison script]] in the root of the rgpycrumbs checkout.
+The example directory contains the 22 structures in =neb_path_014.con=
+and the energies, parallel forces and cumulative lengths in =neb_014.dat=.
+The script records its dependencies inline.
 
-# NEB / TSE path: (r, p, E, F_parallel) -> E(s, d)
-rep = from_path_forces(rmsd_r, rmsd_p, energies, f_para, frame="rmsd")
-fig = plot_energy(rep, method="grad_imq")
-fig.savefig("energy_sd.png", dpi=170, facecolor="white")
-
-# Landfold χ plane: basin coordinate of high-D descriptors
-from chemparseplot.parse.representation import from_descriptor_cloud
-
-rep = from_descriptor_cloud(s1, s2, cn_counts, ref_a=cn_fcc, ref_b=cn_ico)
-fig = plot_energy(rep, method="rbf")
+#+begin_src bash
+uv run --script draw_holdouts.py docs/orgmode/tutorials/data/diels_alder results
 #+end_src
 
-The table is =chemparseplot.energy.v1=::
+Open =results/holdouts.pdf= for the figure or =results/errors.csv= for
+each prediction minus its measured energy in eV. For each of the 20
+interior images the script withholds both energy and force. The
+geometries, distances and endpoints remain available throughout.
 
-  # x y energy [f_para] [step]
-  0.0 2.1 -173.9 0.02 0
+| Coordinates | Interpolant | Uses forces | Mean absolute error (meV) |
+|-------------+-------------+-------------+---------------------------|
+| Two endpoint distances | Inverse distance weighting (IDW) | No | 193.6 |
+| Two endpoint distances | Gradient inverse multiquadric (IMQ) | Yes | 121.5 |
+| Length along path | Shape-preserving cubic (PCHIP) | No | 31.4 |
+| Length along path | Cubic Hermite | Yes | 18.9 |
 
-Dispatch a precomputed field table::
+These errors describe one path with one choice of parameters. The
+two representations answer different questions. Along a known band
+the order of the images is valuable information. A plane also lets us
+compare different paths between the same endpoints.
 
-  rgpycrumbs landfold plot-energy --input cloud.energy.csv \
-      --output xi.png --frame landfold --method rbf --clabel '$\\xi$'
+** Draw the plane
 
-* What this is not
+Give each image two coordinates, its root mean square distance (RMSD)
+from the reactant and from the product. Fit a proper rotation after
+centering the atoms. The atom order is consistent in this example.
+For a path with permuted atoms, establish their correspondence first.
 
-=plot_fes= / =rgpycrumbs landfold plot-fes= fit occupancy
-(=-kT ln(rho/rhomax)=). That is a sampling diagnostic. It is not the
-energy representation.
+#+begin_export rst
+.. figure:: /_figures/rgpycrumbs/gallery/energy.png
+   :alt: The 22 measured energies rise towards a gold peak and descend into a deep blue product basin.
 
-* See also
+   The circles are observations. Colour fades beyond 0.13 Å from
+   the measured path. All 22 values share the colour scale with the
+   surface, including the product at −1.948 eV.
+#+end_export
 
-- [[file:create_neb_figures.org][Create publication NEB figures]]
-- [[file:create_landfold_fes.org][Draw a landfold occupancy FES]]
-- [[file:../reference/plotting_api.org][Plotting API]] (=plot_energy=, =plot_landscape_surface=)
+Run these blocks together from the same directory. With both packages
+installed, the plotting example uses the =neb= and =plot= extras of
+chemparseplot, SciPy and the IDW implementation in rgpycrumbs.
+For the gradient fit use =JAX_ENABLE_X64=True= when starting Python.
+
+#+begin_src python
+from pathlib import Path
+import numpy as np
+from chemparseplot.parse.eon.con_io import read_con_as_ase
+
+data = Path('docs/orgmode/tutorials/data/diels_alder')
+band = read_con_as_ase(data / "neb_path_014.con")
+xyz = np.array([a.get_positions() for a in band])
+xyz -= xyz.mean(axis=1, keepdims=True)
+
+
+def rmsd(reference):
+    # Fit a proper rotation with the same atom order in every image.
+    u, _, vt = np.linalg.svd(xyz.transpose(0, 2, 1) @ reference)
+    u[:, :, -1] *= np.linalg.det(u @ vt)[:, None]
+    error = xyz @ u @ vt - reference
+    return np.sqrt(np.mean(np.sum(error**2, axis=2), axis=1))
+
+
+image, length, energy, force = np.loadtxt(data / "neb_014.dat", skiprows=1, unpack=True)
+r, p = rmsd(xyz[0]), rmsd(xyz[-1])
+#+end_src
+
+The distance travelled on a projection can differ from the length
+of the molecular path. Supply the original cumulative lengths to
+=from_path_forces=. The following check verifies that taking the
+dot product of the gradient with the projected tangent recovers
+the negative parallel force. The path alone cannot determine a force
+normal to that tangent.
+
+#+begin_src python
+from chemparseplot.parse.representation import from_path_forces
+from chemparseplot.plot.representation import plot_energy
+
+path = from_path_forces(r, p, energy, force, path_length=length, smooth=False)
+work = path.grad_x * np.gradient(r, length) + path.grad_y * np.gradient(p, length)
+np.testing.assert_allclose(work, -force, atol=1e-12)
+
+fig, field = plot_energy(
+    path, method="idw", support_radius=0.13, clabel="Energy (eV)", return_surface=True
+)
+fig.savefig("energy.png", dpi=170, bbox_inches="tight")
+print(field.method, np.max(abs(field.residuals)))
+#+end_src
+
+The maximum absolute residual is zero. IDW reproduces a measurement
+at a distinct site exactly. The missing-image experiment measures
+the cost of estimating an energy at a site excluded from the fit.
+
+** Inspect a gradient fit
+
+Take the median separation of adjacent images on the plane as the
+length scale. Hold it fixed so that the comparison uses the same
+scale in every trial.
+
+#+begin_src python
+spacing = np.hypot(np.diff(r), np.diff(p))
+fig, fit = plot_energy(
+    path,
+    method="grad_imq",
+    rbf_smooth=np.median(spacing),
+    surface_fit={"optimize": False, "smoothing": 1e-4},
+    support_radius=0.13,
+    clabel="Energy (eV)",
+    return_surface=True,
+)
+fig.savefig("forces.png", dpi=170, bbox_inches="tight")
+print(fit.method, np.mean(abs(fit.residuals)), np.max(abs(fit.residuals)))
+#+end_src
+
+In double precision the largest residual on the supplied data is
+about 0.63 meV. The mean error when an image is withheld is much
+larger. Compare both before using the fitted field to interpret
+a barrier. The returned =fit.values= stores the predictions before
+fading, =fit.distance= the distance to the nearest observed site and
+=fit.method= the model used.
+
+** Other inputs
+
+A whitespace-separated table can be read with =load_energy_table=.
+The first three columns are the two coordinates and the energy.
+The optional fourth and fifth columns are the parallel force and
+optimisation step. Lengths must increase within each step. For a
+descriptor map, =from_descriptor_cloud= uses distances to two reference
+structures in descriptor space to define a basin coordinate.
+
+- [[file:create_neb_figures.org][Plot the one-dimensional profile]]
+- [[file:create_landfold_fes.org][Inspect an occupancy grid]]
+- [[file:../reference/plotting_api.org][Plotting API]]
