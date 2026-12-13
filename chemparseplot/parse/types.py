@@ -75,7 +75,7 @@ class OrcaNebResult(DataclassMapping):
     grad_r: np.ndarray | None = None
     grad_p: np.ndarray | None = None
     forces: list[np.ndarray | None] | None = None
-    converged: bool = False
+    converged: bool | None = False
     n_images: int | None = None
     barrier_forward: float | None = None
     barrier_reverse: float | None = None
@@ -104,7 +104,7 @@ class OrcaNebResult(DataclassMapping):
             grad_r=_maybe_array("grad_r"),
             grad_p=_maybe_array("grad_p"),
             forces=list(forces) if forces is not None else None,
-            converged=bool(data.get("converged", False)),
+            converged=data.get("converged", False),
             n_images=data.get("n_images"),
             barrier_forward=data.get("barrier_forward"),
             barrier_reverse=data.get("barrier_reverse"),

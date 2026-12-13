@@ -10,7 +10,7 @@
 
 Do **not** import ``opi`` in application code for suite-supported workflows.
 
-- ``backend="auto"`` (default): try OPI, then legacy ``.interp`` parsing.
+- ``backend="auto"`` (default): read standalone ``.interp`` or try OPI for a full job.
 - ``backend="opi"``: require OPI (ORCA 6.1+ / ``opi`` package).
 - ``backend="legacy"``: ``.interp`` only.
 
@@ -34,6 +34,7 @@ import numpy as np
 
 from chemparseplot.parse.orca._opi import get_opi_output_class, opi_available
 from chemparseplot.parse.types import OrcaNebResult
+from chemparseplot.units import convert_energy_magnitude
 
 Backend = Literal["auto", "opi", "legacy"]
 
@@ -84,7 +85,8 @@ def parse_orca_neb(
     working_dir
         Directory containing ORCA outputs (default: cwd).
     backend
-        ``auto`` (default): OPI if importable, else legacy ``.interp``.
+        ``auto`` (default): use a standalone ``.interp`` directly. For a full
+        calculation use OPI, falling back to ``.interp`` on import failure.
         ``opi``: require OPI. ``legacy``: ``.interp`` only.
 
     Returns
@@ -101,7 +103,14 @@ def parse_orca_neb(
         working_dir = Path.cwd()
     working_dir = Path(working_dir)
 
-    if backend == "legacy":
+    if backend == "legacy" or (
+        backend == "auto"
+        and (working_dir / f"{basename}.interp").is_file()
+        and not any(
+            (working_dir / f"{basename}{suffix}").is_file()
+            for suffix in (".property.json", ".property.txt", ".gbw", ".json")
+        )
+    ):
         return _require_fallback(basename, working_dir)
 
     if backend in ("auto", "opi"):
@@ -271,12 +280,14 @@ def parse_orca_neb_fallback(
 ) -> OrcaNebResult | None:
     """Parse ORCA NEB using legacy regex parsing (ORCA < 6.1).
 
-    Falls back to parsing .interp files if OPI is not available.
+    Images in the final iteration supply the energies and barriers in eV.
+    This file supplies neither convergence nor an ORCA version.
 
     Returns
     -------
     OrcaNebResult or None
-        NEB data if successful, None if parsing fails
+        NEB data, or None if the file or image table is absent. A malformed
+        image raises ValueError.
     """
     from chemparseplot.parse.orca.neb.interp import extract_interp_points
 
@@ -287,30 +298,20 @@ def parse_orca_neb_fallback(
     if not interp_file.exists():
         return None
 
-    try:
-        text = interp_file.read_text()
-        data = extract_interp_points(text)
-
-        if not data:
-            return None
-
-        # Extract last iteration
-        last_iter = data[-1]
-        energies = last_iter.nebpath.energy.magnitude
-
-        return OrcaNebResult(
-            energies=np.asarray(energies),
-            rmsd_r=None,
-            rmsd_p=None,
-            grad_r=None,
-            grad_p=None,
-            forces=None,
-            converged=True,
-            n_images=len(energies),
-            barrier_forward=None,
-            barrier_reverse=None,
-            source="legacy_interp",
-            orca_version="<6.1",
-        )
-    except Exception:
+    data = extract_interp_points(interp_file.read_text())
+    if not data:
         return None
+
+    last = data[-1].nebpath
+    energies = convert_energy_magnitude(last.energy.magnitude, "eV", source_unit="hartree")
+    if len(energies) < 2:
+        msg = f"Expected both endpoint images in {interp_file}"
+        raise ValueError(msg)
+    peak = float(energies.max())
+    return OrcaNebResult(
+        energies=energies,
+        converged=None,
+        barrier_forward=peak - float(energies[0]),
+        barrier_reverse=peak - float(energies[-1]),
+        source="legacy_interp",
+    )
