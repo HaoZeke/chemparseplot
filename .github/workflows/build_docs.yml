@@ -33,6 +33,8 @@ jobs:
       - name: Export org to RST
         run: emacs --batch --load export.el
         working-directory: docs
+      - name: Verify the manual figures
+        run: uv run --no-project python docs/fetch_figures.py --output doc/source/_figures
       - name: Build docs
         run: uv run sphinx-build doc/source doc/build/html
       - name: Stage the public manual without Sphinx caches
