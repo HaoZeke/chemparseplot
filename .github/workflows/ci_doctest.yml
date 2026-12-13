@@ -15,7 +15,17 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run tutorial doctests
+      - name: Calculate the tutorial band
         run: |
-          uv run --locked --extra plot --extra neb --extra compute --with scipy python scripts/run_org_doctests.py \
-            docs/orgmode/tutorials/*.org
+          curl -fsSL "https://raw.githubusercontent.com/HaoZeke/rgpycrumbs/a9c67f6056a09437fbea2b5aebbbbaade8f63e10/examples/neb/cluster_rotation.py" -o cluster_rotation.py
+          echo "7b385f0ef638c0855c33e6b92d089a02109c6d31beb063f51b431d0c676255bd  cluster_rotation.py" | sha256sum -c -
+          uv run --script cluster_rotation.py cluster
+
+      - name: Run tutorial doctests
+        env:
+          JAX_ENABLE_X64: "True"
+          MPLBACKEND: Agg
+        run: |
+          uv run --locked --extra plot --extra neb --extra compute --extra rings \
+            --with scipy --with jax --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
+            python scripts/run_org_doctests.py docs/orgmode/tutorials/*.org
