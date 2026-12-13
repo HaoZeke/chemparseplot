@@ -102,3 +102,16 @@ jobs:
         run: |
           uv run --no-project --with-editable '.[plot,neb,compute,opi]' --with scipy \
             --with "$INTERFACE" python scripts/check_orca_band.py
+
+  projected-observations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          python-version: "3.12"
+      - name: Check rotations, Cartesian derivatives and minimum images
+        run: |
+          uv run --no-project --with-editable '.[neb,compute]' --with scipy \
+            --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
+            python scripts/check_observations.py
