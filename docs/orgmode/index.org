@@ -5,6 +5,7 @@
 #+begin_export rst
 :description: Parse computational chemistry output and plot reaction paths, energy scans and molecular structures with chemparseplot. Explore Python examples and API guides.
 :cover: https://chemparseplot.rgoswami.me/_images/chemparseplot_logo.png
+
 ``chemparseplot``: Chemical Parsers and Plotters
 ================================================
 
