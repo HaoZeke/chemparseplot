@@ -656,7 +656,13 @@ def _frame(readcon, positions, forces, *, energy, z, cell, metadata, moving=None
                 **kwargs,
             )
         )
-    return readcon.ConFrame(lengths, angles, atoms, metadata=meta)
+    frame = readcon.ConFrame(lengths, angles, atoms, metadata=meta)
+    # Some writers group species in the constructor. An in-memory band
+    # must keep the same indexing as its coordinates and force arrays.
+    order = _file_order(frame)
+    if hasattr(readcon, "subframe") and not np.array_equal(order, np.arange(natoms)):
+        return readcon.subframe(frame, order.tolist())
+    return frame
 
 
 def _readcon():

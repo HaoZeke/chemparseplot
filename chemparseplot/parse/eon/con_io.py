@@ -71,17 +71,42 @@ def _metadata_dict(frame: Any) -> dict[str, Any]:
     return dict(metadata or {})
 
 
-def _clone_frame(frame: Any) -> Any:
-    """Copy a frame through the ``ConFrame`` constructor so Atom sections travel."""
+def _clone_frame(frame: Any, *, metadata: dict | None = None) -> Any:
+    """Keep row order and per-atom sections on a copy, including signed spreads."""
     readcon = _readcon()
-    return readcon.ConFrame(
+    atoms = list(frame.atoms)
+    signed = any(
+        atom.has_spread and min(atom.sx, atom.sy, atom.sz) < 0 for atom in atoms
+    )
+    if not signed and metadata is None and hasattr(readcon, "subframe"):
+        return readcon.subframe(frame, list(range(len(atoms))))
+    # A legacy signed section can exist in memory even though the CON writer
+    # requires nonnegative spreads. Preserve every bit on a translated copy.
+    if signed:
+        fields = (
+            "symbol x y z fixed atom_id mass vx vy vz fx fy fz energy "
+            "charge spin mx my mz dx dy dz"
+        ).split()
+        atoms = [
+            readcon.Atom(**{k: getattr(atom, k) for k in fields if hasattr(atom, k)})
+            for atom in atoms
+        ]
+    clone = readcon.ConFrame(
         frame.cell,
         frame.angles,
-        list(frame.atoms),
+        atoms,
         frame.prebox_header,
         frame.postbox_header,
-        _metadata_dict(frame),
+        _metadata_dict(frame) if metadata is None else metadata,
     )
+    if hasattr(readcon, "subframe"):
+        rows = {atom.atom_id: i for i, atom in enumerate(clone.atoms)}
+        if len(rows) == len(atoms):
+            clone = readcon.subframe(clone, [rows[a.atom_id] for a in atoms])
+    if signed:
+        for src, dst in zip(frame.atoms, clone.atoms, strict=True):
+            dst.sx, dst.sy, dst.sz = src.sx, src.sy, src.sz
+    return clone
 
 
 def read_con_frames(path: str | Path) -> list[Any]:
@@ -110,11 +135,18 @@ def iter_corpus_frames(
     from readcon_db import ConCorpus
 
     corpus = ConCorpus(str(path), readonly=True)
+    readcon = _readcon()
     keys = corpus.select(
         traj_id=trajectory, require_energy=require_energy, require_forces=require_forces
     )
     for trajectory_id, frame_index in sorted(keys):
-        yield corpus.get_frame(trajectory_id, frame_index)
+        # get_frame may return a geometry-only StoredFrame. Decode one
+        # selected record at a time to retain units, energy, forces and IDs.
+        if hasattr(corpus, "get_frame_text"):
+            record = corpus.get_frame_text(trajectory_id, frame_index)
+            yield readcon.read_con_string(record)[0]
+        else:
+            yield corpus.get_frame(trajectory_id, frame_index)
 
 
 def observation_archive_writer(
@@ -364,6 +396,19 @@ def _normalize_box_headers(frame: Any) -> Any:
     return clone
 
 
+def _with_integer_indices(frame: Any) -> Any:
+    """Generic scalar setters store floats even for integral CON indices."""
+    meta = frame.metadata
+    updates = {}
+    for key in ("neb_bead", "neb_band", "frame_index"):
+        value = meta.get(key)
+        if isinstance(value, float) and value.is_integer() and value >= 0:
+            updates[key] = int(value)
+    if updates:
+        return _clone_frame(frame, metadata={**_metadata_dict(frame), **updates})
+    return frame
+
+
 def write_con_frames(path: str | Path, frames: Sequence[Any]) -> Path:
     """Write ``ConFrame`` objects to *path* via ``readcon.write_con``.
 
@@ -372,7 +417,7 @@ def write_con_frames(path: str | Path, frames: Sequence[Any]) -> Path:
     readcon = _readcon()
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    readcon.write_con(str(out), list(frames))
+    readcon.write_con(str(out), [_with_integer_indices(frame) for frame in frames])
     return out
 
 
