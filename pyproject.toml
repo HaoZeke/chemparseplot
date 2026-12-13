@@ -50,14 +50,14 @@ doc = [
   "sphinxcontrib-apidoc>=0.4",
 ]
 plot = ["cmcrameri>=1.7", "matplotlib>=3.8.2"]
-# readcon>=0.14.5 required for eOn 3.2+ con_spec_version=3 output; the
-# 0.13 parser rejects those files with UnsupportedSpecVersion.
+# The corpus library declares its matching CON writer. Its native decoder
+# must understand the record format emitted by the selected readcon.
 neb = [
   "ase>=3.22",
   "h5py>=3.0",
   "polars>=0.20",
   "readcon>=0.17.1",
-  "readcon-db>=0.2.0",
+  "readcon-db>=0.3.1",
 ]
 xyzrender = ["xyzrender>=0.3.8", "resvg-py>=0.5.0"]
 solvis = ["solvis-tools>=0.1.5"]
@@ -81,7 +81,7 @@ test = [
   "pytest>=7.4.3",
   "pytest-cov>=4.1.0",
   "readcon>=0.17.1",
-  "readcon-db>=0.2.0",
+  "readcon-db>=0.3.1",
   "rgpycrumbs",
   "scipy>=1.11",
   "xyzrender>=0.3.8",
