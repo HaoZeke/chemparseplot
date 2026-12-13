@@ -26,6 +26,7 @@ from chemparseplot import please_cite
 
 __all__ = [
     "CON_SUFFIXES",
+    "find_job_corpus",
     "frame_energy_ev",
     "frame_positions_angstrom",
     "frame_unit_scales",
@@ -122,6 +123,16 @@ def read_con_frames(path: str | Path) -> list[Any]:
 def iter_con_frames(path: str | Path) -> Iterator[Any]:
     """Yield CON frames without retaining the complete trajectory."""
     yield from _readcon().iter_con(str(path))
+
+
+def find_job_corpus(directory: str | Path = ".") -> Path | None:
+    """Locate eOn's job corpus without creating or opening a database.
+
+    A single band archive or another database in the job directory must
+    be selected explicitly. The trajectory reader verifies the contents.
+    """
+    path = Path(directory) / "readcon.db"
+    return path if path.is_dir() else None
 
 
 def iter_corpus_frames(
