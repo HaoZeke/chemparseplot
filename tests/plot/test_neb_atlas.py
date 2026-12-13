@@ -15,8 +15,7 @@ from chemparseplot.plot.neb_viewer import write_neb_atlas
 
 def test_atlas_uses_one_measured_profile_and_one_grid(tmp_path):
     atoms = [
-        Atoms("COH", positions=[[0, 0, 0], [1.2, 0, 0], [x, 1, 0]])
-        for x in (0, 0.6, 1.2)
+        Atoms("COH", positions=[[0, 0, 0], [1.2, 0, 0], [x, 1, 0]]) for x in (0, 0.6, 1.2)
     ]
     data = fit_neb_map(
         [0, 0.4, 0.6],
