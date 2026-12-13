@@ -161,7 +161,7 @@ The actual publish step is already handled by the tag-triggered `.github/workflo
 Run the block as one bash script, since it exits at the first failing command.
 
     set -euo pipefail
-    
+
     # 1. Run the same checks the tag workflow expects
     #    --frozen uses uv.lock as committed and never rewrites it
     uv sync --frozen --extra test --extra plot --extra release
@@ -171,7 +171,7 @@ Run the block as one bash script, since it exits at the first failing command.
     # Emacs 30 writes doc/source/index.rst. Sphinx reads that file.
     (cd docs && emacs --batch --load export.el)
     uv run --frozen sphinx-build doc/source/ doc/build
-    
+
     # 2. Preview the next semantic version from Conventional Commits
     #    towncrier headings use X.Y.Z, while the git tag stays vX.Y.Z
     if ! NEXT="$(cog bump --dry-run --auto)"; then
@@ -183,20 +183,20 @@ Run the block as one bash script, since it exits at the first failing command.
       exit 1
     fi
     NEXT="${NEXT#v}"
-    
+
     # 3. Aggregate towncrier fragments into the changelog
     uvx towncrier build --version "$NEXT"
-    
+
     # 4. Commit the release notes (historically: release: vX.Y.Z)
     #    towncrier stages CHANGELOG.md and git-removes the consumed fragments;
     #    --ignore-unmatch keeps git rm from failing once that removal is staged
     git add CHANGELOG.md
     git rm -r -q --ignore-unmatch doc/release/upcoming_changes
     git commit -m "release: v$NEXT"
-    
+
     # 5. Apply the release tag (hatch-vcs reads the version from tags)
     cog bump --auto
-    
+
     # 6. Push main and tags; CI publishes from the tag
     git push origin main --tags
 
