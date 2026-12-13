@@ -10,7 +10,9 @@ or pull the full parse package graph until needed.
 
 from __future__ import annotations
 
+import atexit
 import importlib
+import os
 from typing import TYPE_CHECKING, Any
 
 from chemparseplot._citations import (
@@ -46,7 +48,27 @@ def please_cite(key: str = "chemparseplot_software") -> None:
     _please_cite(key)
 
 
-_enable_atexit_citations()
+
+def _write_tool_references(directory: str) -> None:
+    """Let the launcher report a successful run, using the worker's own versions."""
+    from pathlib import Path
+
+    from chemparseplot import _citations
+
+    if _citations.is_suppressed() or not _citations.get_citations(include_always=False):
+        return
+    root = Path(directory)
+    with (root / _citations.BIBTEX_FILENAME).open("x", encoding="utf-8") as bib:
+        bib.write(citation_bibtex())
+    with (root / "chemparseplot.txt").open("x", encoding="utf-8") as note:
+        note.write(_citations.format_banner())
+
+
+_tool_report = os.environ.get("_RG_TOOL_REFERENCES")
+if _tool_report:
+    atexit.register(_write_tool_references, _tool_report)
+else:
+    _enable_atexit_citations()
 
 if TYPE_CHECKING:
     from chemparseplot import parse as parse
