@@ -598,3 +598,33 @@ def test_older_gprn_band_con_holds_gradients(gpridge_file, tmp_path):
     readcon.write_con(str(con), legacy)
     back = read_band(con, atomic_numbers=Z)
     np.testing.assert_allclose(back.forces, band.forces, atol=1e-9)
+
+
+@pytest.mark.parametrize("layout", [CHEMGP, GPRIDGE])
+def test_computed_band_is_self_contained(layout, gpridge_file, tmp_path):
+    from dataclasses import replace
+
+    band = read_band(gpridge_file, atomic_numbers=Z, cell=[7, 8, 9])
+    band = replace(band, moving=np.array([True, False, True]))
+    obs = read_observations(gpridge_file, atomic_numbers=Z, cell=[7, 8, 9])
+    out = tmp_path / "computed.h5"
+    bad = replace(obs, atomic_numbers=np.array([8, 1, 1]))
+    with pytest.raises(ValueError, match="atom identities"):
+        band_h5.write_band_h5(band, out, observations=bad)
+    assert not out.exists()
+    band_h5.write_band_h5(band, out, layout=layout, observations=obs)
+    back = read_band(out)
+    np.testing.assert_array_equal(back.atomic_numbers, Z)
+    np.testing.assert_array_equal(back.cell, band.cell)
+    np.testing.assert_array_equal(back.moving, band.moving)
+    np.testing.assert_array_equal(back.forces, band.forces)
+    np.testing.assert_array_equal(read_observations(out).energies, obs.energies)
+    with pytest.raises(FileExistsError):
+        band_h5.write_band_h5(band, out)
+
+
+def test_convert_readcon_band_to_hdf5(gpridge_file, tmp_path):
+    band = _band_with_summary(gpridge_file)
+    con = write_band_con(band, tmp_path / "reaction.con")
+    out = convert_layout(con, tmp_path / "converted.h5", CHEMGP)
+    np.testing.assert_allclose(read_band(out).energies, band.energies)

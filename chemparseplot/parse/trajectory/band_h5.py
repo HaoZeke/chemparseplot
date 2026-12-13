@@ -76,6 +76,7 @@ __all__ = [
     "read_band",
     "read_observations",
     "write_band_con",
+    "write_band_h5",
     "write_observation_archive",
 ]
 
@@ -448,7 +449,15 @@ def read_band(
         if layout == CHEMGP:
             arrays, file_z, file_cell = _read_chemgp_band(f)
         else:
-            arrays, file_z, file_cell = _read_gpridge_band(f), None, None
+            arrays = _read_gpridge_band(f)
+            file_z = f["metadata/atomic_numbers"][()] if "metadata/atomic_numbers" in f else None
+            file_cell = f["metadata/cell"][()] if "metadata/cell" in f else None
+        if "metadata/moving" in f:
+            moving = np.asarray(f["metadata/moving"], dtype=bool).reshape(-1)
+            if moving.size != arrays["positions"].shape[1]:
+                msg = "metadata/moving must contain one flag per atom"
+                raise ValueError(msg)
+            arrays["moving"] = moving
     z, c = _resolve_structure(
         h5_file,
         arrays["positions"].shape[1],
@@ -884,6 +893,75 @@ def _write_gpridge(f, band: NebBand, obs: Observations | None) -> None:
         _write_training(f, obs)
 
 
+def write_band_h5(
+    band: NebBand,
+    dst: str | Path,
+    *,
+    layout: Layout = CHEMGP,
+    observations: Observations | None = None,
+) -> Path:
+    """Save a computed band and optional oracle data in a new HDF5 file.
+
+    Keep element identities, cell and constraints in the file. The optional
+    observations must use the band's atom order. Missing observed energies
+    are represented by NaN, as in gpridge training archives.
+    """
+    if layout not in (CHEMGP, GPRIDGE):
+        msg = f"unknown layout {layout!r}: use {CHEMGP!r} or {GPRIDGE!r}"
+        raise ValueError(msg)
+    if band.positions.ndim != 3 or band.positions.shape[-1] != 3 or not band.positions.size:
+        msg = "Expected nonempty band positions with shape (images, atoms, 3)"
+        raise ValueError(msg)
+    if band.energies.shape != (band.n_images,) or not np.isfinite(band.energies).all():
+        msg = "Expected one finite energy per image"
+        raise ValueError(msg)
+    if not np.isfinite(band.positions).all() or (
+        band.gradients is not None
+        and (band.gradients.shape != band.positions.shape or not np.isfinite(band.gradients).all())
+    ):
+        msg = "Expected finite Cartesian coordinates and matching gradients"
+        raise ValueError(msg)
+    if band.atomic_numbers is not None and np.shape(band.atomic_numbers) != (band.natoms,):
+        msg = "Expected one atomic number per atom"
+        raise ValueError(msg)
+    if band.moving is not None and np.shape(band.moving) != (band.natoms,):
+        msg = "Expected one moving flag per atom"
+        raise ValueError(msg)
+    if band.cell is not None and (np.shape(band.cell) != (3, 3) or not np.isfinite(band.cell).all()):
+        msg = "Expected a finite 3 by 3 cell"
+        raise ValueError(msg)
+    if observations is not None:
+        obs = observations
+        if (
+            obs.energies.ndim != 1
+            or obs.positions.shape != (len(obs), band.natoms, 3)
+            or obs.gradients.shape != obs.positions.shape
+            or not np.isfinite(obs.positions).all()
+            or not np.isfinite(obs.gradients).all()
+            or np.isinf(obs.energies).any()
+        ):
+            msg = "Observation coordinates, gradients and energies must match the band"
+            raise ValueError(msg)
+        if obs.atomic_numbers is not None and not np.array_equal(obs.atomic_numbers, band.atomic_numbers):
+            msg = "Observation atom identities must match the band in file order"
+            raise ValueError(msg)
+        if obs.cell is not None and not np.array_equal(obs.cell, band.cell):
+            msg = "Observation cell must match the band"
+            raise ValueError(msg)
+    with _h5py().File(dst, "x") as handle:
+        if layout == CHEMGP:
+            _write_chemgp(handle, band, observations)
+        else:
+            _write_gpridge(handle, band, observations)
+            if band.atomic_numbers is not None:
+                handle["metadata/atomic_numbers"] = np.asarray(band.atomic_numbers, dtype=np.int32)
+            if band.cell is not None:
+                handle["metadata/cell"] = np.asarray(band.cell).reshape(9)
+        if band.moving is not None:
+            handle["metadata/moving"] = np.asarray(band.moving, dtype=bool)
+    return Path(dst)
+
+
 def convert_layout(
     src: str | Path,
     dst: str | Path,
@@ -906,10 +984,9 @@ def convert_layout(
         raise ValueError(msg)
     band = read_band(src, atomic_numbers=atomic_numbers, cell=cell)
     obs = None
-    with _h5py().File(src, "r") as f:
-        has_training = "training" in f
-    if has_training:
-        obs = read_observations(src, atomic_numbers=band.atomic_numbers, cell=band.cell)
-    with _h5py().File(dst, "x") as f:
-        (_write_chemgp if to == CHEMGP else _write_gpridge)(f, band, obs)
-    return Path(dst)
+    if not _is_readcon_path(src):
+        with _h5py().File(src, "r") as f:
+            has_training = "training" in f
+        if has_training:
+            obs = read_observations(src, atomic_numbers=band.atomic_numbers, cell=band.cell)
+    return write_band_h5(band, dst, layout=to, observations=obs)
