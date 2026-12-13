@@ -269,6 +269,66 @@ def _ops_frame(atoms):
     )
 
 
+def _aligned_delta(frame, reference):
+    from readcon_ops import internal_motion
+
+    aligned = internal_motion(frame, reference)
+    delta = frame.r - aligned.r
+    if frame.periodic:
+        from ase.geometry import find_mic
+
+        delta, _ = find_mic(delta, frame.box, frame.pbc)
+    rmsd = np.linalg.norm(delta) / np.sqrt(len(frame))
+    return float(rmsd), delta
+
+
+def observation_landscape(observations, final: NebStep):
+    """Project GPRidge oracle rows into the band frame with readcon-ops.
+
+    The gradients live in each observation's Cartesian frame. Fit both
+    endpoints into that frame before evaluating the RMSD Jacobian. This
+    preserves the force directions under arbitrary rigid rotations.
+    """
+    from chemparseplot.parse.neb_utils import create_landscape_dataframe
+
+    reactant, product = final.atoms[0], final.atoms[-1]
+    if observations.atomic_numbers is not None and not np.array_equal(
+        observations.atomic_numbers, reactant.numbers
+    ):
+        msg = "Observation atom order differs from the band"
+        raise ValueError(msg)
+    ref = _ops_frame(reactant)
+    product = _ops_frame(product)
+    keep = np.isfinite(observations.energies)
+    energies = observations.energies[keep] - final.energy[0]
+    points = np.empty((len(energies), 2))
+    slopes = np.empty_like(points)
+    for i, (xyz, gradient) in enumerate(
+        zip(observations.positions[keep], observations.gradients[keep], strict=True)
+    ):
+        if xyz.shape != reactant.positions.shape or gradient.shape != xyz.shape:
+            msg = "Observations require one position and gradient per band atom"
+            raise ValueError(msg)
+        site = ref.copy()
+        site.r[:] = xyz
+        columns = []
+        threshold = 1e-12
+        for j, endpoint in enumerate((ref, product)):
+            distance, delta = _aligned_delta(site, endpoint)
+            points[i, j] = distance
+            columns.append(
+                delta.ravel() / (len(site) * distance)
+                if distance > threshold
+                else np.zeros(delta.size)
+            )
+        slopes[i] = np.linalg.lstsq(
+            np.column_stack(columns), gradient.ravel(), rcond=None
+        )[0]
+    return create_landscape_dataframe(
+        points[:, 0], points[:, 1], slopes[:, 0], slopes[:, 1], energies, -1
+    )
+
+
 def native_rmsd(atoms, endpoints):
     """Two endpoint distances for one atom correspondence using readcon-ops.
 
@@ -276,8 +336,6 @@ def native_rmsd(atoms, endpoints):
     Periodic structures lose mean minimum-image translation. All inputs
     must use the same atom order, as in :func:`read_neb_history`.
     """
-    from readcon_ops import internal_motion
-
     first, last = endpoints
     sites = [_ops_frame(image) for image in atoms]
     result = []
@@ -286,7 +344,7 @@ def native_rmsd(atoms, endpoints):
         if any(site.names != ref.names for site in sites):
             msg = "Native RMSD requires the same atom identities at both endpoints"
             raise ValueError(msg)
-        result.append(np.array([internal_motion(ref, site).rmsd for site in sites]))
+        result.append(np.array([_aligned_delta(site, ref)[0] for site in sites]))
     return tuple(result)
 
 
