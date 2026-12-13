@@ -29,6 +29,8 @@ class EonSaddleResults:
     pes_calls: int | None = None
     iter_steps: int | None = None
     saddle_energy: float | None = None
+    reactant_energy: float | None = None
+    time_seconds: float | None = None
 
     @property
     def terminal_only(self) -> bool:
@@ -118,21 +120,36 @@ def _read_results_dat(eresp: Path) -> EonSaddleResults | None:
     if not respth.exists():
         return None
 
-    rdat = respth.read_text()
-    termination_int = int(re.search(r"(\d+) termination_reason", rdat).group(1))
-    termination_reason = EONSaddleStatus.from_value(termination_int)
-    termination_status = str(termination_reason).split(".")[-1]
-    if termination_reason != EONSaddleStatus.GOOD:
-        return EonSaddleResults(termination_status=termination_status)
+    # eOn writes value first for result fields and key first for timings.
+    data = {}
+    for line in respth.read_text().splitlines():
+        fields = line.split()
+        if len(fields) == 2:
+            if fields[0] == "time_seconds":
+                data[fields[0]] = fields[1]
+            else:
+                data[fields[1]] = fields[0]
 
-    return EonSaddleResults(
-        termination_status=termination_status,
-        pes_calls=int(re.search(r"(\d+) total_force_calls", rdat).group(1)),
-        iter_steps=int(re.search(r"(\d+) iterations", rdat).group(1)),
-        saddle_energy=float(
-            re.search(r"(-?\d+\.\d+) potential_energy_saddle", rdat).group(1)
-        ),
-    )
+    try:
+        status = EONSaddleStatus.from_value(int(data["termination_reason"]))
+        if status != EONSaddleStatus.GOOD:
+            return EonSaddleResults(termination_status=status.name)
+
+        return EonSaddleResults(
+            termination_status=status.name,
+            pes_calls=int(data["total_force_calls"]),
+            iter_steps=int(data["iterations"]),
+            saddle_energy=float(data["potential_energy_saddle"]),
+            reactant_energy=(
+                float(data["potential_energy_reactant"])
+                if "potential_energy_reactant" in data
+                else None
+            ),
+            time_seconds=float(data["time_seconds"]) if "time_seconds" in data else None,
+        )
+    except (ValueError, KeyError) as exc:
+        msg = f"Invalid or missing saddle result in {respth}: {exc}"
+        raise ValueError(msg) from exc
 
 
 def _find_log_file(eresp: Path) -> Path | None:
@@ -259,22 +276,24 @@ def _extract_saddle_info(
 def _get_methods(eresp: Path) -> DimerOpt:
     _conf = configparser.ConfigParser()
     _conf.read(eresp / "config.ini")
-    if _conf["Saddle Search"]["min_mode_method"] == "gprdimer":
+    method = _conf.get("Saddle Search", "min_mode_method", fallback=None)
+    if method is None:
+        return DimerOpt(saddle="unspecified", rot="n/a", trans="n/a")
+    if method == "gprdimer":
         return DimerOpt(
             saddle="GPRD",
             rot=_conf["GPR Dimer"]["rotation_opt_method"],
             trans=_conf["GPR Dimer"]["translation_opt_method"],
         )
-    elif _conf["Saddle Search"]["min_mode_method"] == "dimer":
+    if method == "dimer":
         return DimerOpt(
             saddle="IDimer",
             # XXX: This is basically the default
-            rot=_conf["Dimer"].get("opt_method", "cg"),
-            trans=_conf["Optimizer"]["opt_method"],
+            rot=_conf.get("Dimer", "opt_method", fallback="cg"),
+            trans=_conf.get("Optimizer", "opt_method", fallback="n/a"),
         )
-    else:
-        errmsg = "Clearly wrong.."
-        raise ValueError(errmsg)
+    errmsg = f"Unrecognized saddle min_mode_method: {method}"
+    raise ValueError(errmsg)
 
 
 def parse_eon_saddle(eresp: Path, rloc: "SpinID") -> "SaddleMeasure":
@@ -318,13 +337,27 @@ def parse_eon_saddle(eresp: Path, rloc: "SpinID") -> "SaddleMeasure":
     # 2. Find the log file
     log_file = _find_log_file(eresp)
     if log_file is None:
+        # A self-contained results table supplies both endpoints in eV.
+        reactant = results_data.reactant_energy
+        saddle = results_data.saddle_energy
+        measured = (
+            reactant is not None
+            and saddle is not None
+            and np.isfinite(reactant)
+            and np.isfinite(saddle)
+        )
         return SaddleMeasure(
             pes_calls=results_data.pes_calls,
             iter_steps=results_data.iter_steps,
             saddle_energy=results_data.saddle_energy,
-            tot_time=0.0,
-            saddle_fmax=0.0,
-            success=False,
+            tot_time=(
+                results_data.time_seconds
+                if results_data.time_seconds is not None
+                else np.nan
+            ),
+            init_energy=reactant if reactant is not None else np.nan,
+            barrier=saddle - reactant if measured else np.nan,
+            success=bool(measured),
             method=meth.saddle,
             dimer_rot=meth.rot,
             dimer_trans=meth.trans,
