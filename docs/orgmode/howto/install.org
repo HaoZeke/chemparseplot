@@ -1,208 +1,89 @@
 #+TITLE: Installation Guide
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
-#+EMAIL: rgoswami@ieee.org
-#+OPTIONS: toc:t num:nil
+#+OPTIONS: toc:nil num:nil ^:nil
 
-* Installation Guide
+* Start with a figure
 
-Install chemparseplot using your preferred package manager.
-
-** Requirements
-
-- Python 3.10, 3.11, or 3.12
-- pip, uv, pixi, or conda
-
-** Quick Install
-
-*** Using pip
+Use Python 3.11 or newer. In a project managed with uv, add the
+plotting and band readers together. The compute extra provides
+rgpycrumbs. SciPy supplies the interpolator.
 
 #+begin_src bash
-# Basic installation
-pip install chemparseplot
-
-# With plotting support
-pip install "chemparseplot[plot]"
-
-# With all optional dependencies
-pip install "chemparseplot[all]"
+uv add 'chemparseplot[plot,neb,compute]' scipy
 #+end_src
 
-*** Using uv
+For a single script, run the [[file:../tutorials/orca_neb.org][seven-image example]] in a file called
+=band.py=. The following command also works outside a project.
 
 #+begin_src bash
-uv add chemparseplot
+uv run --no-project --with 'chemparseplot[plot,neb,compute]' --with scipy band.py
 #+end_src
 
-*** Using pixi
+#+begin_export rst
+.. figure:: /_figures/chemparseplot/orca-images-web.png
+   :alt: Seven points on a curve. Image three peaks at 0.272 eV and the product lies 0.054 eV below the reactant.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/3a1e02d85183334af7cc4c4a9aa7291e37a957f5/chemparseplot/orca-images.pdf
+
+   The square marks the highest image. The line interpolates the seven
+   energies. Select the figure for the vector PDF.
+#+end_export
+
+The example writes =orca-images.pdf= and =orca-images.png=. It needs
+no ORCA executable. For an example that calculates its own energies,
+[[file:../tutorials/journal_figure.org][move a gold atom across aluminium]].
+
+** Other environments
+
+Choose the command for your package manager.
 
 #+begin_src bash
-pixi add chemparseplot
+# pip in the active environment
+python -m pip install 'chemparseplot[plot,neb,compute]' scipy
+
+# pixi in a project with Python
+pixi add --pypi 'chemparseplot[plot,neb,compute]' scipy
 #+end_src
 
-*** Using conda
+** Select the dependencies for your data
+
+| Input or output | Extra | What it provides |
+|-----------------+-------+------------------|
+| Text tables | Base package | Numerical arrays and quantities with units |
+| Profiles | =plot= | Matplotlib and scientific colour maps |
+| NEB bands | =neb= | ASE, h5py, Polars, readcon and readcon-db |
+| Optional computations | =compute= | The public rgpycrumbs interface |
+| ORCA property table | =opi= | The ORCA Python Interface |
+| Ring tracks | =rings= | d-SEAMS bindings and xyzrender |
+| Structure strips | =xyzrender= | Molecular images in the xyzrender styles |
+
+Install =chemparseplot[all]= for the combined extras. JAX is needed
+for gradient kernels. A compiled IRA module is required for operations
+that match atoms across structures. The sphere renderer can draw
+orthographic views without a separate graphics program.
+
+For ORCA, [[file:parse_orca_neb.org][choose the interface that reads your output]]. For example,
+in an ORCA 6.1 workflow request =orca-pi>=2,<3= alongside the OPI extra.
+
+** Verify the imports
 
 #+begin_src bash
-conda install -c conda-forge chemparseplot
+uv run python -c "from chemparseplot.parse.orca.neb import parse_orca_neb"
+uv run python -c "from chemparseplot.plot.neb import plot_neb_profile"
 #+end_src
 
-** Platform-Specific Instructions
+A successful import returns silently. If Python cannot locate a package,
+check =sys.executable= in the interpreter that runs the script and
+install into that environment.
 
-*** Linux
-
-No special requirements. All features work on Linux.
-
-#+begin_src bash
-# Recommended: use uv for fastest installation
-curl -LsSf https://astral.sh/uv/install.sh | sh
-uv add chemparseplot
-#+end_src
-
-*** macOS
-
-No special requirements. All features work on macOS.
+** Development checkout
 
 #+begin_src bash
-# Using Homebrew Python
-brew install python
-pip install chemparseplot
-#+end_src
-
-*** Windows
-
-Most features work on Windows. Note:
-- OPI requires ORCA 6.1+ for Windows
-- Some parallel features work best with WSL2
-
-#+begin_src bash
-# Using pip
-pip install chemparseplot
-
-# Or using conda
-conda install -c conda-forge chemparseplot
-#+end_src
-
-** Optional Dependencies
-
-*** Plotting (Recommended)
-
-#+begin_src bash
-pip install "chemparseplot[plot]"
-#+end_src
-
-Includes:
-- matplotlib
-- cmcrameri (scientific colormaps)
-
-*** NEB Processing
-
-#+begin_src bash
-pip install "chemparseplot[neb]"
-#+end_src
-
-Includes:
-- ase (Atomic Simulation Environment)
-- h5py (HDF5 support)
-- polars (fast dataframes)
-
-*** ORCA 6.1+ Support
-
-#+begin_src bash
-pip install orca-pi
-#+end_src
-
-Official ORCA Python Interface for parsing ORCA 6.1+ JSON output.
-
-*** All Dependencies
-
-#+begin_src bash
-pip install "chemparseplot[all]"
-#+end_src
-
-** Verification
-
-Test your installation:
-
-#+begin_src bash
-python -c "import chemparseplot; print(chemparseplot.__version__)"
-#+end_src
-
-Expected output: version number (e.g., "0.2.0")
-
-** Troubleshooting
-
-*** "ModuleNotFoundError: No module named 'chemparseplot'"
-
-Ensure you installed in the correct Python environment:
-
-#+begin_src bash
-# Check which Python is being used
-which python
-python --version
-
-# Install in correct environment
-/path/to/python -m pip install chemparseplot
-#+end_src
-
-*** "ImportError: No module named 'matplotlib'"
-
-Install plotting dependencies:
-
-#+begin_src bash
-pip install "chemparseplot[plot]"
-#+end_src
-
-*** "ImportError: No module named 'opi'"
-
-Install OPI for ORCA 6.1+ support:
-
-#+begin_src bash
-pip install orca-pi
-#+end_src
-
-Or use legacy parser for ORCA < 6.1.
-
-*** Installation fails with permission error
-
-Use user installation:
-
-#+begin_src bash
-pip install --user chemparseplot
-#+end_src
-
-Or use virtual environment:
-
-#+begin_src bash
-python -m venv .venv
-source .venv/bin/activate
-pip install chemparseplot
-#+end_src
-
-** Development Installation
-
-For contributing to chemparseplot:
-
-#+begin_src bash
-# Clone repository
 git clone https://github.com/HaoZeke/chemparseplot
 cd chemparseplot
-
-# Install in editable mode with all dependencies
-uv sync --all-extras
-
-# Run tests
-uv run pytest
+uv sync --locked --all-extras
+uv run --locked --all-extras python -m pytest tests/
 #+end_src
 
-See: [[file:../dev/contributing.org][Contributing Guidelines]]
-
-** Next Steps
-
-- [[file:../tutorials/index.org][Tutorials]] - Learn how to use chemparseplot
-- [[file:faq.org][FAQ]] - Common questions
-- [[file:../reference/index.org][Reference]] - API documentation
-
-** See Also
-
-- [[https://chemparseplot.rgoswami.me][Official Documentation]]
-- [[https://github.com/HaoZeke/chemparseplot][GitHub Repository]]
-- [[file:../reference/glossary.org][Glossary]] - Terms and definitions
+- [[file:dev_testing.org][Run the individual test environments]]
+- [[file:../dev/contributing.org][Contribute a reader]]
+- [[file:../reference/index.org][Look up the plotting and parsing interfaces]]

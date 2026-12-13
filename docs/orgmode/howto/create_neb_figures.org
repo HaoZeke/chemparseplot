@@ -5,7 +5,10 @@
 
 * Problem
 
-You have parsed NEB data (eOn or ORCA) and want publication-quality figures for energy profiles, 2D landscapes, and structure galleries.
+In a Diels–Alder reaction the two new bonds can change length at
+different rates. Pick the image with the highest energy and compare
+its structure to the endpoints. Start with one band, then decide
+whether you need a landscape as well.
 
 #+begin_export rst
 .. figure:: /_figures/atlas/reaction-web.png
@@ -19,7 +22,28 @@ You have parsed NEB data (eOn or ORCA) and want publication-quality figures for 
 
 ** Journal Profile
 
-=plot_neb_profile= draws the whole figure in a journal's style: band, barrier, earlier bands and any reference energy.
+Run the example in a checkout of [[https://github.com/HaoZeke/rgpycrumbs/tree/de87b87a6d6781fd59cb842ef33adf2fa7c98a9e/docs/orgmode/tutorials/data/diels_alder][the rgpycrumbs Diels–Alder data]].
+The table gives the image number, cumulative path length in angstrom,
+relative energy in eV and parallel force in eV per angstrom. The CON
+movie supplies one structure per row. Install
+=chemparseplot[plot,neb,compute]= and SciPy.
+
+#+begin_src python
+from pathlib import Path
+import matplotlib.pyplot as plt
+import numpy as np
+from chemparseplot.parse.eon.con_io import read_con_as_ase
+
+data = Path("docs/orgmode/tutorials/data/diels_alder")
+atoms_list = read_con_as_ase(data / "neb_path_014.con")
+image, rc, energy, f_para = np.loadtxt(data / "neb_014.dat", skiprows=1, unpack=True)
+peak = int(energy.argmax())
+print(f"Image {image[peak]:.0f} at {rc[peak]:.3f} Å is {energy[peak]:.3f} eV up")
+#+end_src
+
+The result is image 14 at 3.720 Å and 0.788 eV. For a one-column
+profile use the journal preset. The figure can also include a
+reference energy and a sequence of bands.
 
 #+begin_src python
 from chemparseplot.plot.journal import save_figure
@@ -33,7 +57,11 @@ save_figure(fig, "profile.pdf")
 
 ** Hermite Spline (Default)
 
-Uses cubic Hermite splines with Savitzky-Golay smoothed force derivatives:
+Cubic Hermite interpolation uses the derivative of energy with respect
+to the coordinate on the horizontal axis. Here that derivative is the
+negative parallel force. The example smooths the derivatives over five
+images. A missing force switches the curve to PCHIP. To compare the
+effect on the barrier, [[file:create_energy_representation.org][withhold one image at a time]].
 
 #+begin_src python
 from chemparseplot.plot.journal import journal_figure, save_figure
@@ -44,9 +72,9 @@ fig, ax = journal_figure("jctc")
 
 plot_energy_path(
     ax,
-    rc=rmsd_r,             # reaction coordinate (RMSD from reactant)
-    energy=energies,       # energy array
-    f_para=f_parallel,     # parallel force component
+    rc=rc,
+    energy=energy,
+    f_para=f_para,
     color=RUHI_COLORS["teal"],
     alpha=1.0,
     zorder=10,
@@ -54,9 +82,9 @@ plot_energy_path(
     smoothing=SmoothingParams(window_length=5, polyorder=2),
 )
 
-ax.set_xlabel("RMSD from reactant (\u00c5)")
+ax.set_xlabel("Path length (Å)")
 ax.set_ylabel("Energy (eV)")
-save_figure(fig, "profile.pdf")
+save_figure(fig, "hermite.pdf")
 #+end_src
 
 ** Standard Cubic Spline
@@ -73,14 +101,15 @@ plot_energy_path(
 
 ** Eigenvalue Profile
 
-Plot the lowest eigenvalue along the path (useful for saddle point characterization):
+With the lowest eigenvalue of the Hessian at each image in =eigenvalues=,
+plot it against the same path length on a fresh axis.
 
 #+begin_src python
 from chemparseplot.plot.neb import plot_eigenvalue_path
 
 plot_eigenvalue_path(
     ax,
-    rc=rmsd_r,
+    rc=rc,
     eigenvalue=eigenvalues,
     color=RUHI_COLORS["magenta"],
     alpha=0.8,
@@ -113,12 +142,17 @@ plot_eigenvalue_path(
 
 ** Gradient-Enhanced Matern (Default)
 
+For several iterations, take =df= from [[file:parse_eon_neb.org][the eOn reader]].
+The last iteration supplies the path over the surface. Both layers
+use the same colour scale and the same projection.
+
 #+begin_src python
+import matplotlib.pyplot as plt
 from chemparseplot.plot.neb import plot_landscape_surface, plot_landscape_path_overlay
 
 fig, ax = plt.subplots(figsize=(5.37, 5.37), dpi=200)
 
-plot_landscape_surface(
+surface = plot_landscape_surface(
     ax,
     rmsd_r=df["r"].to_numpy(),
     rmsd_p=df["p"].to_numpy(),
@@ -132,10 +166,11 @@ plot_landscape_surface(
     project_path=True,       # reaction valley projection
 )
 
-# Overlay the colored NEB path
+latest = df.filter(df["step"] == df["step"].max())
 plot_landscape_path_overlay(
     ax,
-    r=latest_r, p=latest_p, z=latest_z,
+    r=latest["r"].to_numpy(), p=latest["p"].to_numpy(), z=latest["z"].to_numpy(),
+    norm=surface.norm,
     cmap="ruhi_diverging",   # the surface's default map
     z_label="Energy (eV)",
     project_path=True,
@@ -235,16 +270,18 @@ fig, (ax_energy, ax_struct) = plt.subplots(
     2, 1, figsize=(7, 6), height_ratios=[3, 1]
 )
 
+plot_neb_profile(rc, energy, f_para, ax=ax_energy)
 plot_structure_strip(
     ax_struct,
-    atoms_list=[atoms_list[0], atoms_list[3], atoms_list[-1]],
-    labels=["Reactant", "TS", "Product"],
+    atoms_list=[atoms_list[0], atoms_list[peak], atoms_list[-1]],
+    labels=["Reactant", f"Image {peak}", "Product"],
     zoom=0.3,
     rotation="0x,90y,0z",
     theme_color="black",
     max_cols=6,
-    renderer="ase",          # or "xyzrender" for ray-traced images
+    renderer="spheres",
 )
+fig.savefig("structures.pdf")
 #+end_src
 
 ** Inset Structure Annotation
@@ -257,25 +294,25 @@ from chemparseplot.plot.neb import plot_structure_inset
 plot_structure_inset(
     ax,
     atoms=atoms_list[3],
-    x=rmsd_r[3],             # data x coordinate
-    y=energies[3],           # data y coordinate
+    x=rc[3],             # data x coordinate
+    y=energy[3],           # data y coordinate
     xybox=(40, 40),          # offset in points
     rad=0.3,                 # arrow curvature
     zoom=0.4,
     rotation="0x,90y,0z",
-    renderer="ase",          # or "xyzrender"
+    renderer="spheres",
 )
 #+end_src
 
 ** xyzrender Backend
 
-For ray-traced structure images, use the xyzrender renderer:
+Install =chemparseplot[xyzrender]= for the xyzrender Python renderer.
+To select it explicitly, replace the strip call above with this one.
 
 #+begin_src python
-# xyzrender stages via rgpycrumbs ensure_import when AUTO_DEPS is on
-# (or: pip install 'xyzrender>=0.1.3'). Uses the Python API, not a PATH binary.
 plot_structure_strip(
-    ax, atoms_list, labels,
+    ax_struct, [atoms_list[0], atoms_list[peak], atoms_list[-1]],
+    ["Reactant", f"Image {peak}", "Product"],
     renderer="xyzrender",
 )
 #+end_src
@@ -361,24 +398,22 @@ The same 2D reaction valley projection works for dimer/saddle search and minimiz
 Requires eOn output with =write_movies=true= and a =climb= movie file.
 Metadata-rich full CON movies are treated as the canonical structured source;
 =climb.dat= remains available as a fallback/export table when the embedded
-metadata is incomplete.
+metadata is incomplete. Provide the compiled IRA module for alignment.
+The parallel force here is a finite difference estimate along the projected
+arc of the movie. Treat it as an estimate when interpreting the surface.
 
 #+begin_src python
+from pathlib import Path
+from rgpycrumbs.api import ensure_import
 from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
 from chemparseplot.parse.neb_utils import calculate_landscape_coords, compute_synthetic_gradients
-from chemparseplot.plot.optimization import plot_optimization_landscape
+from chemparseplot.plot.optimization import estimate_parallel_force, plot_optimization_landscape
 import numpy as np
 import matplotlib.pyplot as plt
 
 traj = load_dimer_trajectory(Path("saddle_job/"))
 
-# Use IRA for RMSD (if available)
-try:
-    from rgpycrumbs._aux import _import_from_parent_env
-    ira_mod = _import_from_parent_env("ira_mod")
-    ira_instance = ira_mod.IRA()
-except ImportError:
-    ira_instance = None
+ira_instance = ensure_import("ira_mod").IRA()
 
 rmsd_a, rmsd_b = calculate_landscape_coords(
     traj.atoms_list, ira_instance, ira_kmax=1.8,
@@ -387,7 +422,7 @@ rmsd_a, rmsd_b = calculate_landscape_coords(
 )
 
 energies = traj.dat_df["delta_e"].to_numpy()
-f_para = -np.gradient(energies)
+f_para = estimate_parallel_force(rmsd_a, rmsd_b, energies)
 grad_a, grad_b = compute_synthetic_gradients(rmsd_a, rmsd_b, f_para)
 
 fig, ax = plt.subplots(figsize=(5.37, 5.37), dpi=200)
