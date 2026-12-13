@@ -276,10 +276,12 @@ def _aligned_delta(frame, reference):
 
     aligned = internal_motion(frame, reference)
     delta = frame.r - aligned.r
-    if frame.periodic:
+    if frame.periodic or reference.periodic:
         from ase.geometry import find_mic
 
-        delta, _ = find_mic(delta, frame.box, frame.pbc)
+        # Match the cell chosen by internal_motion for mixed XYZ and CON inputs.
+        periodic = frame if frame.periodic else reference
+        delta, _ = find_mic(delta, periodic.box, periodic.pbc)
     rmsd = np.linalg.norm(delta) / np.sqrt(len(frame))
     return float(rmsd), delta
 
@@ -301,6 +303,11 @@ def observation_landscape(observations, final: NebStep):
         raise ValueError(msg)
     ref = _ops_frame(reactant)
     product = _ops_frame(product)
+    if observations.cell is not None and ref.periodic and not np.allclose(
+        observations.cell, ref.box, rtol=0, atol=1e-4
+    ):
+        msg = "Observation cell differs from the band"
+        raise ValueError(msg)
     keep = np.isfinite(observations.energies)
     energies = observations.energies[keep] - final.energy[0]
     points = np.empty((len(energies), 2))
@@ -310,6 +317,9 @@ def observation_landscape(observations, final: NebStep):
     ):
         if xyz.shape != reactant.positions.shape or gradient.shape != xyz.shape:
             msg = "Observations require one position and gradient per band atom"
+            raise ValueError(msg)
+        if not (np.isfinite(xyz).all() and np.isfinite(gradient).all()):
+            msg = "Each measured energy requires finite positions and a finite gradient"
             raise ValueError(msg)
         site = ref.copy()
         site.r[:] = xyz
