@@ -644,26 +644,6 @@ def write_band_con(band: NebBand, path: str | Path) -> Path:
     from chemparseplot.parse.eon.con_io import write_con_frames
 
     frames = band_frames(band)
-    summary = {
-        k: (v.item() if hasattr(v, "item") else v)
-        for k, v in band.summary.items()
-        if "/" not in k and np.ndim(v) == 0
-    }
-    ci = summary.get("max_energy_image")
-    last = band.n_images - 1
-    for i, frame in enumerate(frames):
-        meta = dict(frame.metadata)
-        if i == 0:
-            meta["role"] = "reactant"
-            if summary:
-                meta["neb_summary"] = summary
-        elif i == last:
-            meta["role"] = "product"
-        elif ci is not None and i == int(ci):
-            meta["role"] = "climbing"
-        else:
-            meta["role"] = "intermediate"
-        frame.metadata = meta
     return write_con_frames(path, frames)
 
 
@@ -727,16 +707,23 @@ def _readcon():
     return readcon
 
 
-def band_frames(band: NebBand) -> list[Any]:
+def band_frames(band: NebBand, *, band_index: int = 0) -> list[Any]:
     """One ``readcon.ConFrame`` per image, with energy and forces.
 
+    A frame records its role in the band. The reactant also carries the
+    scalar summary, so the in-memory and serialized paths describe the same
+    calculation. Supply the step number with ``band_index``.
+
     Atoms keep the file's order as their ``atom_id``. The metadata carries
-    ``neb_bead`` (the image index) and ``neb_band`` 0. A band without a cell
+    ``neb_bead`` (the image index) and ``neb_band``. A band without a cell
     is written in a box with 10 angstrom padding and ``pbc`` all false.
     """
+    if isinstance(band_index, bool) or not isinstance(band_index, int | np.integer) or band_index < 0:
+        msg = "band_index must be a nonnegative integer"
+        raise ValueError(msg)
     readcon = _readcon()
     forces = band.forces
-    return [
+    frames = [
         _frame(
             readcon,
             band.positions[i],
@@ -744,11 +731,33 @@ def band_frames(band: NebBand) -> list[Any]:
             energy=band.energies[i],
             z=band.atomic_numbers,
             cell=band.cell,
-            metadata={"neb_bead": i, "neb_band": 0},
+            metadata={"neb_bead": i, "neb_band": int(band_index)},
             moving=band.moving,
         )
         for i in range(band.n_images)
     ]
+    summary = {
+        k: (v.item() if hasattr(v, "item") else v)
+        for k, v in band.summary.items()
+        if "/" not in k and np.ndim(v) == 0
+    }
+    ci = summary.get("max_energy_image")
+    last = band.n_images - 1
+    for i, frame in enumerate(frames):
+        meta = dict(frame.metadata)
+        if i == 0:
+            meta["role"] = "reactant"
+            if summary:
+                meta["neb_summary"] = summary
+        elif i == last:
+            meta["role"] = "product"
+        elif ci is not None and i == int(ci):
+            meta["role"] = "climbing"
+        else:
+            meta["role"] = "intermediate"
+        frame.metadata = meta
+    please_cite()
+    return frames
 
 
 def observation_frames(obs: Observations) -> list[Any]:
