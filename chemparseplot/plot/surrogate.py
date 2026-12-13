@@ -1080,6 +1080,7 @@ def plot_reduced_landscape(
             ylim=(-half, half),
             basis=basis,
             variance_label=lambda x: f"relative variance {x:.2g}",
+            variance_threshold=0.5,
             show_variance_contours=show_variance_contours,
             fade_variance_above=fade_variance,
             fade_distance_above=fade_distance,
@@ -1173,7 +1174,7 @@ def plot_reduced_landscape(
             )
         )
     else:
-        norm = plt.Normalize(z_obs.min(), z_obs.max())
+        norm = surf.norm if surf is not None else plt.Normalize(z_obs.min(), z_obs.max())
         ax.scatter(
             s_o,
             d_o,

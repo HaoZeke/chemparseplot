@@ -1435,6 +1435,60 @@ def landscape_colorbar(ax, label):
     return ax.figure.colorbar(scale, ax=ax, fraction=0.046, pad=0.04, label=label)
 
 
+def _variance_labels(ax, contours, xgrid, ygrid, observations, formatter):
+    """Label one branch per variance level away from measured sites.
+
+    Choose a short leader in grid fractions. This keeps the labels clear
+    of data even when a colour bar or molecular strip resizes the axes.
+    """
+    origin = np.array([xgrid.min(), ygrid.min()])
+    extent = np.array([np.ptp(xgrid), np.ptp(ygrid)])
+    if not extent.all():
+        return
+    observations = (observations - origin) / extent
+    tree = KDTree(observations)
+    # Reserve room for the label, and for a key at the lower left.
+    centres = np.stack(
+        np.meshgrid(np.linspace(0.19, 0.81, 19), np.linspace(0.08, 0.92, 24)), axis=-1
+    ).reshape(-1, 2)
+    offsets = np.column_stack((np.linspace(-0.15, 0.15, 9), np.zeros(9)))
+    boxes = centres[:, None, :] + offsets
+    clearance = tree.query(boxes)[0].min(axis=1)
+    occupied = (centres[:, 0] < 0.39) & (centres[:, 1] < 0.2)
+    for level, path in zip(contours.levels, contours.get_paths(), strict=True):
+        points = path.vertices[np.isfinite(path.vertices).all(axis=1)]
+        if not len(points):
+            continue
+        curve = (points - origin) / extent
+        # The leader meets the contour outside the text box.
+        distance, nearest = KDTree(curve).query(centres)
+        delta = np.abs(centres - curve[nearest])
+        inside = (delta[:, 0] < 0.16) & (delta[:, 1] < 0.046)
+        score = (
+            np.abs(distance - 0.078)
+            + np.maximum(0.0, 0.085 - clearance) * 7
+            + occupied * 3.0
+            + inside * 0.4
+        )
+        chosen = int(score.argmin())
+        centre = centres[chosen]
+        dx, dy = np.abs(centres - centre).T
+        occupied |= (dx < 0.36) & (dy < 0.11)
+        leader = ax.annotate(
+            formatter(level),
+            xy=points[nearest[chosen]],
+            xytext=origin + extent * centre,
+            va="center", ha="center", fontsize=8.5, color="#152633", zorder=15,
+            bbox={"boxstyle": "round,pad=0.22", "fc": "white", "ec": "none", "alpha": 0.91},
+            arrowprops={
+                "arrowstyle": "-", "lw": 0.8, "shrinkB": 0, "color": "#152633",
+            },
+        )
+        leader.arrow_patch.set_path_effects(
+            [path_effects.withStroke(linewidth=2.1, foreground="white")]
+        )
+
+
 def plot_landscape_surface(
     ax,
     rmsd_r,
@@ -1908,12 +1962,13 @@ def plot_landscape_surface(
                 alpha=0.78,
                 zorder=12,
             )
-            ax.clabel(
-                v_con,
-                inline=True,
-                fontsize=8,
-                inline_spacing=50,
-                fmt=variance_label or (lambda x: f"rel. variance {x:.2g}"),
+            v_con.set_path_effects(
+                [path_effects.withStroke(linewidth=1.7, foreground="white")]
+            )
+            locations = (s_data, d_data) if project_path else (rmsd_r, rmsd_p)
+            _variance_labels(
+                ax, v_con, xg, yg, np.column_stack(locations),
+                variance_label or (lambda x: f"rel. variance {x:.2g}"),
             )
 
     if show_pts:
