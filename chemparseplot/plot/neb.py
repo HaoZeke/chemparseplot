@@ -470,9 +470,9 @@ def _render_solvis(atoms, rotation="0x,90y,0z", canvas_size=400):
         png_path = png_fh.name
 
     try:
-        import pyvista as pv
+        from chemparseplot.plot.render import _ensure_glx_display
 
-        pv.start_xvfb()  # headless rendering without DISPLAY
+        _ensure_glx_display()
 
         plotter = AtomicPlotter(
             interactive_mode=False,
