@@ -739,6 +739,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
 
 def _figure_key(fig, data, xx, yy, width):
     three_column_width = 0.6
+
     def line(**kw):
         return Line2D([], [], color=_INK, **kw)
 

@@ -136,7 +136,7 @@ def write_neb_explorer(
     )
     rows = "".join(
         f'<tr><th scope="row">{i}</th><td>{x:.7g}</td>'
-        f'<td>{y:.7g}</td><td>{z:.8g}</td></tr>'
+        f"<td>{y:.7g}</td><td>{z:.8g}</td></tr>"
         for i, ((x, y), z) in enumerate(zip(data.positions, data.energy, strict=True))
     )
     template = Path(__file__).with_name("neb_viewer.html").read_text(encoding="utf-8")
