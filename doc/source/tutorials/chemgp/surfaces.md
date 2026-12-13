@@ -19,6 +19,8 @@ a PES contour, GP surrogate progression, NLL landscape, variance overlay,
 trust region illustration, and hyperparameter sensitivity grid.
 
 ```{code-cell} ipython3
+%matplotlib inline
+import matplotlib.pyplot as plt
 import h5py
 import numpy as np
 from pathlib import Path
@@ -98,6 +100,7 @@ fig = plot_surface_contour(
     clamp_hi=5.0,
     contour_step=0.5,
 )
+plt.close(fig)
 fig
 ```
 
@@ -118,6 +121,7 @@ fig = plot_gp_progression(
     width=12.0,
     height=4.0,
 )
+plt.close(fig)
 fig
 ```
 
@@ -142,6 +146,7 @@ fig = plot_nll_landscape(
     grid_grad_norm=grad_norm,
     optimum=optimum,
 )
+plt.close(fig)
 fig
 ```
 
@@ -163,6 +168,7 @@ fig = plot_variance_overlay(
     clamp_lo=-1.0,
     clamp_hi=5.0,
 )
+plt.close(fig)
 fig
 ```
 
@@ -186,6 +192,7 @@ fig = plot_trust_region(
     x_slice, e_true, e_pred, e_std, in_trust,
     train_x=slice_train_x,
 )
+plt.close(fig)
 fig
 ```
 
@@ -209,6 +216,7 @@ for j, ls in enumerate(ls_values, 1):
         panels[f"gp_ls{j}_sv{i}"] = {"E_pred": pred, "E_std": std}
 
 fig = plot_hyperparameter_sensitivity(x_slice, e_true, panels)
+plt.close(fig)
 fig
 ```
 

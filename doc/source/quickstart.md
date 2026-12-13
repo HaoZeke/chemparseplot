@@ -1,126 +1,92 @@
-# Quickstart
+# From a scan to a figure
 
-This guide walks through installing `chemparseplot` and running a minimal
-parsing and plotting example.
+The [ORCA example](tutorials/orca/geomscan.md) contains 33 calculations on
+a pair of hydrogen atoms. Which one has the lowest energy?
 
-```{mermaid}
-flowchart LR
-  A[Install extras] --> B[Parse engine output]
-  B --> C[Build RMSD / energy arrays]
-  C --> D[plot_landscape_surface]
-  D --> E[PDF / PNG]
-```
+![A 33 point scan of the hydrogen bond distance. The lowest sampled energy occurs at 0.671 Å.](/_figures/atlas/hydrogen-web.png)
 
-::::{grid} 2
-:gutter: 2
+## Open the example
 
-:::{grid-item-card} Library path
-:class-card: sd-shadow-sm
-
-`chemparseplot.plot` + optional `SurfaceFitConfig` for dense clouds.
-:::
-
-:::{grid-item-card} CLI suite path
-:class-card: sd-shadow-sm
-
-`rgpycrumbs eon plt-* --config plot.toml` for multi-knob runs.
-:::
-::::
-
-## Installation
-
-The simplest route is via `pip`:
-
-```bash
-pip install chemparseplot
-```
-
-For plotting support, add the `plot` extra:
-
-```bash
-pip install "chemparseplot[plot]"
-```
-
-Or install everything at once:
-
-```bash
-pip install "chemparseplot[all]"
-```
-
-This pulls in [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs)
-automatically, which provides the computational backend (surface fitting,
-interpolation, structure analysis).
-
-### Development install
+Start at the root of a checkout so that the scan and the saddle search
+below are both on disk. The plot extra supplies Matplotlib, and the NEB
+extra includes the trajectory readers.
 
 ```bash
 git clone https://github.com/HaoZeke/chemparseplot
 cd chemparseplot
-uv sync --all-extras
+uv run --extra plot --extra neb --with scipy python
 ```
 
-## Parsing an ORCA geometry scan
+For use with your own files, `uv pip install 'chemparseplot[plot,neb]' scipy`
+installs the same plotting tools into an active environment.
 
-`chemparseplot` ships parsers for several computational chemistry codes.
-Here is a minimal example extracting energies from an ORCA geometry scan
-output:
+## Read the energy table
 
 ```python
-from chemparseplot.parse.orca import geomscan
+import gzip
+from pathlib import Path
+import numpy as np
+from chemparseplot.api import extract_orca_geomscan_energy
 
-# Read the ORCA output (plain text)
-with open("scan_output.out") as f:
-    orca_text = f.read()
+data = Path("doc/source/tutorials")
+with gzip.open(data / "orca/data/scanuhf.gz", "rt") as source:
+    distance, energy = extract_orca_geomscan_energy(source.read())
 
-# Extract actual energies with units attached
-distance, energy = geomscan.extract_energy_data(orca_text, "Actual")
-
-# Units are pint Quantities
-print(distance.units)  # bohr
-print(energy.units)    # hartree
-
-# Convert freely
-print(distance.to("angstrom"))
+lowest = int(energy.argmin())
+print(len(distance), distance.units, energy.units)
+print(f"{distance[lowest].to('angstrom').magnitude:.3f} Å")
 ```
 
-## Plotting with unit awareness
-
-The `TwoDimPlot` class handles unit-aware axes and scientific colormaps:
-
-```python
-from chemparseplot.plot.structs import TwoDimPlot, EnergyPath
-
-plot = TwoDimPlot()
-plot.set_units("angstrom", "hartree")
-
-path = EnergyPath("H2 scan", distance, energy)
-plot.add_data(path)
-plot.show_plot("H2 Bond Length Scan")
+```text
+33 angstrom hartree
+0.671 Å
 ```
 
-Changing units redraws the axes automatically:
+The parser reads the scan header. If you have only the two columns,
+pass `coordinate_unit="angstrom"` for this scan. The difference matters.
+Treating 7.5589 as bohr would put the first two atoms about 4 Å apart,
+even though their printed coordinates put them 7.5589 Å apart.
+
+## Draw the curve
+
+The calculation proceeds from large to small separation. Sort by distance
+for the interpolant, then use the same permutation for the energies.
+The subtraction sets the lowest sample to zero before unit conversion.
 
 ```python
-plot.set_units("bohr", "electron_volt")
-plot.fig  # updated figure
+from chemparseplot.plot.structs import TwoDimPlot, XYData
+
+order = np.argsort(distance.magnitude)
+relative = energy - energy[lowest]
+plot = TwoDimPlot(figsize=(6, 3.8))
+plot.set_labels("H–H distance", "Energy above the lowest sample")
+plot.set_units("angstrom", "electron_volt")
+plot.add_data(XYData("UHF scan", distance[order], relative[order]))
+plot.fig.savefig("hydrogen.pdf")
 ```
 
-## Parsing eOn saddle searches
+Open `hydrogen.pdf`. The curve rises sharply at small distances. Only the
+dots correspond to electronic structure calculations.
+
+## Compare the ends of a saddle search
+
+The [ethane example](tutorials/eon/saddle.md) has a different energy
+reference. Here the barrier is measured from the initial minimum.
 
 ```python
+from chemparseplot.basetypes import SpinID
 from chemparseplot.parse.eon.saddle_search import parse_eon_saddle
 
-result = parse_eon_saddle(
-    eresp="results_saddle.dat",
-    rloc="saddle/"
-)
-print(result.status)     # EONSaddleStatus
-print(result.energy)     # saddle point energy
-print(result.method)     # Dimer, GPRD, or LBFGS
+job = data / "eon/data"
+result = parse_eon_saddle(job, SpinID(mol_id=1, spin="singlet"))
+print(f"{result.barrier:.6f} eV")
 ```
 
-## Next steps
+The barrier is 0.112429 eV. Compare it with the peak of the optimizer
+trace below. A high-energy step on the way to a saddle need not be the
+saddle itself.
 
-- Browse the tutorials for full worked examples
-- See the features page for all supported engines
-- Check the API reference for detailed module documentation
+![Ethane dimer search with a high early maximum and negative final curvature](/_figures/atlas/saddle-web.png)
+
+[Choose another calculation](tutorials/index.md) or
+[prepare a journal figure](tutorials/journal_figure.rst).

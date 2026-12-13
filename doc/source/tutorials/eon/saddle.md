@@ -21,6 +21,8 @@ The example includes `results.dat` with both endpoint energies in eV,
 the iteration history. [The generator](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/docs/generate_singleended_data.py)
 also minimizes on both sides of the saddle.
 
+![Structure of ethane with the energy and curvature of each dimer iteration](/_figures/atlas/saddle-web.png)
+
 ## Compare the endpoints
 
 ```{code-cell} ipython3
@@ -45,6 +47,7 @@ The movie carries the energy change and the lowest curvature in its frame header
 Use these measurements to see how the search reached the saddle.
 
 ```{code-cell} ipython3
+%matplotlib inline
 import matplotlib.pyplot as plt
 from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
 

@@ -13,6 +13,7 @@ kernelspec:
 ---
 
 ```{code-cell} ipython3
+%matplotlib inline
 import gzip
 from pathlib import Path
 from ase.build import molecule
@@ -22,6 +23,8 @@ from chemparseplot.parse.orca import geomscan
 ```
 
 # Geometry Scan
+
+![Hydrogen distance and the 33 energies measured with ORCA](/_figures/atlas/hydrogen-web.png)
 
 Often it is of interest to scan for energies over a particular aspect of
 molecular geometry. Here we consider the example of scanning over the bond

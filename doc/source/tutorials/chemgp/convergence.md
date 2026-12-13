@@ -133,4 +133,4 @@ fig
 ## Next steps
 
 - [2D surface plots tutorial](surfaces.md) covers contour, GP progression, NLL landscape, variance overlay, trust region, and sensitivity
-- [rgpycrumbs plt-gp CLI](https://rgpycrumbs.rgoswami.me/tools/chemgp/plt_gp.html) for batch figure generation from HDF5 files
+- [rgpycrumbs chemgp plot-gp CLI](https://rgpycrumbs.rgoswami.me/tools/chemgp/plt_gp.html) for batch figure generation from HDF5 files
