@@ -19,7 +19,7 @@ sets the barrier? Open the calculation behind each figure and check.
 :doc:`Count the rings <tutorials/index>` ·
 :doc:`Read a bond scan <quickstart>` ·
 :doc:`Draw a journal figure <tutorials/journal_figure>` ·
-`Watch Molecular landscapes (80 s) <https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/molecular-landscapes.mp4>`_
+`Watch Molecular landscapes (80 s) <https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/molecular-landscapes.mp4>`_ · `Watch on Odysee <https://odysee.com/@rgvids/molecular-landscapes>`_
 
 .. grid:: 1 2 3 3
    :gutter: 2

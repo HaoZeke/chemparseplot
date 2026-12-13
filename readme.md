@@ -5,7 +5,7 @@ Given just the atomic positions, can we recover all 32 rings?
 
 [![A carbon cage with the twelve pentagons in gold and the twenty hexagons in teal](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/cage-web.png)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/cage.pdf)
 
-[Count the rings](https://chemparseplot.rgoswami.me/tutorials/index.html) · [Watch the film (80 s)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/molecular-landscapes.mp4) · [Make a journal figure](https://chemparseplot.rgoswami.me/tutorials/journal_figure.html)
+[Count the rings](https://chemparseplot.rgoswami.me/tutorials/index.html) · [Watch the film (80 s)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/molecular-landscapes.mp4) · [Odysee](https://odysee.com/@rgvids/molecular-landscapes) · [Make a journal figure](https://chemparseplot.rgoswami.me/tutorials/journal_figure.html)
 
 `chemparseplot` reads electronic structure, reaction path and molecular
 simulation output into Python. Keep units on the data, plot the measured
