@@ -10,6 +10,8 @@ and compare the 20 measured energies with the field fitted to 4,120 observations
 
 ### Added
 
+- Export a plan, relief, interactive viewer, arrays and bibliography with `write_neb_atlas`. Check file hashes in `manifest.json`.
+- Copy the software citation and export method records through OokCite on the [features page](https://chemparseplot.rgoswami.me/features#cite-the-figure-and-the-method).
 - Track contacts by atom identifier and count primitive rings at each image using the d-SEAMS band interface.
 - Figures and analyses report the methods used, including the MethodsX paper for RMSD maps. Export the references with `chemparseplot.citation_bibtex()`.
 - Export a portable HTML explorer for a 2D NEB map. Select a measured image from its profile, rotate its structure and inspect contacts and primitive rings. The optional height view shares the same energy reference.
