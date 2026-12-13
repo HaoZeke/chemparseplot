@@ -39,10 +39,11 @@ jobs:
         run: uv run sphinx-build doc/source doc/build/html
       - name: Stage the public manual without Sphinx caches
         run: |
-          rsync -a --exclude='.doctrees/' --exclude='.buildinfo' doc/build/html/ public-manual/
+          rsync -a --exclude='.doctrees/' --exclude='.buildinfo*' --exclude='/reports/' doc/build/html/ public-manual/
           test -s public-manual/index.html
           test -s public-manual/robots.txt
           test -s public-manual/sitemap.xml
+          test -s public-manual/llms-full.txt
 
       - name: Deploy to Cloudflare Pages
         if: github.ref == 'refs/heads/main' && github.repository == 'HaoZeke/chemparseplot'
