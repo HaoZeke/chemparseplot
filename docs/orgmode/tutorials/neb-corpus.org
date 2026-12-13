@@ -150,6 +150,32 @@ For the original endpoint axes set ~project_path=False~ when
 fitting the map. Omit ~show_height=True~ to use the space for the
 two-dimensional view.
 
+** Keep the data behind the figure
+
+To share the plot and the numbers together, add this call to
+=map_band.py=. Choose a new directory. No second fit is needed.
+
+#+begin_src python
+from chemparseplot.plot.neb_viewer import write_neb_atlas
+
+write_neb_atlas(
+    "pentamer-atlas", data, last.atoms, title=title,
+    color_by_id=True, contact_cutoff=1.32,
+)
+#+end_src
+
+Open =pentamer-atlas/index.html= offline and compare the two PDFs,
+=plan.pdf= and =height.pdf=. Each view comes with a full-size PNG
+and a smaller preview. The points on the path are in =path.csv=.
+The entire fitted plane, samples and relative variance are in
+=field.npz=. The manifest =manifest.json= records units and SHA-256
+digests. The viewer contains the atomic coordinates, so check that
+you can share the structures before distributing the directory.
+
+=references.bib= lists the methods recorded in this Python process.
+See the [[https://doi.org/10.1016/j.mex.2026.103851][MethodsX paper]] for the map construction or
+[[https://chemparseplot.rgoswami.me/features#cite-the-figure-and-the-method][select individual references]] for your bibliography.
+
 ** Compare independent structures
 
 #+begin_export rst
