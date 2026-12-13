@@ -34,7 +34,7 @@ fig.savefig("grid.png", dpi=240)
    The thermal energy of 0.168 comes from the CSV header.
 #+end_export
 
-Data adapted from M. Ceriotti, [[https://www.epfl.ch/labs/cosmo/index-html/teaching/page-110059-en-html/][EPFL COSMO exercise 5]] (2019), [[https://creativecommons.org/licenses/by-sa/4.0/][CC BY-SA 4.0]].
+Data adapted from M. Ceriotti, [[https://github.com/lab-cosmo/sampling-tutorial/tree/bf9b1018215102021847ffb374706defbbe0c16e/ex5][exercise 5, Statistical methods in atomistic computer simulations]] (2019), [[https://creativecommons.org/licenses/by-sa/4.0/][CC BY-SA 4.0]].
 
 * Split of work
 
