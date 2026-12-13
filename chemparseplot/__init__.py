@@ -49,7 +49,6 @@ def please_cite(key: str = "chemparseplot_software") -> None:
     _please_cite(key)
 
 
-
 def _write_tool_references(directory: str) -> None:
     """Let the launcher report a successful run, using the worker's own versions."""
     from pathlib import Path

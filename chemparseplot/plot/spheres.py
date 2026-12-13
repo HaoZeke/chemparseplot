@@ -65,7 +65,11 @@ def _draw_sticks(centers, radii, palette, pairs, radius, pixels, zbuffer, key, h
         side = across[visible] / (radius * span)
         slope = -rise[visible] * dz / (length * radius * span)
         normals = np.column_stack(
-            (dx * slope - dy * side, dy * slope + dx * side, rise[visible] * span / (radius * length))
+            (
+                dx * slope - dy * side,
+                dy * slope + dx * side,
+                rise[visible] * span / (radius * length),
+            )
         )
         diffuse = 0.18 + 0.82 * np.maximum(0, normals @ key)
         glint = 0.28 * np.maximum(0, normals @ half) ** 28

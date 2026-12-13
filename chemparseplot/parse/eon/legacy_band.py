@@ -132,7 +132,8 @@ def read_legacy_neb_history(
     please_cite("eon")
     return tuple(
         replace(
-            step, source=paths[step.band].name,
+            step,
+            source=paths[step.band].name,
             metadata={"table": tables[step.band].name, "energy_reference_eV": zero},
         )
         for step in steps

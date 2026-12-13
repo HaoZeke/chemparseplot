@@ -44,8 +44,12 @@ def test_corpus_follows_stamps_instead_of_hash_order_or_movie(tmp_path):
         write_corpus_trajectory(
             db, trajectory, _path(band), metadata={"kind": "eOn", "run": 71}
         )
-    write_corpus_trajectory(db, 3, [_frame(1, j, movie_kind="neb_maximage") for j in range(3)])
-    write_corpus_trajectory(db, 1, [readcon.ConFrame([5] * 3, [90] * 3, list(_frame(0).atoms))])
+    write_corpus_trajectory(
+        db, 3, [_frame(1, j, movie_kind="neb_maximage") for j in range(3)]
+    )
+    write_corpus_trajectory(
+        db, 1, [readcon.ConFrame([5] * 3, [90] * 3, list(_frame(0).atoms))]
+    )
     history = read_neb_history(db)
     assert [step.trajectory for step in history] == [83, 67, 7]
     assert [step.band for step in history] == [2, 21, None]
@@ -79,7 +83,9 @@ def test_coordinates_forces_and_energy_are_one_record(tmp_path):
             step.atoms[1].get_forces(),
             np.array([[4, 5, 6], [7, 8, 9], [1, 2, 3]]) * units.Hartree / units.Bohr,
         )
-        np.testing.assert_allclose(step.energy, np.array([-2, -1.9, -1.8]) * units.Hartree)
+        np.testing.assert_allclose(
+            step.energy, np.array([-2, -1.9, -1.8]) * units.Hartree
+        )
         np.testing.assert_allclose(step.relative, np.array([0, 0.1, 0.2]) * units.Hartree)
         np.testing.assert_allclose(step.distance, np.array([0, 0.4, 0.8]) * units.Bohr)
         np.testing.assert_allclose(

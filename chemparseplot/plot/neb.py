@@ -1478,10 +1478,22 @@ def _variance_labels(ax, contours, xgrid, ygrid, observations, formatter):
             formatter(level),
             xy=points[nearest[chosen]],
             xytext=origin + extent * centre,
-            va="center", ha="center", fontsize=8.5, color="#152633", zorder=15,
-            bbox={"boxstyle": "round,pad=0.22", "fc": "white", "ec": "none", "alpha": 0.91},
+            va="center",
+            ha="center",
+            fontsize=8.5,
+            color="#152633",
+            zorder=15,
+            bbox={
+                "boxstyle": "round,pad=0.22",
+                "fc": "white",
+                "ec": "none",
+                "alpha": 0.91,
+            },
             arrowprops={
-                "arrowstyle": "-", "lw": 0.8, "shrinkB": 0, "color": "#152633",
+                "arrowstyle": "-",
+                "lw": 0.8,
+                "shrinkB": 0,
+                "color": "#152633",
             },
         )
         leader.arrow_patch.set_path_effects(
@@ -1967,7 +1979,11 @@ def plot_landscape_surface(
             )
             locations = (s_data, d_data) if project_path else (rmsd_r, rmsd_p)
             _variance_labels(
-                ax, v_con, xg, yg, np.column_stack(locations),
+                ax,
+                v_con,
+                xg,
+                yg,
+                np.column_stack(locations),
                 variance_label or (lambda x: f"rel. variance {x:.2g}"),
             )
 

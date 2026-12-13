@@ -26,7 +26,9 @@ def _view(*, project_path=False):
         [-9.0, -10.0, -9.93, -9.54, -9.99, -10.3],
         steps=[-1, 8, 8, 8, 8, 8],
         references=[MapReference("Other method", 0.36, 0.32, atoms[2])],
-        project_path=project_path, fit_last=True, rbf_smooth=0.25,
+        project_path=project_path,
+        fit_last=True,
+        rbf_smooth=0.25,
         surface_fit={"optimize": False, "smoothing": 0.01},
     )
 
@@ -54,7 +56,9 @@ def test_measured_heights_and_one_zero_survive_a_smoothed_fit(project_path):
         widths = [np.ptp(ax.get_xlim()) for ax in geometry]
         np.testing.assert_allclose(widths, widths[0], rtol=1e-14)
         height = next(ax for ax in fig.axes if ax.name == "3d")
-        line = next(line for line in height.lines if line.get_label() == "Measured energy")
+        line = next(
+            line for line in height.lines if line.get_label() == "Measured energy"
+        )
         x, y, z = line.get_data_3d()
         np.testing.assert_allclose(np.column_stack([x, y]), data.positions)
         np.testing.assert_array_equal(z, data.energy)

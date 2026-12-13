@@ -729,8 +729,9 @@ def test_landscape_has_no_unexplained_marks(baker):
         if not t.get_text().startswith("relative variance ")
     ]
     assert texts and all(t.isdigit() for t in texts)
-    entry, = [
-        t.get_text() for t in numbered.legends[0].get_texts()
+    (entry,) = [
+        t.get_text()
+        for t in numbered.legends[0].get_texts()
         if t.get_text().startswith("oracle evaluations")
     ]
     assert "numbers: order of evaluation" in entry
@@ -740,8 +741,9 @@ def test_landscape_colouring_surface_and_saddle_options(baker):
     _jax_surfaces()
     by_iter = surr.plot_reduced_landscape(baker.band, color_by="iteration")
     assert by_iter.axes[-1].get_ylabel() == "order of evaluation"
-    entry, = [
-        t.get_text() for t in by_iter.legends[0].get_texts()
+    (entry,) = [
+        t.get_text()
+        for t in by_iter.legends[0].get_texts()
         if t.get_text().startswith("oracle evaluations")
     ]
     assert "shade: order of evaluation" in entry
@@ -793,15 +795,18 @@ def test_landscape_shows_the_full_gp_and_uncertainty_by_default(baker):
     assert not any(n.startswith("faded") for n in names)
     assert any("relative variance contours" in name for name in names)
     assert any(t.get_text().startswith("relative variance ") for t in ax.texts)
-    filled, = [c for c in ax.collections if getattr(c, "filled", False)]
+    (filled,) = [c for c in ax.collections if getattr(c, "filled", False)]
     assert np.ptp(filled.get_facecolors()[:, :3], axis=0).max() > 0
-    variance, = [c for c in ax.collections if getattr(c, "filled", None) is False]
+    (variance,) = [c for c in ax.collections if getattr(c, "filled", None) is False]
     assert set(variance.levels) >= {0.05, 0.95}
     assert all(len(path.vertices) > 1 for path in variance.get_paths())
     xy = np.concatenate([path.vertices for path in filled.get_paths()])
-    np.testing.assert_allclose([xy.min(axis=0), xy.max(axis=0)], np.array([
-        ax.get_xlim(), ax.get_ylim()
-    ]).T, rtol=1e-10, atol=1e-12)
+    np.testing.assert_allclose(
+        [xy.min(axis=0), xy.max(axis=0)],
+        np.array([ax.get_xlim(), ax.get_ylim()]).T,
+        rtol=1e-10,
+        atol=1e-12,
+    )
 
 
 def test_landscape_fades_where_the_model_has_no_data(baker):

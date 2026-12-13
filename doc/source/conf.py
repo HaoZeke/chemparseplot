@@ -70,7 +70,12 @@ copybutton_exclude = ".linenos, .gp, .go"
 # -- Options for HTML output -------------------------------------------------
 html_theme = "shibuya"
 html_static_path = ["_static"]
-html_extra_path = ["llms.txt", "../../llms-full.txt", "robots.txt", "_figures/interactive/pentamer.html"]
+html_extra_path = [
+    "llms.txt",
+    "../../llms-full.txt",
+    "robots.txt",
+    "_figures/interactive/pentamer.html",
+]
 html_css_files = ["figures.css"]
 html_js_files = ["reading.js"]
 html_logo = "../../branding/logo/chemparseplot_logo.png"

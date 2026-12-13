@@ -16,8 +16,12 @@ _ROWS = "2 1.7 -0.5 0.1\n0 0 0 0.2\n1 0.6 0.87 -0.4\n"
 def _step(root, name):
     frames = [
         readcon.ConFrame(
-            [25] * 3, [90] * 3,
-            [readcon.Atom("H", 1.0, 0, 0, atom_id=7), readcon.Atom("H", 2 + i, 0, 0, atom_id=8)],
+            [25] * 3,
+            [90] * 3,
+            [
+                readcon.Atom("H", 1.0, 0, 0, atom_id=7),
+                readcon.Atom("H", 2 + i, 0, 0, atom_id=8),
+            ],
         )
         for i in range(3)
     ]
@@ -45,7 +49,9 @@ def test_numbered_steps_recover_the_matching_geometry_and_force(tmp_path):
         np.testing.assert_array_equal(step.distance, [0, 0.6, 1.7])
         np.testing.assert_array_equal(step.relative, [0, 0.87, -0.5])
         np.testing.assert_array_equal(step.parallel_force, [0.2, -0.4, 0.1])
-        np.testing.assert_allclose(step.energy, [-52.12, -51.25, -52.62], atol=1e-13, rtol=0)
+        np.testing.assert_allclose(
+            step.energy, [-52.12, -51.25, -52.62], atol=1e-13, rtol=0
+        )
         np.testing.assert_array_equal(step.atoms[1].positions[:, 0], [1, 3])
         np.testing.assert_array_equal(step.atoms[1].arrays["atom_id"], [7, 8])
         assert not step.atoms[1].pbc.any()

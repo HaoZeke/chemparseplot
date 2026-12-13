@@ -21,9 +21,12 @@ def _example():
         atoms.append(image)
     label = "</script><script>1</script>"
     view = fit_neb_map(
-        [0, 0.41, 0.5], [0.5, 0.46, 0], [-4, -3.3210987654, -4.0222222222],
+        [0, 0.41, 0.5],
+        [0.5, 0.46, 0],
+        [-4, -3.3210987654, -4.0222222222],
         references=[MapReference(label, 0.35, 0.46, atoms[1])],
-        rbf_smooth=0.25, surface_fit={"optimize": False, "smoothing": 0.01},
+        rbf_smooth=0.25,
+        surface_fit={"optimize": False, "smoothing": 0.01},
     )
     return atoms, view
 
@@ -32,8 +35,13 @@ def test_portable_data_and_escaped_text(tmp_path):
     atoms, view = _example()
     name = view.references[0].label
     path = write_neb_explorer(
-        tmp_path / "view.html", view, atoms, title=name, energy_unit=name,
-        color_by_id=True, contact_cutoff=2.0,
+        tmp_path / "view.html",
+        view,
+        atoms,
+        title=name,
+        energy_unit=name,
+        color_by_id=True,
+        contact_cutoff=2.0,
     )
     text = path.read_text(encoding="utf-8")
     assert name not in text
@@ -63,7 +71,12 @@ def test_printed_site_key_matches_the_identifiers():
     atoms, view = _example()
     fig = plot_neb_map(view, atoms, color_by_id=True)
     try:
-        assert [x.get_text() for x in fig.legends[0].get_texts()] == ["4", "97", "30", "2"]
+        assert [x.get_text() for x in fig.legends[0].get_texts()] == [
+            "4",
+            "97",
+            "30",
+            "2",
+        ]
     finally:
         plt.close(fig)
 

@@ -722,7 +722,11 @@ def band_frames(
     ``neb_bead`` (the image index) and ``neb_band``. A band without a cell
     is written in a box with 10 angstrom padding and ``pbc`` all false.
     """
-    if isinstance(band_index, bool) or not isinstance(band_index, int | np.integer) or band_index < 0:
+    if (
+        isinstance(band_index, bool)
+        or not isinstance(band_index, int | np.integer)
+        or band_index < 0
+    ):
         msg = "band_index must be a nonnegative integer"
         raise ValueError(msg)
     readcon = _readcon()

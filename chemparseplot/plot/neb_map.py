@@ -43,8 +43,14 @@ _VARIANCE_DASHES = {0.05: (7, 3), 0.50: (4, 2), 0.95: (1.4, 2)}
 _MIN_BEADS = 3
 _MAX_REFS = 3
 _SITE_COLORS = (
-    "#196cb0", "#51bbd4", "#8268a5", "#da4e2c", "#e7a119",
-    "#009371", "#ca73a3", "#5b6976",
+    "#196cb0",
+    "#51bbd4",
+    "#8268a5",
+    "#da4e2c",
+    "#e7a119",
+    "#009371",
+    "#ca73a3",
+    "#5b6976",
 )
 _ELEMENTS = {
     **ELEMENT_COLORS,
@@ -57,8 +63,17 @@ _ELEMENTS = {
 }
 _TERRAIN = LinearSegmentedColormap.from_list(
     "basins",
-    ["#173056", "#21568b", "#18889c", "#60b8b3", "#d0e3c2",
-     "#ffdb86", "#f79758", "#cf4839", "#831f45"],
+    [
+        "#173056",
+        "#21568b",
+        "#18889c",
+        "#60b8b3",
+        "#d0e3c2",
+        "#ffdb86",
+        "#f79758",
+        "#cf4839",
+        "#831f45",
+    ],
     N=512,
 )
 
@@ -155,8 +170,12 @@ def fit_neb_map(
     if steps is None:
         steps = np.zeros_like(energy)
     step = np.asarray(steps)
-    if r.ndim != 1 or not r.size or not all(
-        a.shape == r.shape and np.isfinite(a).all() for a in (r, p, energy, step)
+    if (
+        r.ndim != 1
+        or not r.size
+        or not all(
+            a.shape == r.shape and np.isfinite(a).all() for a in (r, p, energy, step)
+        )
     ):
         msg = "Expected equally sized finite vectors of distances, energies and steps"
         raise ValueError(msg)
@@ -272,8 +291,13 @@ def _badges(data):
 def _marker(ax, xy, symbol, colour, *, zorder=10):
     size = 175 if symbol == "*" else 77
     ax.scatter(
-        *xy, s=size, marker=symbol, color=_GOLD if symbol == "*" else colour,
-        edgecolors=_WHITE, linewidths=1.55, zorder=zorder,
+        *xy,
+        s=size,
+        marker=symbol,
+        color=_GOLD if symbol == "*" else colour,
+        edgecolors=_WHITE,
+        linewidths=1.55,
+        zorder=zorder,
         path_effects=[effects.withStroke(linewidth=3.0, foreground=_INK)],
     )
 
@@ -288,33 +312,65 @@ def _draw_plan(ax, data, field, fade, norm, cmap):
     ax.imshow(
         colour,
         origin="lower",
-        extent=(xx.min() - dx / 2, xx.max() + dx / 2, yy.min() - dy / 2, yy.max() + dy / 2),
+        extent=(
+            xx.min() - dx / 2,
+            xx.max() + dx / 2,
+            yy.min() - dy / 2,
+            yy.max() + dy / 2,
+        ),
         interpolation="bilinear",
         aspect="equal",
         zorder=1,
     )
     levels = np.linspace(norm.vmin, norm.vmax, 24)[1:-1]
     ax.contour(
-        xx, yy, field, levels=levels, colors=_INK, alpha=0.28,
-        linewidths=0.48, zorder=2,
+        xx,
+        yy,
+        field,
+        levels=levels,
+        colors=_INK,
+        alpha=0.28,
+        linewidths=0.48,
+        zorder=2,
     )
     for _, pattern, coords in _variance_lines(surface):
         ax.plot(
-            *coords[:, :2].T, color=_INK, lw=1.05, ls=(0, pattern), zorder=3,
+            *coords[:, :2].T,
+            color=_INK,
+            lw=1.05,
+            ls=(0, pattern),
+            zorder=3,
             path_effects=[effects.withStroke(linewidth=2.35, foreground=_WHITE)],
         )
     x, y = data.positions.T
     ax.plot(x[[0, -1]], y[[0, -1]], lw=1.2, ls=":", color=_INK, zorder=4)
     ax.scatter(
-        *data.samples.T, s=6, c="#0b1821", linewidths=0, alpha=0.37,
-        rasterized=True, zorder=5, label="Samples",
+        *data.samples.T,
+        s=6,
+        c="#0b1821",
+        linewidths=0,
+        alpha=0.37,
+        rasterized=True,
+        zorder=5,
+        label="Samples",
     )
     ax.plot(
-        x, y, color=_INK, lw=2.0, zorder=6, solid_capstyle="round",
+        x,
+        y,
+        color=_INK,
+        lw=2.0,
+        zorder=6,
+        solid_capstyle="round",
         path_effects=[effects.withStroke(linewidth=4.5, foreground=_WHITE)],
     )
     ax.scatter(
-        x, y, s=28, color=_WHITE, linewidths=1.3, edgecolors=_INK, zorder=7,
+        x,
+        y,
+        s=28,
+        color=_WHITE,
+        linewidths=1.3,
+        edgecolors=_INK,
+        zorder=7,
         label="Final band",
     )
     for k, (symbol, colour, xy, _, _) in enumerate(_badges(data)):
@@ -365,19 +421,29 @@ def _close_up(ax, data):
     detail.grid(False)
     for spine in detail.spines.values():
         spine.set_color(_LINE)
-    detail.plot(*data.positions.T, color=_SLATE, alpha=0.85, lw=1.3, marker="o",
-                mfc="white", ms=5)
+    detail.plot(
+        *data.positions.T, color=_SLATE, alpha=0.85, lw=1.3, marker="o", mfc="white", ms=5
+    )
     _marker(detail, top, "D", _RED)
     symbol = ("*", "P", "X")[j]
     _marker(detail, other, symbol, "#785018", zorder=11)
     label = f"Separation  {gap:.4f} Å"
     detail.text(
-        0.5, 0.97, label, ha="center", va="top", fontsize=9.6,
-        transform=detail.transAxes, color=_INK, zorder=12,
+        0.5,
+        0.97,
+        label,
+        ha="center",
+        va="top",
+        fontsize=9.6,
+        transform=detail.transAxes,
+        color=_INK,
+        zorder=12,
         path_effects=[effects.withStroke(linewidth=2.4, foreground=_WHITE)],
     )
     ax.annotate(
-        "", xy=mid, xytext=(left + 0.18, bottom + 0.127),
+        "",
+        xy=mid,
+        xytext=(left + 0.18, bottom + 0.127),
         textcoords="axes fraction",
         arrowprops={"arrowstyle": "-", "shrinkB": 9, "lw": 0.9, "color": _SLATE},
         zorder=8,
@@ -399,13 +465,26 @@ def _draw_height(ax, data, field, fade, norm, cmap, unit):
     colour = cmap(norm(field.filled(np.nan)))
     colour[..., 3] *= np.where(field.mask, 0, 0.55 + 0.45 * fade)
     mesh = ax.plot_surface(
-        xx, yy, field.filled(np.nan), facecolors=colour, rstride=1, cstride=1,
-        linewidth=0, antialiased=False, shade=False, rasterized=True, zorder=1,
+        xx,
+        yy,
+        field.filled(np.nan),
+        facecolors=colour,
+        rstride=1,
+        cstride=1,
+        linewidth=0,
+        antialiased=False,
+        shade=False,
+        rasterized=True,
+        zorder=1,
     )
     mesh.set_label("Fitted energy")
     for _, pattern, coords in _variance_lines(surface):
         ax.plot(
-            *coords.T, color=_INK, lw=0.93, ls=(0, pattern), zorder=2,
+            *coords.T,
+            color=_INK,
+            lw=0.93,
+            ls=(0, pattern),
+            zorder=2,
             path_effects=[effects.withStroke(linewidth=2.05, foreground=_WHITE)],
         )
     x, y = data.positions.T
@@ -416,14 +495,31 @@ def _draw_height(ax, data, field, fade, norm, cmap, unit):
     # The measured polyline is an overlay: no interpolation or added lift.
     ax.plot(x, y, z, lw=4.2, color=_WHITE, zorder=4)
     ax.plot(
-        x, y, z, lw=1.9, color=_INK, marker="o", markerfacecolor=_WHITE,
-        markeredgewidth=1.2, markersize=5, zorder=5, label="Measured energy",
+        x,
+        y,
+        z,
+        lw=1.9,
+        color=_INK,
+        marker="o",
+        markerfacecolor=_WHITE,
+        markeredgewidth=1.2,
+        markersize=5,
+        zorder=5,
+        label="Measured energy",
     )
     for symbol, color, xy, _, j in _badges(data):
         if j is not None:
             ax.plot(
-                [xy[0]], [xy[1]], [z[j]], lw=0, marker=symbol, markerfacecolor=color,
-                markeredgecolor=_WHITE, markeredgewidth=1.35, markersize=8, zorder=6,
+                [xy[0]],
+                [xy[1]],
+                [z[j]],
+                lw=0,
+                marker=symbol,
+                markerfacecolor=color,
+                markeredgecolor=_WHITE,
+                markeredgewidth=1.35,
+                markersize=8,
+                zorder=6,
             )
     for axis, n in zip((ax.xaxis, ax.yaxis, ax.zaxis), (4, 3, 5), strict=True):
         axis.set_major_locator(MaxNLocator(n, prune="both"))
@@ -516,7 +612,7 @@ def _site_colors(frame):
     if len(ids) > len(_SITE_COLORS):
         msg = f"Site colours support at most {len(_SITE_COLORS)} atoms"
         raise ValueError(msg)
-    key = dict(zip(sorted(ids), _SITE_COLORS[:len(ids)], strict=True))
+    key = dict(zip(sorted(ids), _SITE_COLORS[: len(ids)], strict=True))
     return [key[i] for i in ids]
 
 
@@ -536,17 +632,26 @@ def _molecules(data, atoms, *, color_by_id=False):
     extents = []
     for frame in frames:
         xyz = frame.positions - frame.positions.mean(axis=0)
-        extents.append((np.min(xyz[:, :2] - radii[:, None], axis=0),
-                        np.max(xyz[:, :2] + radii[:, None], axis=0)))
+        extents.append(
+            (
+                np.min(xyz[:, :2] - radii[:, None], axis=0),
+                np.max(xyz[:, :2] + radii[:, None], axis=0),
+            )
+        )
     size = 2.12 * np.max(np.abs(extents))
     span = np.max(np.diff(np.asarray(extents), axis=1), axis=(0, 1)) * 1.09
     for frame, box in zip(frames, extents, strict=True):
         d = frame.get_all_distances()
         i, j = np.nonzero(np.triu((d > 0) & (d < limit), k=1))
         rgba = render_spheres(
-            frame.positions, radii=radii, colors=colors,
-            bonds=zip(i, j, strict=True), bond_radius=0.112,
-            width=size, size=560, samples=2,
+            frame.positions,
+            radii=radii,
+            colors=colors,
+            bonds=zip(i, j, strict=True),
+            bond_radius=0.112,
+            width=size,
+            size=560,
+            samples=2,
         )
         yield rgba, size, np.mean(box, axis=0), span
 
@@ -567,8 +672,10 @@ def _panel(fig, bounds, badge, molecule, data, unit):
         label=f"Geometry {name} {left:.4f}",
     )
     axis.imshow(
-        rgba, extent=(-size / 2, size / 2, -size / 2, size / 2),
-        interpolation="hanning", aspect="equal",
+        rgba,
+        extent=(-size / 2, size / 2, -size / 2, size / 2),
+        interpolation="hanning",
+        aspect="equal",
     )
     axis.set_xlim(centre[0] - span[0] / 2, centre[0] + span[0] / 2)
     axis.set_ylim(centre[1] - span[1] / 2, centre[1] + span[1] / 2)
@@ -576,32 +683,58 @@ def _panel(fig, bounds, badge, molecule, data, unit):
     fig.add_artist(
         Line2D(
             [left + 0.025 * width, left + 0.975 * width],
-            [bottom + height, bottom + height], transform=fig.transFigure,
-            color=_LINE, lw=1,
+            [bottom + height, bottom + height],
+            transform=fig.transFigure,
+            color=_LINE,
+            lw=1,
         )
     )
     x = pos[0]
     h = bottom + height * 0.899
     # Centre the marker and the name as a single unit.
     marker = Line2D(
-        [], [], marker=symbol, markeredgecolor=_INK, markeredgewidth=0.7,
-        markerfacecolor=_GOLD if symbol == "*" else colour, markersize=13 if symbol == "*" else 8,
+        [],
+        [],
+        marker=symbol,
+        markeredgecolor=_INK,
+        markeredgewidth=0.7,
+        markerfacecolor=_GOLD if symbol == "*" else colour,
+        markersize=13 if symbol == "*" else 8,
         linestyle="none",
     )
     fig.legend(
-        [marker], [name], frameon=False, loc="center",
-        bbox_to_anchor=(x, h), handletextpad=0.3, handlelength=1.2,
-        borderpad=0, prop={"size": 12, "weight": "bold"},
+        [marker],
+        [name],
+        frameon=False,
+        loc="center",
+        bbox_to_anchor=(x, h),
+        handletextpad=0.3,
+        handlelength=1.2,
+        borderpad=0,
+        prop={"size": 12, "weight": "bold"},
     )
     symbols = _names(data.projected)[1]
-    description = (
-        f"{symbols[0]}  {_label(xy[0])}    {symbols[1]}  {_label(xy[1])} Å"
+    description = f"{symbols[0]}  {_label(xy[0])}    {symbols[1]}  {_label(xy[1])} Å"
+    fig.text(
+        x,
+        bottom + height * 0.131,
+        description,
+        color=_SLATE,
+        ha="center",
+        va="center",
+        size=10.4,
     )
-    fig.text(x, bottom + height * 0.131, description, color=_SLATE, ha="center",
-             va="center", size=10.4)
     value = f"{_label(data.energy[bead])} {unit}" if bead is not None else "Reference"
-    fig.text(x, bottom + height * 0.018, value, color=_INK, ha="center",
-             va="center", size=13, weight="bold")
+    fig.text(
+        x,
+        bottom + height * 0.018,
+        value,
+        color=_INK,
+        ha="center",
+        va="center",
+        size=13,
+        weight="bold",
+    )
 
 
 def _figure_key(fig, data, xx, yy, width):
@@ -619,9 +752,16 @@ def _figure_key(fig, data, xx, yy, width):
             for level, pattern in _VARIANCE_DASHES.items()
         )
     fig.legend(
-        handles=handles, loc="center", bbox_to_anchor=(xx + width / 2, yy),
-        frameon=False, ncol=2 if width < 0.6 else 3, fontsize=10.7, handlelength=2.5,
-        borderpad=0, columnspacing=1.2, labelspacing=0.55,
+        handles=handles,
+        loc="center",
+        bbox_to_anchor=(xx + width / 2, yy),
+        frameon=False,
+        ncol=2 if width < 0.6 else 3,
+        fontsize=10.7,
+        handlelength=2.5,
+        borderpad=0,
+        columnspacing=1.2,
+        labelspacing=0.55,
     )
 
 
@@ -672,11 +812,25 @@ def plot_neb_map(
             "grid.linewidth": 0.55,
         }
     ):
-        fig = plt.figure(figsize=(13.6, 10.1) if show_height else (10.4, 10.0),
-                         layout="none", facecolor=_WHITE)
+        fig = plt.figure(
+            figsize=(13.6, 10.1) if show_height else (10.4, 10.0),
+            layout="none",
+            facecolor=_WHITE,
+        )
         try:
-            _compose(fig, data, atoms, title, energy_unit, show_height, field, fade, norm, palette,
-                     color_by_id)
+            _compose(
+                fig,
+                data,
+                atoms,
+                title,
+                energy_unit,
+                show_height,
+                field,
+                fade,
+                norm,
+                palette,
+                color_by_id,
+            )
         except Exception:
             plt.close(fig)
             raise
@@ -686,12 +840,18 @@ def plot_neb_map(
 
 def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap, color_by_id):
     margin = 0.04
-    fig.text(margin, 0.952, title, va="center", size=25, family="STIXGeneral",
-             weight="bold")
+    fig.text(
+        margin, 0.952, title, va="center", size=25, family="STIXGeneral", weight="bold"
+    )
     count = len(data.positions)
     fig.text(
-        1 - margin, 0.965 if color_by_id else 0.952, f"{len(data.samples):,} samples   /   {count} images",
-        ha="right", va="center", size=11, color=_SLATE,
+        1 - margin,
+        0.965 if color_by_id else 0.952,
+        f"{len(data.samples):,} samples   /   {count} images",
+        ha="right",
+        va="center",
+        size=11,
+        color=_SLATE,
     )
     if color_by_id:
         ids, _ = _identity(atoms[0])
@@ -700,16 +860,26 @@ def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap, col
             for i, c in zip(ids, _site_colors(atoms[0]), strict=True)
         ]
         fig.legend(
-            handles=handles, loc="center right", bbox_to_anchor=(1 - margin, 0.932),
-            frameon=False, ncol=len(ids), fontsize=10.4, borderaxespad=0,
-            handletextpad=0.25, handlelength=1, columnspacing=0.8, borderpad=0,
+            handles=handles,
+            loc="center right",
+            bbox_to_anchor=(1 - margin, 0.932),
+            frameon=False,
+            ncol=len(ids),
+            fontsize=10.4,
+            borderaxespad=0,
+            handletextpad=0.25,
+            handlelength=1,
+            columnspacing=0.8,
+            borderpad=0,
         )
     if height:
         left, width, key_x, key_w = 0.081, 0.431, 0.539, 0.425
         plane = [left, 0.444, width, 0.442]
         relief = fig.add_axes(
-            [0.519, 0.418, 0.443, 0.493], projection="3d",
-            computed_zorder=False, label="Energy relief",
+            [0.519, 0.418, 0.443, 0.493],
+            projection="3d",
+            computed_zorder=False,
+            label="Energy relief",
         )
         _draw_height(relief, data, field, fade, norm, cmap, unit)
         # Shared horizontal energy bar sits between views and molecular strip.
@@ -723,7 +893,8 @@ def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap, col
     _draw_plan(plan, data, field, fade, norm, cmap)
     cax = fig.add_axes(bar, label="Relative energy")
     cb = fig.colorbar(
-        mpl.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax,
+        mpl.cm.ScalarMappable(norm=norm, cmap=cmap),
+        cax=cax,
         orientation="horizontal" if height else "vertical",
     )
     cb.locator = MaxNLocator(6)
@@ -731,8 +902,14 @@ def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap, col
     cb.outline.set_visible(False)
     cb.ax.tick_params(labelsize=9.8, length=3)
     if height:
-        fig.text(bar[0] + bar[2] / 2, 0.268, f"Relative energy  ({unit})",
-                 ha="center", va="center", size=11)
+        fig.text(
+            bar[0] + bar[2] / 2,
+            0.268,
+            f"Relative energy  ({unit})",
+            ha="center",
+            va="center",
+            size=11,
+        )
     else:
         cb.set_label(f"Relative energy  ({unit})")
     badges = list(_badges(data))

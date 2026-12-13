@@ -14,8 +14,7 @@ from chemparseplot.parse.eon.neb import ase_read
 def test_reference_preserves_species_order_and_angstrom_distances(tmp_path, suffix):
     path = tmp_path / f"reference{suffix}"
     path.write_text(
-        "2\nreference\nC 0 0 0\nO 0.1 0.0 1.1\n"
-        "2\nreplica\nC 0 0 0\nO 0.1 0.0 1.4\n"
+        "2\nreference\nC 0 0 0\nO 0.1 0.0 1.1\n2\nreplica\nC 0 0 0\nO 0.1 0.0 1.4\n"
     )
     ref = ase_read(path)
     assert ref.get_chemical_symbols() == ["C", "O"]

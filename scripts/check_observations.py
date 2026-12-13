@@ -49,14 +49,20 @@ def check_gradients():
     )
     plane = observation_landscape(data, band)
     expected = [
-        distance(site, a.positions), distance(site, b.positions),
-        2.25, -1.6, energy(site) + 3.0, -1,
+        distance(site, a.positions),
+        distance(site, b.positions),
+        2.25,
+        -1.6,
+        energy(site) + 3.0,
+        -1,
     ]
     np.testing.assert_allclose(plane.to_numpy(), [expected, expected], atol=2e-8, rtol=0)
     with np.testing.assert_raises_regex(ValueError, "atom order"):
         observation_landscape(replace(data, atomic_numbers=b.numbers[::-1]), band)
     with np.testing.assert_raises_regex(ValueError, "finite gradient"):
-        observation_landscape(replace(data, gradients=np.full_like(data.gradients, np.nan)), band)
+        observation_landscape(
+            replace(data, gradients=np.full_like(data.gradients, np.nan)), band
+        )
     print("Cartesian finite differences and a rigid rotation recover 2.25 and -1.60 eV/A")
 
 

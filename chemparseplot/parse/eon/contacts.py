@@ -28,7 +28,11 @@ def _identity(atoms):
     ids = atoms.arrays.get("atom_id")
     if ids is None:
         ids = np.arange(len(atoms))
-    if not len(ids) or not np.issubdtype(ids.dtype, np.integer) or ids.shape != (len(atoms),):
+    if (
+        not len(ids)
+        or not np.issubdtype(ids.dtype, np.integer)
+        or ids.shape != (len(atoms),)
+    ):
         msg = "Expected an integer ID for each atom in a nonempty image"
         raise ValueError(msg)
     if len(set(ids)) != len(atoms):
@@ -67,7 +71,9 @@ def _contact_rows(atoms, cutoff, max_size):
     from pydseams.band import band_rows, bond_pairs  # noqa: PLC0415
 
     frames = [
-        Frame.from_ase(_periodic_copy(a, cutoff), select=None, cutoff=cutoff, bonded="cutoff")
+        Frame.from_ase(
+            _periodic_copy(a, cutoff), select=None, cutoff=cutoff, bonded="cutoff"
+        )
         for a in atoms
     ]
     rows = band_rows(frames, max_ring_size=max_size)
@@ -79,7 +85,9 @@ def _contact_rows(atoms, cutoff, max_size):
         yield pairs, row["entered"], row["left"], row["rings"]
 
 
-def band_contacts(images, *, cutoff: float, max_ring_size: int = 8) -> tuple[ContactStep, ...]:
+def band_contacts(
+    images, *, cutoff: float, max_ring_size: int = 8
+) -> tuple[ContactStep, ...]:
     """Track cutoff contacts and primitive rings along an ordered path.
 
     Supply the ASE geometries of one ``NebStep`` in bead order. Pairs use
