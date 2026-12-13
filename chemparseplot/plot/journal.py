@@ -1056,7 +1056,9 @@ def smart_legend(
             return legend
         legend.remove()
     kwargs.setdefault("ncols", max(len(labels), 1))
-    kwargs.setdefault("borderaxespad", 0.25)
+    # A row of series needs space above a filled panel. A single
+    # reference keeps the journal's flush alignment with the axes.
+    kwargs.setdefault("borderaxespad", 0.25 if len(labels) > 1 else 0.0)
     return ax.legend(
         handles,
         labels,

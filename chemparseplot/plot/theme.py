@@ -158,8 +158,10 @@ def setup_global_theme(theme: PlotTheme):
     font_family = theme.font_family
     try:
         mpl.font_manager.findfont(font_family, fallback_to_default=False)
-    except Exception:
-        log.warning(f"Font '{font_family}' not found. Falling back to 'sans-serif'.")
+    except ValueError:
+        # A missing optional theme face is normal on a headless machine.
+        # Report it at debug level so numeric command output stays parseable.
+        log.debug("Font %r unavailable, using sans-serif", font_family)
         font_family = "sans-serif"
 
     plt.rcParams.update(
