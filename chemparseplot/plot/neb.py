@@ -22,6 +22,7 @@ from matplotlib.offsetbox import AnnotationBbox, OffsetImage
 from matplotlib.patches import ArrowStyle
 from matplotlib.ticker import MaxNLocator
 from scipy import ndimage
+from scipy.spatial import KDTree
 from scipy.interpolate import (
     CubicHermiteSpline,
     PchipInterpolator,
@@ -1387,6 +1388,7 @@ class LandscapeSurface:
     x: np.ndarray
     y: np.ndarray
     relative_variance: np.ndarray | None
+    norm: mpl.colors.Normalize | None = None
 
 
 def plot_landscape_surface(
@@ -1442,9 +1444,8 @@ def plot_landscape_surface(
     max_surface_points : int, default 64
         Cap on fit observations when ``auto_thin`` is True.
     variance_label : callable, optional
-        Text of a variance contour label from its level; default
-        ``$\\sigma^2 = $`` and the value (mathtext). Pass a plain-text
-        formatter when the figure must embed a single font family.
+        Text of a contour label from the relative variance on the displayed
+        grid, scaled from zero at the smallest variance to one at the largest.
     show_variance_contours : bool, default True
         Draw and label the dashed predictive-variance contours. Disabling
         them does not disable ``fade_variance_above`` or variance calculation.
@@ -1707,25 +1708,32 @@ def plot_landscape_surface(
         if hasattr(rbf, "predict_var")
         else None
     )
-    var_grid = ndimage.gaussian_filter(var_grid, sigma=2)  # smoothing variances
+    if var_grid is not None:
+        var_grid = ndimage.gaussian_filter(var_grid, sigma=2)
+        span = float(np.ptp(var_grid))
+        # Express labels and the uncertainty mask in the same dimensionless units.
+        var_grid = (var_grid - var_grid.min()) / span if span > 0 else None
 
     # --- 4. Plotting ---
     z_finite = zg[np.isfinite(zg)]
     if z_finite.size == 0:
         msg = "Surface prediction produced no finite values for contourf."
         raise ValueError(msg)
-    z_min = float(z_finite.min())
-    z_max = float(z_finite.max())
-    if np.isclose(z_min, z_max):
-        z_levels = np.array([z_min - 1e-9, z_max + 1e-9])
-    else:
-        z_levels = np.linspace(z_min, z_max, 20)
+    # The measured path, fitted contours and colour bar share a physical scale.
+    z_min = min(float(z_finite.min()), float(np.nanmin(z_data)))
+    z_max = max(float(z_finite.max()), float(np.nanmax(z_data)))
+    if z_min == z_max:
+        pad = max(abs(z_min) * 1e-12, 1e-9)
+        z_min, z_max = z_min - pad, z_max + pad
+    z_levels = np.unique(np.linspace(z_min, z_max, 24))
+    norm = mpl.colors.Normalize(z_min, z_max)
 
     ax.contourf(
         xg,
         yg,
         zg,
         levels=z_levels,
+        norm=norm,
         cmap=cmap,
         alpha=0.75,
         zorder=10,
@@ -1734,12 +1742,9 @@ def plot_landscape_surface(
     if fade_distance_above is not None:
         support_x = s_data if project_path else rmsd_r
         support_y = d_data if project_path else rmsd_p
-        support_distance = np.sqrt(
-            np.min(
-                (xg[..., None] - support_x) ** 2 + (yg[..., None] - support_y) ** 2,
-                axis=-1,
-            )
-        )
+        # Bound storage by grid size plus sample count, even for long movies.
+        samples = KDTree(np.column_stack((support_x, support_y)))
+        support_distance, _ = samples.query(np.stack((xg, yg), axis=-1))
         if support_distance.max() > fade_distance_above:
             ax.contourf(
                 xg,
@@ -1750,54 +1755,36 @@ def plot_landscape_surface(
                 alpha=0.78,
                 zorder=11,
             )
-    # NOTE(rg): this is not the "absolute" variance but the relative one
     if var_grid is not None:
-        if fade_variance_above is not None and np.ptp(var_grid) > 1e-10:
-            rel = (var_grid - var_grid.min()) / np.ptp(var_grid)
-            if rel.max() > fade_variance_above:
-                ax.contourf(
-                    xg,
-                    yg,
-                    rel,
-                    levels=[fade_variance_above, rel.max() + 1e-9],
-                    colors="white",
-                    alpha=0.78,
-                    zorder=11,
-                )
+        if fade_variance_above is not None and var_grid.max() > fade_variance_above:
+            ax.contourf(
+                xg,
+                yg,
+                var_grid,
+                levels=[fade_variance_above, 1.0],
+                colors="white",
+                alpha=0.78,
+                zorder=11,
+            )
         if show_variance_contours:
-            # Get the actual min and max variance currently in the grid
-            v_min, v_max = var_grid.min(), var_grid.max()
-            v_range = v_max - v_min
-
-            # Calculate levels as 5%, threshold%, and 95% of the variance range.
-            # Skip contours entirely if variance is flat (avoids matplotlib error
-            # "Contour levels must be increasing").
-            if v_range >= 1e-10:
-                v_levs = sorted(
-                    {
-                        v_min + 0.05 * v_range,
-                        v_min + variance_threshold * v_range,
-                        v_min + 0.95 * v_range,
-                    }
-                )
-
-                v_con = ax.contour(
-                    xg,
-                    yg,
-                    var_grid,
-                    levels=v_levs,
-                    colors="black",
-                    linestyles="dashed",
-                    alpha=0.8,
-                    zorder=12,
-                )
-                ax.clabel(
-                    v_con,
-                    inline=True,
-                    fontsize=8,
-                    inline_spacing=50,
-                    fmt=variance_label or (lambda x: r"$\sigma^2 = $" + f"{x:.2g}"),
-                )
+            v_con = ax.contour(
+                xg,
+                yg,
+                var_grid,
+                levels=sorted({0.05, variance_threshold, 0.95}),
+                colors="black",
+                linestyles="dashed",
+                linewidths=0.85,
+                alpha=0.78,
+                zorder=12,
+            )
+            ax.clabel(
+                v_con,
+                inline=True,
+                fontsize=8,
+                inline_spacing=50,
+                fmt=variance_label or (lambda x: f"rel. variance {x:.2g}"),
+            )
 
     if show_pts:
         plot_x = s_data if project_path else rmsd_r
@@ -1844,11 +1831,8 @@ def plot_landscape_surface(
     return LandscapeSurface(
         x=xg,
         y=yg,
-        relative_variance=(
-            (var_grid - var_grid.min()) / np.ptp(var_grid)
-            if var_grid is not None and np.ptp(var_grid) > 1e-10
-            else None
-        ),
+        relative_variance=var_grid,
+        norm=norm,
     )
 
 
@@ -1864,12 +1848,14 @@ def plot_landscape_path_overlay(
     all_p=None,
     all_z=None,
     basis=None,
+    norm=None,
 ) -> Any:
     """Overlay the colored path line on the landscape.
 
     Mapped to the chosen coordinate basis. When ``all_r/all_p/all_z`` arrays
     are provided (all NEB iterations), a triangulated filled contour is drawn
-    as the background so the landscape is never empty.
+    as the background. Pass the fitted surface's ``norm`` to keep the bar
+    and path on the same scale as its filled contours.
 
     ```{versionadded} 0.1.0
     ```
@@ -1895,7 +1881,10 @@ def plot_landscape_path_overlay(
     except ValueError:
         colormap = plt.get_cmap("ruhi_diverging")
 
-    norm = plt.Normalize(z.min(), z.max())
+    z = np.asarray(z)
+    if norm is None:
+        values = z if all_z is None else np.concatenate((z, np.asarray(all_z)))
+        norm = mpl.colors.Normalize(np.nanmin(values), np.nanmax(values))
 
     # --- Triangulated background contours from all iterations ---
     if all_r is not None and all_p is not None and all_z is not None:
@@ -1905,14 +1894,13 @@ def plot_landscape_path_overlay(
             bg_x, bg_y = all_r, all_p
         try:
             triang = tri.Triangulation(bg_x, bg_y)
-            bg_norm = plt.Normalize(all_z.min(), all_z.max())
             ax.tricontourf(
                 triang,
                 all_z,
                 levels=20,
                 cmap=colormap,
                 alpha=0.6,
-                norm=bg_norm,
+                norm=norm,
                 zorder=5,
             )
             ax.tricontour(
@@ -1924,8 +1912,8 @@ def plot_landscape_path_overlay(
                 linewidths=0.4,
                 zorder=6,
             )
-        except Exception:
-            log.debug("Triangulation failed, skipping background contours.")
+        except (RuntimeError, ValueError):
+            log.debug("Degenerate path coordinates prevent triangulation.")
 
     points = np.array([plot_x, plot_y]).T.reshape(-1, 1, 2)
     segments = np.concatenate([points[:-1], points[1:]], axis=1)
@@ -2166,7 +2154,9 @@ def plot_neb_evolution(
 
         alpha = 0.15 + 0.85 * (i / max(n_steps - 1, 1))
         color = colormap(0.3 + 0.7 * (i / max(n_steps - 1, 1)))
-        ax.plot(px, py, "o-", color=color, alpha=alpha, markersize=2, linewidth=1)
+        ax.plot(
+            px, py, "o-", color=color, alpha=alpha, markersize=2, linewidth=1, zorder=20
+        )
 
 
 def convert_neb_values(values, plot_mode: str, energy_unit: str):
@@ -2575,7 +2565,7 @@ def plot_orca_neb_landscape(
     cmap = theme.cmap_landscape
 
     # Plot 2D landscape surface using same function as eOn
-    plot_landscape_surface(
+    surface = plot_landscape_surface(
         ax,
         rmsd_r,
         rmsd_p,
@@ -2597,6 +2587,7 @@ def plot_orca_neb_landscape(
         cmap=cmap,
         z_label=energy_axis_label(energy_unit),
         project_path=project_path,
+        norm=surface.norm,
     )
 
     # Labels and formatting

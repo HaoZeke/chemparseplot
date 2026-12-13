@@ -333,7 +333,8 @@ def plot_single_ended_profile(
             )
 
     axes[0].set_xlabel("Iteration")
-    axes[0].set_ylabel(energy_axis_label(energy_unit))
+    label = "Relative energy" if energy_column == "delta_e" else "Energy"
+    axes[0].set_ylabel(energy_axis_label(energy_unit, label=label))
     axes[0].set_title(title)
     if len(trajs) > 1:
         axes[0].legend(frameon=False)
@@ -752,7 +753,7 @@ def plot_optimization_landscape(
     grad_a_values = convert_energy(grad_a, energy_unit)
     grad_b_values = convert_energy(grad_b, energy_unit)
 
-    plot_landscape_surface(
+    surface = plot_landscape_surface(
         ax,
         rmsd_a,
         rmsd_b,
@@ -772,6 +773,7 @@ def plot_optimization_landscape(
         z_values,
         cmap=cmap,
         z_label=z_label or energy_axis_label(energy_unit),
+        norm=surface.norm,
         project_path=project_path,
     )
 

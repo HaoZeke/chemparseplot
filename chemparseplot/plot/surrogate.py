@@ -1135,6 +1135,7 @@ def plot_reduced_landscape(
         energy_axis_label(energy_unit, label="energy relative to reactant"),
         project_path=True,
         basis=basis,
+        norm=surf.norm if surf is not None else None,
     )
     handles.append(
         Line2D(
