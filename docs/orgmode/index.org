@@ -4,10 +4,24 @@
 
 #+begin_export rst
 :description: Parse computational chemistry output and plot reaction paths, energy scans and molecular structures with chemparseplot. Explore Python examples and API guides.
-:cover: https://chemparseplot.rgoswami.me/_images/cage-web.png
+:cover: https://chemparseplot.rgoswami.me/_images/grignard-height-web.png
 
 ``chemparseplot``: Chemical Parsers and Plotters
 ================================================
+
+Follow a Grignard addition in two dimensions. Select a point to
+inspect its geometry. Switch to the height view to compare the
+measured energies with the Gaussian process.
+
+.. figure:: /_figures/methods/grignard-height-web.png
+   :alt: The measured Grignard path rises to 1.223 eV. Steep peaks in the fitted surface lie away from the band. The Birkholz structure sits above the path in the plan.
+   :target: https://chemparseplot.rgoswami.me/grignard.html
+
+   The highest image and the Birkholz structure nearly coincide along the direction of progress. Across the path they differ by 0.408 Å.
+
+`Explore the Grignard path <https://chemparseplot.rgoswami.me/grignard.html>`_ ·
+:doc:`Build a map from Python <tutorials/neb-corpus>` ·
+`Print the plate <https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c455351b1a0e42cc9cf0674a5226416b7066dbf7/methods/grignard-height.pdf>`_
 
 How many rings close a carbon cage? Which step in a saddle search
 sets the barrier? Open the calculation behind each figure and check.
@@ -136,6 +150,7 @@ This documentation follows the [[https://diataxis.fr/][Diataxis]] framework.
    :caption: Guides
 
    tutorials/index
+   tutorials/neb-corpus
    tutorials/orca_neb
    tutorials/journal_figure
    tutorials/contribdoc

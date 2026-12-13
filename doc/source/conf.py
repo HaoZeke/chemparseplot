@@ -75,6 +75,9 @@ html_extra_path = [
     "../../llms-full.txt",
     "robots.txt",
     "_figures/interactive/pentamer.html",
+    "_figures/interactive/bicyclobutane.html",
+    "_figures/interactive/grignard.html",
+    "_figures/interactive/cycloaddition.html",
 ]
 html_css_files = ["figures.css"]
 html_js_files = ["reading.js"]

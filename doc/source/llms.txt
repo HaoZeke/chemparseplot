@@ -25,6 +25,7 @@ eOn configuration options are not listed here. The option schema is published wi
 
 - [Tutorial introduction](https://chemparseplot.rgoswami.me/tutorials/): tutorial index
 - [A journal figure from a nudged elastic band](https://chemparseplot.rgoswami.me/tutorials/journal_figure): compare two print widths using a calculated barrier
+- [An interactive band](https://chemparseplot.rgoswami.me/tutorials/neb-corpus) with native readcon-db records, relative variance and projected energy
 - [ORCA NEB parsing and plotting](https://chemparseplot.rgoswami.me/tutorials/orca_neb): end-to-end ORCA NEB tutorial
 - [Contributing tutorials](https://chemparseplot.rgoswami.me/tutorials/contribdoc): how tutorial notebooks are written
 - [ChemGP tutorials](https://chemparseplot.rgoswami.me/tutorials/chemgp/): GP optimization plots
