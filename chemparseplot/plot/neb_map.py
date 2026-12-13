@@ -452,11 +452,8 @@ def _check_path(data, atoms):
             raise ValueError(msg)
 
 
-def _molecules(data, atoms):
-    _check_path(data, atoms)
-    key = data.highest
-    # The same projection and physical magnification apply to all images.
-    geom = [atoms[0], atoms[key], *(r.atoms for r in data.references), atoms[-1]]
+def _geometry_view(geom, reference):
+    """Align the selected views and set a single camera and atomic scale."""
     if any(len(a) < _MIN_BEADS for a in geom):
         # A diatomic has no second principal axis. Centre it along x.
         frames = []
@@ -470,7 +467,7 @@ def _molecules(data, atoms):
             b.positions = xyz @ axes.T
             frames.append(b)
     else:
-        frames = align_reaction(geom, reference=1)
+        frames = align_reaction(geom, reference=reference)
     symbols = frames[0].get_chemical_symbols()
     colors = [_ELEMENTS.get(s, "#7b719f") for s in symbols]
     covalent = atom_radii(symbols, scale=1.0)
@@ -479,12 +476,21 @@ def _molecules(data, atoms):
     # Cluster sites labelled with noble gases have no covalent sticks.
     noble = np.isin(symbols, ["He", "Ne", "Ar", "Kr", "Xe", "Rn"])
     if noble.all():
-        distances = frames[1].get_all_distances()
+        distances = frames[reference].get_all_distances()
         nonzero = distances[distances > 0]
         if nonzero.size:
             radii[:] = 0.46 * np.min(nonzero)
     limit[noble, :] = limit[:, noble] = 0
     _orient(frames, radii)
+    return frames, colors, radii, limit
+
+
+def _molecules(data, atoms):
+    _check_path(data, atoms)
+    key = data.highest
+    # The same projection and physical magnification apply to all images.
+    geom = [atoms[0], atoms[key], *(r.atoms for r in data.references), atoms[-1]]
+    frames, colors, radii, limit = _geometry_view(geom, reference=1)
     # Crop the square rendering with one common window for the whole strip.
     extents = []
     for frame in frames:
