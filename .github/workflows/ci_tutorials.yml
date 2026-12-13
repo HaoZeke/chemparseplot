@@ -2,7 +2,7 @@ name: Test Tutorials
 
 on:
   push:
-    branches: [main, docs/tutorial-improvements]
+    branches: [main, develop]
   pull_request:
     branches: [main]
 
@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Extract and test ORCA NEB tutorial
+      - name: Exercise ORCA NEB profile and missing-file handling
         run: |
           # Extract code blocks from org tutorial
           cat > /tmp/test_orca_neb_tutorial.py << 'TUTORIAL_EOF'
@@ -85,3 +85,20 @@ jobs:
           uv run --with rgpycrumbs --with scipy --with ase --with matplotlib python3 -m py_compile chemparseplot/plot/neb.py
           uv run python3 -m py_compile chemparseplot/plot/chemgp.py
           echo "✓ All plotting modules compile"
+
+  property-table:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        interface: ['orca-pi>=2,<3', 'orca-pi>=3']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          python-version: "3.12"
+      - name: Check geometry, signed work and missing gradients with the installed interface
+        env:
+          INTERFACE: ${{ matrix.interface }}
+        run: |
+          uv run --no-project --with-editable '.[plot,neb,compute,opi]' --with scipy \
+            --with "$INTERFACE" python scripts/check_orca_band.py
