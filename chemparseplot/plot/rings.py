@@ -30,6 +30,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from chemparseplot import please_cite
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from os import PathLike
@@ -232,6 +234,7 @@ def report_from_bonds(
         girth = _girth(adj, a, b)
         if girth is not None and girth <= 12:
             depth_gap.append((a, b, girth))
+    please_cite("dseams")
     return RingReport(
         n_atoms=n_atoms,
         bonds=edges,

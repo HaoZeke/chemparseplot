@@ -16,6 +16,7 @@ from typing import Any
 import matplotlib.pyplot as plt
 import numpy as np
 
+from chemparseplot import please_cite
 from chemparseplot.parse.neb_utils import compute_synthetic_gradients
 from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.parse.types import EnergyRepresentation, LandfoldFesResult
@@ -145,4 +146,6 @@ def plot_energy(
     landscape_colorbar(ax, clabel)
     ax.set_aspect("equal", adjustable="box")
     fig.tight_layout()
+    if rep.frame == "rmsd":
+        please_cite("rmsd_map")
     return (fig, surface) if return_surface else fig

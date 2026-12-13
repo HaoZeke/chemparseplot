@@ -20,6 +20,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from chemparseplot import please_cite
+
 
 @dataclass(frozen=True, slots=True)
 class ProjectionBasis:
@@ -87,6 +89,7 @@ def compute_projection_basis(
     u_a = vec_a / path_norm
     u_b = vec_b / path_norm
 
+    please_cite("rmsd_map")
     return ProjectionBasis(
         a_start=a_start,
         b_start=b_start,
@@ -121,6 +124,7 @@ def project_to_sd(
     db = rmsd_b - basis.b_start
     s = da * basis.u_a + db * basis.u_b
     d = da * basis.v_a + db * basis.v_b
+    please_cite("rmsd_map")
     return s, d
 
 

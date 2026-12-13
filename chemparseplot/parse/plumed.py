@@ -9,6 +9,7 @@ import warnings
 
 import numpy as np
 
+from chemparseplot import please_cite
 from chemparseplot.parse.types import PlumedFesResult, PlumedMinimaResult
 
 _MIN_COLS_1D = 5
@@ -231,6 +232,7 @@ def calculate_fes_from_hills(hills, imin=1, imax=None, xlim=None, ylim=None, npo
         )
         raise ValueError(msg)
 
+    please_cite("plumed")
     return result
 
 

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from ase.calculators.singlepoint import SinglePointCalculator
 
+from chemparseplot import please_cite
 from chemparseplot.parse.eon import con_io
 from chemparseplot.parse.trajectory.neb import (
     compute_cumulative_distance,
@@ -231,6 +232,7 @@ def read_neb_history(
         ):
             msg = f"Atom identity or species changed at band {step.band}"
             raise ValueError(msg)
+    please_cite()
     return tuple(steps)
 
 
@@ -345,6 +347,7 @@ def native_rmsd(atoms, endpoints):
             msg = "Native RMSD requires the same atom identities at both endpoints"
             raise ValueError(msg)
         result.append(np.array([_aligned_delta(site, ref)[0] for site in sites]))
+    please_cite("rmsd_map")
     return tuple(result)
 
 
@@ -400,4 +403,6 @@ def history_to_landscape_df(
         rows.append(
             create_landscape_dataframe(r, p, gr, gp, step.energy - zero, i)
         )
-    return pl.concat(rows)
+    landscape = pl.concat(rows)
+    please_cite("rmsd_map")
+    return landscape

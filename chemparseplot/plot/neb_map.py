@@ -20,6 +20,7 @@ from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
 
+from chemparseplot import please_cite
 from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.plot.molecule import ELEMENT_COLORS, atom_radii
 from chemparseplot.plot.neb import LandscapeSurface, plot_landscape_surface
@@ -203,6 +204,7 @@ def fit_neb_map(
         surface_fit=surface_fit,
         evaluate_observations=True,
     )
+    please_cite("rmsd_map")
     return BandMap(
         field, xy[last], energy[last], xy, references, ref, project_path, radius
     )
@@ -608,6 +610,7 @@ def plot_neb_map(
         except Exception:
             plt.close(fig)
             raise
+        please_cite("rmsd_map")
         return fig
 
 

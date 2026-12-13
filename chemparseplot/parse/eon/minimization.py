@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+from chemparseplot import please_cite
+
 
 def min_e_result(eresp: Path) -> float | None:
     """Reads and parses the results.dat file.
@@ -27,4 +29,5 @@ def min_e_result(eresp: Path) -> float | None:
         return None
 
     min_energy = float(re.search(r"(-?\d+\.\d+) potential_energy", rdat).group(1))
+    please_cite("eon")
     return min_energy

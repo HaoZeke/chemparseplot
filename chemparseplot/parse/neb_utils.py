@@ -17,6 +17,8 @@ import numpy as np
 import polars as pl
 from ase import Atoms
 
+from chemparseplot import please_cite
+
 # A finite-difference gradient along the path needs two samples.
 _MIN_GRADIENT_POINTS = 2
 
@@ -81,6 +83,7 @@ def calculate_landscape_coords(
         )
         rmsd_a = fut_a.result()
         rmsd_b = fut_b.result()
+    please_cite("rmsd_map")
     return rmsd_a, rmsd_b
 
 

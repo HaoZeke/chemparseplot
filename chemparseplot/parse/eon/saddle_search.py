@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+from chemparseplot import please_cite
 from chemparseplot.basetypes import DimerOpt, MolGeom, SaddleMeasure, SpinID
 
 try:
@@ -322,6 +323,10 @@ def parse_eon_saddle(eresp: Path, rloc: "SpinID") -> "SaddleMeasure":
             dimer_rot=meth.rot,
             dimer_trans=meth.trans,
         )
+
+    please_cite("eon")
+    if is_gprd:
+        please_cite("gp_dimer")
 
     if results_data.terminal_only:
         return SaddleMeasure(

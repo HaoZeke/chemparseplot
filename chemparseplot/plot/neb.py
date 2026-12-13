@@ -31,6 +31,7 @@ from scipy.interpolate import (
 from scipy.signal import savgol_filter
 from scipy.spatial import KDTree
 
+from chemparseplot import please_cite
 from chemparseplot.parse.projection import (
     compute_projection_basis,
     inverse_sd_to_ab,
@@ -1237,6 +1238,7 @@ def plot_neb_profile(
         label_hline(ax, ref_line, reference_label, ignore=context)
     if label:
         label_lines(ax, [band])
+    please_cite()
     return fig
 
 
@@ -1851,6 +1853,7 @@ def plot_landscape_surface(
         residuals=residuals,
         method=method,
     )
+    please_cite()
     if ax is None:
         return surface
 
@@ -2086,6 +2089,7 @@ def plot_landscape_path_overlay(
         pad=0.02,
     )
     cb.set_label(z_label, rotation=270, labelpad=16)
+    please_cite("rmsd_map")
     return cb
 
 
