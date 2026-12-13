@@ -737,9 +737,8 @@ def _single_frames(
 def _import_xyzrender():
     """Import xyzrender via ensure_import, then a normal import."""
     try:
-        from rgpycrumbs._aux import enable_library_auto_deps, ensure_import
+        from rgpycrumbs.api import ensure_import
 
-        enable_library_auto_deps()
         return ensure_import("xyzrender")
     except ImportError:
         pass
@@ -757,9 +756,8 @@ def _import_xyzrender():
 def _import_solvis():
     """Import solvis via ensure_import, then a normal import."""
     try:
-        from rgpycrumbs._aux import enable_library_auto_deps, ensure_import
+        from rgpycrumbs.api import ensure_import
 
-        enable_library_auto_deps()
         return ensure_import("solvis")
     except ImportError:
         pass
