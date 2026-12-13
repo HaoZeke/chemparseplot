@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "updated_utc": "2026-12-13T16:43:27Z",
+  "project": {
+    "name": "chemparseplot",
+    "slug": "chemparseplot",
+    "docs_url": "https://chemparseplot.rgoswami.me",
+    "repo": "HaoZeke/chemparseplot"
+  },
+  "crates": {},
+  "pypi": {
+    "chemparseplot": {
+      "name": "chemparseplot",
+      "url": "https://pypi.org/project/chemparseplot/",
+      "latest_version": "1.15.0",
+      "releases": 48,
+      "last_day": 13,
+      "last_week": 183,
+      "last_month": 1351,
+      "downloads": 7626,
+      "status": "ok",
+      "fetched_at": "2026-12-13T16:43:27Z"
+    }
+  },
+  "conda_forge": {
+    "chemparseplot": {
+      "name": "chemparseplot",
+      "url": "https://anaconda.org/conda-forge/chemparseplot",
+      "downloads": 2210,
+      "latest_version": "1.15.0",
+      "versions": 8,
+      "platforms": [
+        "noarch"
+      ],
+      "status": "ok",
+      "fetched_at": "2026-12-13T16:43:27Z"
+    }
+  },
+  "npm": {},
+  "cran": {},
+  "github": {
+    "repo": "HaoZeke/chemparseplot",
+    "url": "https://github.com/HaoZeke/chemparseplot",
+    "stars": 3,
+    "forks": 0,
+    "watchers": 1,
+    "open_issues": 0,
+    "release_count": 25,
+    "latest_tag": "v1.15.0",
+    "release_downloads": 96,
+    "contributors": 2,
+    "status": "ok",
+    "fetched_at": "2026-12-13T16:43:27Z"
+  },
+  "scholarly": {
+    "works": [
+      {
+        "doi": "10.5281/zenodo.18529752",
+        "label": "chemparseplot (Zenodo)",
+        "kind": "paper",
+        "own": true,
+        "crossref_citations": 0,
+        "openalex_citations": 0,
+        "citations": 0,
+        "status": "ok",
+        "fetched_at": "2026-12-13T16:43:27Z"
+      }
+    ],
+    "zenodo": [
+      {
+        "record_id": "18529752",
+        "doi": "10.5281/zenodo.18529752",
+        "label": "Zenodo Concept Archive",
+        "note": "all versions",
+        "unique_downloads": 43,
+        "unique_views": 694,
+        "status": "ok",
+        "fetched_at": "2026-12-13T16:43:27Z"
+      }
+    ],
+    "total_citations": 0,
+    "zenodo_downloads": 43,
+    "zenodo_views": 694,
+    "status": "ok",
+    "fetched_at": "2026-12-13T16:43:27Z"
+  },
+  "antics": {
+    "mode": "dashboard",
+    "period": "30d",
+    "embed": false,
+    "domain": "chemparseplot.rgoswami.me",
+    "dashboard_url": "https://antics.turtletech.us",
+    "visitor_days": 0,
+    "pageviews": 0,
+    "top_pages": [],
+    "top_sources": [],
+    "top_countries": [],
+    "status": "ok",
+    "fetched_at": "2026-12-13T16:43:27Z"
+  },
+  "ecosystems": [],
+  "totals": {
+    "all_downloads": 9975,
+    "crates_downloads": 0,
+    "pypi_downloads": 7626,
+    "conda_forge_downloads": 2210,
+    "github_release_downloads": 96,
+    "zenodo_downloads": 43,
+    "citations": 0
+  },
+  "history": [
+    {
+      "date": "2026-12-13",
+      "all_downloads": 9975,
+      "crates_downloads": 0,
+      "pypi_downloads": 7626,
+      "conda_forge_downloads": 2210,
+      "github_releases": 96,
+      "github_stars": 3,
+      "citations": 0,
+      "antics_visitor_days": 0,
+      "antics_pageviews": 0
+    }
+  ]
+}
