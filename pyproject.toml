@@ -102,6 +102,9 @@ Issues = "https://github.com/HaoZeke/chemparseplot/issues"
 Source = "https://github.com/HaoZeke/chemparseplot"
 Changelog = "https://github.com/HaoZeke/chemparseplot/blob/main/CHANGELOG.md"
 
+[dependency-groups]
+manual = ["sphinx-ookcite @ git+https://github.com/TurtleTech-ehf/ookcite-ssg.git@eccc7a23aa924c0b492153a450067280dab8c5d4#subdirectory=packages/sphinx-ookcite"]
+
 [tool.uv]
 cache-keys = [
   { file = "pyproject.toml" },

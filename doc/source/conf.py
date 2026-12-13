@@ -17,6 +17,7 @@ release = version
 
 # -- General configuration ---------------------------------------------------
 extensions = [
+    "sphinx_ookcite",
     "autodoc2",  # Consumes docstrings
     "myst_nb",  # Markdown notebooks
     "sphinx.ext.napoleon",  # Allows for Google Style Docs
@@ -29,6 +30,10 @@ extensions = [
     "sphinx_design",  # grids, cards, tabs, dropdowns (Shibuya-friendly)
     "sphinxcontrib.mermaid",  # architecture / data-flow diagrams
 ]
+
+ookcite_collections = {"eon": "vHUlEf95XzN2"}
+ookcite_strict = True
+ookcite_timeout = 25.0
 
 myst_enable_extensions = [
     "fieldlist",

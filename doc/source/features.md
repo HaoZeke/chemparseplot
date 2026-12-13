@@ -143,3 +143,25 @@ and answer the rest from a fitted surrogate
   tangent force computation and RMSD landscape coordinates
 
 - **eOn ConFrame series** (`parse.eon.frame_series`): energies and trajectory DTOs from stamped frames for object-plot adapters.
+
+## Cite the figure and the method
+
+Copy the software citation for the version used to draw the figure.
+The [five-site projection](tutorials/neb-corpus) uses the two-dimensional
+RMSD construction. Search for **RMSD** in the collection to find the
+paper and export its BibTeX alongside the software record.
+
+```{ookcite-cite}
+:cff: ../../CITATION.cff
+:collection: eon
+```
+
+```{ookcite-collection} eon
+:title: eOn and the analysis of reaction paths
+:group: year
+:facets: true
+```
+
+```{ookcite-bib} eon
+:collapsed: true
+```
