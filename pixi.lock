@@ -2812,7 +2812,7 @@ packages:
   - pytest>=7.4.3 ; extra == 'test'
   - readcon-db>=0.3.1 ; extra == 'test'
   - readcon>=0.17.1 ; extra == 'test'
-  - rgpycrumbs ; extra == 'test'
+  - rgpycrumbs>=1.15.0 ; extra == 'test'
   - scipy>=1.11 ; extra == 'test'
   - solvis-tools>=0.1.5 ; extra == 'test'
   - xyzrender>=0.3.8 ; extra == 'test'
