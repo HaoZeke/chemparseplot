@@ -22,6 +22,7 @@ from chemparseplot.plot.neb_map import (
     _geometry_view,
     _names,
     _site_colors,
+    _variance_lines,
 )
 
 
@@ -84,6 +85,10 @@ def _values(data, cmap):
         "scale": [norm.vmin, norm.vmax],
         "colorscale": colors,
         "method": field.method,
+        "contours": [
+            {"level": level, "dash": pattern, "vertices": points.round(9).tolist()}
+            for level, pattern, points in _variance_lines(field)
+        ],
         "radius": data.support_radius,
         "points": data.positions.tolist(),
         "samples": data.samples.tolist(),

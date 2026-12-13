@@ -47,6 +47,10 @@ canvas{display:block;width:100%;margin:.3rem auto}
 #profileLabel{margin-top:1.05rem}
 #graph{background:var(--light);padding:.75rem .9rem;border-left:3px solid var(--blue);margin-top:.8rem}
 #graph[hidden]{display:none}
+#variance:not([hidden]),#levels,#levels span{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+#variance{margin:.5rem 0}
+#levels span{gap:.23rem}
+#levels canvas{display:inline;width:2.2rem;height:1rem;margin:0}
 #jumps:not(:empty){display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.62rem}
 #jumps button{font-size:.93rem;overflow-wrap:anywhere;max-width:100%}
 #jumps [aria-current=true]{background:var(--ink);color:#fff}
@@ -105,6 +109,10 @@ a{color:var(--blue);text-underline-offset:.18em}
     <canvas id="terrain" role="img" aria-label="Endpoint projection coloured by fitted energy. The line and open circles show the measured band."></canvas>
     <figcaption>
       <div class="legend"><span>Fitted energy</span><span><span id="lo"></span><span id="colourbar"></span><span id="hi"></span> @@unit@@</span></div>
+      <div id="variance" hidden>
+        <label><input id="uncertainty" type="checkbox" checked> Relative variance</label>
+        <span id="levels"></span>
+      </div>
       <p id="fieldNote"></p>
       <p class="reference" id="comparison"></p>
     </figcaption>
@@ -265,6 +273,13 @@ function drawTerrain(){
     }
   }
   ctx.globalAlpha=1;
+  if(el("uncertainty").checked){
+    for(const contour of packet.contours){
+      const xy=contour.vertices.map(([x,y,z])=>view(x,y,z));
+      line(ctx,xy,"#fff",2.55,contour.dash);
+      line(ctx,xy,ink,1.22,contour.dash);
+    }
+  }
   const path=points.map(([x,y],j)=>view(x,y,energy[j]));
   if(!high){
     ctx.fillStyle="rgba(13,31,43,.34)";
@@ -412,8 +427,10 @@ function viewHeight(on){
   high=on;
   el("plan").setAttribute("aria-pressed",String(!on));
   el("height").setAttribute("aria-pressed",String(on));
-  set("fieldNote","Fit with "+packet.method+". The colour fades beyond the observations and ends at "+num(packet.radius)+" Å. "+
-      (on?"The path shows measured heights over the fitted surface.":"Small dots show the sampled coordinates."));
+  set("fieldNote","Fit with "+packet.method+". "+
+      (packet.radius===null?"":"The selected display radius is "+num(packet.radius)+" Å. ")+
+      (on?"The path shows measured heights over the fitted surface.":"Small dots show the sampled coordinates.")+
+      (packet.contours.length?" Relative variance runs from the lowest (0) to the highest (1) on this grid.":""));
   set("comparison",packet.references.map(ref=>"★ "+ref.label+" ("+
       ref.point.map(v=>num(v)).join(", ")+" Å)").join("  ")+(on&&packet.references.length?" on the base plane. No height assumed.":""));
   drawTerrain();
@@ -428,6 +445,17 @@ for(const id of ["terrain","profile"]){
     });
     select(chosen);
   });
+}
+if(packet.contours.length){
+  el("variance").hidden=false;
+  el("uncertainty").onchange=drawTerrain;
+  for(const [level,dash] of new Map(packet.contours.map(c=>[c.level,c.dash]))){
+    const swatch=document.createElement("span"), sample=document.createElement("canvas");
+    sample.setAttribute("aria-hidden","true");sample.width=70;sample.height=32;
+    const context=sample.getContext("2d");context.scale(2,2);
+    line(context,[[0,8],[35,8]],ink,1.5,dash);
+    swatch.append(sample,num(level,2));el("levels").append(swatch);
+  }
 }
 el("bead").max=final;
 el("bead").oninput=e=>select(+e.target.value);
