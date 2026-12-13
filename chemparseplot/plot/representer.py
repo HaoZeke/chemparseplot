@@ -45,6 +45,9 @@ def imq_gram(xy: np.ndarray, eps: float) -> np.ndarray:
     if xy.ndim != 2 or xy.shape[1] != 2:
         msg = "xy must be (n, 2)"
         raise ValueError(msg)
+    if not np.isfinite(xy).all():
+        msg = "xy must be finite"
+        raise ValueError(msg)
     if not np.isfinite(eps) or eps <= 0.0:
         msg = "eps must be finite and > 0"
         raise ValueError(msg)
@@ -58,6 +61,9 @@ def solve_representer(xy: np.ndarray, z: np.ndarray, eps: float, nugget: float =
     K = imq_gram(xy, eps)
     if z.shape[0] != K.shape[0]:
         msg = "z length must match xy rows"
+        raise ValueError(msg)
+    if not z.size or not np.isfinite(z).all() or not np.isfinite(nugget) or nugget < 0:
+        msg = "Expected finite observations and a finite nonnegative nugget"
         raise ValueError(msg)
     Kn = K + nugget * np.eye(K.shape[0])
     cond = float(np.linalg.cond(Kn))
@@ -73,7 +79,8 @@ def training_residual(
 ) -> np.ndarray:
     """Kα − z at the observation sites (Eq. interp residual)."""
     alpha, Kn = solve_representer(xy, z, eps, nugget)
-    return Kn @ alpha - np.asarray(z, dtype=float).reshape(-1)
+    # The nugget belongs to the solve, not the interpolation kernel.
+    return Kn @ alpha - nugget * alpha - np.asarray(z, dtype=float).reshape(-1)
 
 
 def coalesce_sites(s1, s2, z, g1=None, g2=None, ndigits: int = 9):
@@ -102,6 +109,9 @@ def coalesce_sites(s1, s2, z, g1=None, g2=None, ndigits: int = 9):
 def farthest_indices(xy: np.ndarray, k: int, seed: int = 0) -> np.ndarray:
     """Gonzalez farthest-point subset of the observation table."""
     xy = np.asarray(xy, dtype=float)
+    if xy.ndim != 2 or xy.shape[1] != 2 or not np.isfinite(xy).all():
+        msg = "xy must be a finite (n, 2) array"
+        raise ValueError(msg)
     n = xy.shape[0]
     if n == 0:
         return np.array([], dtype=int)
@@ -115,5 +125,6 @@ def farthest_indices(xy: np.ndarray, k: int, seed: int = 0) -> np.ndarray:
     for _ in range(1, k):
         last = xy[pick[-1]]
         d2 = np.minimum(d2, np.sum((xy - last) ** 2, axis=1))
+        d2[pick[-1]] = -np.inf
         pick.append(int(np.argmax(d2)))
     return np.asarray(pick, dtype=int)

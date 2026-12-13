@@ -64,3 +64,17 @@ def test_coalesce_and_farthest() -> None:
     assert cz[0] == pytest.approx(2.0)
     idx = farthest_indices(np.column_stack([c1, c2]), 2)
     assert sorted(idx.tolist()) == [0, 1]
+
+
+def test_regularized_residual_is_measured_on_the_kernel():
+    xy = np.array([[0, 0], [1, 0]], dtype=float)
+    z = np.array([3, -1], dtype=float)
+    alpha, _ = solve_representer(xy, z, eps=0.8, nugget=0.1)
+    expected = imq_gram(xy, 0.8) @ alpha - z
+    assert np.linalg.norm(expected) > 0.1
+    np.testing.assert_allclose(training_residual(xy, z, 0.8, 0.1), expected)
+
+
+def test_farthest_does_not_repeat_a_row_at_tied_sites():
+    xy = np.zeros((7, 2))
+    assert sorted(farthest_indices(xy, 7).tolist()) == list(range(7))
