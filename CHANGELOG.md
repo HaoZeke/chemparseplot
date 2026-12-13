@@ -2,6 +2,64 @@
 
 <!-- towncrier release notes start -->
 
+## [1.16.0](https://github.com/HaoZeke/chemparseplot/tree/v1.16.0) - 2026-12-13
+
+### Added
+
+- Check the loss of information when a plateau is clipped, and the distinction between clipping and excluding high observations, with the Lean examples in `proofs/lean`.
+- Compare molecular structures and bonds in vector figures. Draw paired solver costs, energy profiles and force counts on the same set of reactions.
+- Draw Landfold bins with their original masks and area-weighted marginal probabilities using the plotting extra. Save as PNG, SVG or PDF without a surface fit.
+- Inspect inverse multiquadric fits with `imq_gram`, `solve_representer` and `training_residual`. Select representative sites with `farthest_indices`.
+- Inspect the fitted grid, distance to data and residuals with `plot_energy(..., return_surface=True)` or `plot_fes(..., return_surface=True)`. Fix kernel parameters through `SurfaceFitConfig`. The Diels-Alder example compares four interpolation methods on held-out energies.
+- Install `chemparseplot[compute]` to use the rgpycrumbs integration.
+Optional structure renderers and IRA alignment use the public dependency resolver and respect the caller's installation settings.
+- Load measured energies with `load_energy_table` or construct an energy representation with `from_path_forces`. Provide cumulative distances to preserve signed work when projecting a path into two coordinates.
+- Map an order parameter from coordination descriptors to a Landfold projection with `basin_coordinate` and `from_descriptor_cloud`. This field distinguishes the two reference basins.
+- Read `landfold.fes.v1` and `landfold fes --csv` output. `plot_fes` can display the grid or fit a surface to observations using the same kernels as the NEB plotter.
+- Read indexed spectral-instanton oracle batches with readcon and plot energies on the imaginary-time orbit grid.
+- Read native gprn bands and select optimizer snapshots by numeric outer iteration. Validate energies, Cartesian dimensions and gradients without assigning missing elements.
+- Read the activation energy and timing from eOn saddle result tables that contain both endpoint energies.
+An unavailable force is NaN.
+- Render unbonded clusters from Cartesian positions with an orthographic sphere renderer. A fixed view width keeps frames at the same scale without a display server.
+- Reproduce a gold diffusion barrier, a seven-image ORCA profile and a leave-one-out comparison on a Diels–Alder path. The manual fetches each figure by dataset revision and verifies its SHA-256 digest. The film includes chapter links and individual plates.
+
+### Changed
+
+- Density fits use the occupied bins of the original histogram. `fmax` excludes high values from a fit and leaves the observations below the cutoff unchanged.
+- Missing trajectory energies raise an error. Missing interior forces stay unknown and a profile without slopes uses shape-preserving cubic interpolation. Request `missing_energy="zero"` or `missing_forces="zero"` for explicit zero imputation. Energy axes also accept Hartree.
+
+### Fixed
+
+- CON trajectories retain atom order and typed image indices.
+Reading selected corpus frames preserves their energy, units, forces and atom IDs.
+Translating a frame copies its per-atom sections without mutating the source.
+- Carry the fitted Matérn or inverse multiquadric length into grid prediction.
+IDW requests check that the installed surface library exposes the interpolator.
+- Choose a corpus reader with a compatible CON writer so version-four records
+retain their atom IDs, forces and units through a database round trip.
+- Direct line labels, atom labels and separate structure captions use rendered text bounds to clear nearby marks across fonts and output resolutions.
+- Estimate slopes per unit path length for single-ended searches with uneven steps.
+With incomplete gradient observations the landscape fits the measured energies.
+- Keep tangent estimates within each optimisation step. Supply measured path
+lengths to `from_path_forces` to preserve the derivative along a compressed path.
+- Landfold grids use coordinate pairs to align free energy and density even when rows are shuffled.
+The loader rejects duplicate bins and headers and records the original thermal scale when overridden.
+The potential energy reader identifies occupancy grids and points readers to `load_fes_csv`.
+- ORCA `.interp` profiles convert measured energies from Hartree to eV exactly once. The last image table sets both barriers. Truncated and non-finite measurements raise an error and convergence stays unknown when the file gives no evidence.
+- QMCPACK plots restore the caller's Matplotlib style and leave numerical command output free of theme setup messages.
+Use `with publication_style():` to apply the same isolation to custom plots.
+- Read bond scans in angstrom and angular scans in degrees when the ORCA table identifies the coordinate. Headerless bond tables default to Bohr and accept a coordinate unit override.
+- Reconstruct PLUMED hills in bounded blocks, preserving the axis order and periodic images for non-square coordinate domains.
+- Ring reports and tracked trajectories accept the public pydseams primitive ring interface and retain incremental updates on versions that expose a ring updater.
+- The ORCA interface reads the property table independently of orbital files, converts Cartesian gradients into forces in eV/Å and preserves the sign of the work along a path. Missing gradients remain absent.
+- Use a common colour scale for fitted landscapes, path markers and their colour bar.
+Label contours by the same relative variance used for fading.
+Find nearby observations without a grid-by-sample distance tensor.
+- ``plot_landscape_surface`` keeps the length-scale hint when hyperparameter
+optimization returns a missing or non-finite ``ls`` (sketch-map FES planes
+were predicting all-NaN grids).
+
+
 ## [1.15.0](https://github.com/HaoZeke/chemparseplot/tree/v1.15.0) - 2026-12-03
 
 ### Added

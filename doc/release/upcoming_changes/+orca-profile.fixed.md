@@ -1,1 +1,0 @@
-ORCA `.interp` profiles convert measured energies from Hartree to eV exactly once. The last image table sets both barriers. Truncated and non-finite measurements raise an error and convergence stays unknown when the file gives no evidence.

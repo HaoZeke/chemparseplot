@@ -1,1 +1,0 @@
-Load measured energies with `load_energy_table` or construct an energy representation with `from_path_forces`. Provide cumulative distances to preserve signed work when projecting a path into two coordinates.

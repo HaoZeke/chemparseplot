@@ -1,1 +1,0 @@
-Inspect the fitted grid, distance to data and residuals with `plot_energy(..., return_surface=True)` or `plot_fes(..., return_surface=True)`. Fix kernel parameters through `SurfaceFitConfig`. The Diels-Alder example compares four interpolation methods on held-out energies.

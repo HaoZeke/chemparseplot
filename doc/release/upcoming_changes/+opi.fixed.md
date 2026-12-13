@@ -1,1 +1,0 @@
-The ORCA interface reads the property table independently of orbital files, converts Cartesian gradients into forces in eV/Å and preserves the sign of the work along a path. Missing gradients remain absent.
