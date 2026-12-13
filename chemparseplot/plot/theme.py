@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 from cycler import cycler
 from matplotlib.colors import LinearSegmentedColormap
 
+from chemparseplot import please_cite
 from chemparseplot.plot.palette import RUHI_COLORS, RUHI_CYCLE
 
 log = logging.getLogger(__name__)
@@ -248,6 +249,7 @@ def publication_style(theme: PlotTheme = RUHI_THEME, *, journal: str | None = No
     with mpl.rc_context():
         setup_publication_theme(theme, journal=journal)
         yield
+        please_cite()
 
 
 def get_theme(name: str, **overrides) -> PlotTheme:

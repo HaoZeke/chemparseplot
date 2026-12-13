@@ -59,6 +59,8 @@ from typing import Any, Literal
 
 import numpy as np
 
+from chemparseplot import please_cite
+
 log = logging.getLogger(__name__)
 
 __all__ = [
@@ -475,7 +477,9 @@ def read_band(
         file_z=file_z,
         file_cell=file_cell,
     )
-    return NebBand(layout=layout, atomic_numbers=z, cell=c, **arrays)
+    band = NebBand(layout=layout, atomic_numbers=z, cell=c, **arrays)
+    please_cite()
+    return band
 
 
 def read_observations(
@@ -805,6 +809,7 @@ def write_observation_archive(obs: Observations, directory: str | Path) -> int:
     if dropped:
         msg = f"observation archive {directory}: {dropped} rows were not stored"
         raise RuntimeError(msg)
+    please_cite()
     return int(keep.sum())
 
 
@@ -983,6 +988,7 @@ def write_band_h5(
                 handle["metadata/cell"] = np.asarray(band.cell).reshape(9)
         if band.moving is not None:
             handle["metadata/moving"] = np.asarray(band.moving, dtype=bool)
+    please_cite()
     return Path(dst)
 
 

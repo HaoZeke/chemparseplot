@@ -56,6 +56,7 @@ from matplotlib.ticker import (
 )
 from matplotlib.transforms import ScaledTranslation
 
+from chemparseplot import please_cite
 from chemparseplot.plot.palette import (
     RUHI_CYCLE,
     WCAG_GRAPHICS_CONTRAST,
@@ -508,6 +509,7 @@ def figure_style(
     narrow = _STROKE * h / _LINE_STEP
     if preset.min_line is not None:
         narrow = max(narrow, preset.min_line)
+    please_cite()
     return JournalStyle(
         preset=preset,
         font=face,

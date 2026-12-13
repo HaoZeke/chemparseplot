@@ -18,6 +18,7 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from chemparseplot import please_cite
 from chemparseplot.plot.structs import convert_energy, energy_axis_label
 from chemparseplot.plot.theme import RUHI_COLORS
 
@@ -150,6 +151,7 @@ def plot_con_overview(
         )
     else:
         bottom.set_xlabel("Frame")
+    please_cite()
     return fig
 
 
@@ -191,6 +193,7 @@ def plot_con_overlay(
         ax.set_title(title)
     if labels:
         ax.legend(frameon=False)
+    please_cite()
     return fig
 
 
@@ -241,6 +244,7 @@ def plot_con_energy_profile(
     if label:
         ax.legend(frameon=False)
     ax.grid(True, alpha=0.3)
+    please_cite()
     return ax
 
 
@@ -285,6 +289,7 @@ def plot_con_force_profile(
     ax.grid(True, alpha=0.3)
     if label:
         ax.legend(frameon=False)
+    please_cite()
     return ax
 
 
@@ -389,4 +394,5 @@ def plot_con_structure_strip(
     )
     if title:
         ax.set_title(title, fontsize=10)
+    please_cite()
     return ax

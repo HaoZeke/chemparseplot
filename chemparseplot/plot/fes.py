@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 
+from chemparseplot import please_cite
 from chemparseplot.parse.types import LandfoldFesResult
 from chemparseplot.plot.theme import publication_style
 
@@ -179,4 +180,5 @@ def plot_fes_grid(
     derived = on == "density" and grid.density.max() > 0
     bar.set_label(clabel or (r"$-kT\,\ln(\rho/\rho_{\max})$" if derived else r"$F$"))
     bar.outline.set_visible(False)
+    please_cite()
     return fig

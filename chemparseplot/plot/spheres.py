@@ -10,6 +10,8 @@ from __future__ import annotations
 import numpy as np
 from matplotlib.colors import to_rgba_array
 
+from chemparseplot import please_cite
+
 
 def _draw_sticks(centers, radii, palette, pairs, radius, pixels, zbuffer, key, half):
     """Intersect the viewing rays with finite cylinders capped by the atom balls."""
@@ -184,4 +186,5 @@ def render_spheres(
     rgba = pixels.reshape(size, samples, size, samples, 4).mean(axis=(1, 3))
     alpha = rgba[..., 3:]
     np.divide(rgba[..., :3], alpha, out=rgba[..., :3], where=alpha > 0)
+    please_cite()
     return rgba

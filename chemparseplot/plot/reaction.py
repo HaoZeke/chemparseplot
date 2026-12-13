@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
+from chemparseplot import please_cite
+
 WBO_COLUMNS = 3
 MIN_BOND_CHANGE_A = 0.25
 COMPARATOR_COLUMN = 3
@@ -307,6 +309,7 @@ def plot_reaction_atlas(cases, *, density=False, width=7.2):
     )
     cbar.set_label("Wiberg bond order", fontsize=8)
     cbar.ax.tick_params(labelsize=7)
+    please_cite()
     return fig
 
 
@@ -381,6 +384,7 @@ def plot_reaction_gallery(tiles, *, columns=4, density=False, width=7.2):
     )
     cbar.set_label("Wiberg bond order", fontsize=8)
     cbar.ax.tick_params(labelsize=7)
+    please_cite()
     return fig
 
 
@@ -686,6 +690,7 @@ def plot_bonding_atlas(
         )
     )
     write(sample_x + sample + 4.0, baseline, note, note_size)
+    please_cite()
     return fig
 
 

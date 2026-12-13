@@ -13,6 +13,7 @@ from __future__ import annotations
 import atexit
 import importlib
 import os
+import sys
 from typing import TYPE_CHECKING, Any
 
 from chemparseplot._citations import (
@@ -67,7 +68,8 @@ def _write_tool_references(directory: str) -> None:
 _tool_report = os.environ.get("_RG_TOOL_REFERENCES")
 if _tool_report:
     atexit.register(_write_tool_references, _tool_report)
-else:
+elif "pytest" not in sys.modules:
+    # pytest clears PYTEST_CURRENT_TEST before interpreter shutdown.
     _enable_atexit_citations()
 
 if TYPE_CHECKING:
