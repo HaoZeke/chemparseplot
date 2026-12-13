@@ -579,7 +579,12 @@ def _check_path(data, atoms):
 def _geometry_view(geom, reference):
     """Align the selected views and set a single camera and atomic scale."""
     if any(len(a) < _MIN_BEADS for a in geom):
-        # A diatomic has no second principal axis. Centre it along x.
+        # A diatomic has no second principal axis. One basis for the
+        # full strip preserves rotations and end-for-end exchanges.
+        anchor = geom[reference].positions
+        _, _, axes = np.linalg.svd(anchor - anchor.mean(axis=0), full_matrices=True)
+        if np.linalg.det(axes) < 0:
+            axes[-1] *= -1
         frames = []
         for a in geom:
             if not np.array_equal(a.numbers, geom[0].numbers):
@@ -587,7 +592,6 @@ def _geometry_view(geom, reference):
                 raise ValueError(msg)
             b = a.copy()
             xyz = b.positions - b.positions.mean(axis=0)
-            _, _, axes = np.linalg.svd(xyz, full_matrices=True)
             b.positions = xyz @ axes.T
             frames.append(b)
     else:
