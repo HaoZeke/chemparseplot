@@ -16,7 +16,7 @@ curve uses the component of the force along the path.
 .. figure:: /_figures/chemparseplot/profile.png
    :alt: The gold atom reaches its highest sampled energy, about 0.374 electron volts, in the middle of the band.
    :width: 480px
-   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/chemparseplot/profile.pdf
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/chemparseplot/profile.pdf
 
    Click the image to inspect the PDF at its actual column width of 3.33 inches.
 #+end_export
@@ -169,7 +169,7 @@ Line widths and tick lengths follow from the text size, so they shrink with it.
 .. figure:: /_figures/chemparseplot/profile-pccp.png
    :alt: The same five energy samples set for a 3.27 inch column in PCCP.
    :width: 470px
-   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/chemparseplot/profile-pccp.pdf
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/chemparseplot/profile-pccp.pdf
 
    Changing journal presets adjusts the layout without rescaling the energy data.
 #+end_export

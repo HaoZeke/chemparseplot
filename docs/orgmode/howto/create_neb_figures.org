@@ -10,7 +10,7 @@ You have parsed NEB data (eOn or ORCA) and want publication-quality figures for 
 #+begin_export rst
 .. figure:: /_figures/atlas/reaction-web.png
    :alt: Four Diels–Alder energy profiles accompany the structure of the cycloaddition and its two forming bonds.
-   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/reaction.pdf
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/reaction.pdf
 
    Match the forming bonds to their positions on the last energy profile.
 #+end_export

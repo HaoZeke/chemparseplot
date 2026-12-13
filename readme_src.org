@@ -8,9 +8,9 @@
 A carbon cage closes with twelve pentagons and twenty hexagons.
 Given just the atomic positions, can we recover all 32 rings?
 
-[![A carbon cage with the twelve pentagons in gold and the twenty hexagons in teal](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/cage-web.png)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/cage.pdf)
+[![A carbon cage with the twelve pentagons in gold and the twenty hexagons in teal](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/cage-web.png)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/cage.pdf)
 
-[Count the rings](https://chemparseplot.rgoswami.me/tutorials/index.html) · [Watch the film (80 s)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/53c532e8f45026c34e64726e61543df2b560d45c/atlas/molecular-landscapes.mp4) · [Make a journal figure](https://chemparseplot.rgoswami.me/tutorials/journal_figure.html)
+[Count the rings](https://chemparseplot.rgoswami.me/tutorials/index.html) · [Watch the film (80 s)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/molecular-landscapes.mp4) · [Make a journal figure](https://chemparseplot.rgoswami.me/tutorials/journal_figure.html)
 #+end_export
 
 ~chemparseplot~ reads electronic structure, reaction path and molecular
@@ -22,7 +22,7 @@ energy is at 0.671 Å. The spacing between samples limits how precisely
 we can locate the minimum.
 
 #+begin_export markdown
-[![Repulsive wall and measured energies in a scan of the hydrogen molecule](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/hydrogen-web.png)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/12581e285b981d8212b880e43f45f2221ad99cd1/atlas/hydrogen.pdf)
+[![Repulsive wall and measured energies in a scan of the hydrogen molecule](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/hydrogen-web.png)](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/8b9739e6946cd01ffa137db6d5064d98d557aee0/atlas/hydrogen.pdf)
 #+end_export
 
 #+TOC: headlines 3
