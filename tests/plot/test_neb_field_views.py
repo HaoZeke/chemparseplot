@@ -15,7 +15,7 @@ def test_numerical_view_matches_rendered_grid_without_creating_a_figure():
     r = np.array([0.0, 0.4, 0.8, 1.0])
     p = np.array([1.0, 0.9, 0.55, 0.0])
     values = np.array([0.1, 0.4, 0.2, 0.0])
-    options = dict(method="rbf", project_path=True)
+    options = {"method": "rbf", "project_path": True}
     initial = plt.get_fignums()
     result = plot_landscape_surface(None, r, p, None, None, values, **options)
     assert plt.get_fignums() == initial

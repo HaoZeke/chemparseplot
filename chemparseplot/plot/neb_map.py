@@ -738,6 +738,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
 
 
 def _figure_key(fig, data, xx, yy, width):
+    three_column_width = 0.6
     def line(**kw):
         return Line2D([], [], color=_INK, **kw)
 
@@ -756,7 +757,7 @@ def _figure_key(fig, data, xx, yy, width):
         loc="center",
         bbox_to_anchor=(xx + width / 2, yy),
         frameon=False,
-        ncol=2 if width < 0.6 else 3,
+        ncol=2 if width < three_column_width else 3,
         fontsize=10.7,
         handlelength=2.5,
         borderpad=0,

@@ -67,8 +67,8 @@ def _periodic_copy(atoms, cutoff):
 
 
 def _contact_rows(atoms, cutoff, max_size):
-    from pydseams import Frame  # noqa: PLC0415
-    from pydseams.band import band_rows, bond_pairs  # noqa: PLC0415
+    from pydseams import Frame
+    from pydseams.band import band_rows, bond_pairs
 
     frames = [
         Frame.from_ase(

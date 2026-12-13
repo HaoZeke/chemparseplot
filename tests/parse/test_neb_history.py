@@ -104,4 +104,4 @@ def test_refuse_colliding_runs_and_broken_bead_sequences(tmp_path):
     with pytest.raises(ValueError, match="consecutive"):
         read_neb_history([_frame(0), _frame(2)])
     with pytest.raises(ValueError, match="Duplicate bead"):
-        read_neb_history(_path(1) + [_frame(1, 1)])
+        read_neb_history([*_path(1), _frame(1, 1)])
