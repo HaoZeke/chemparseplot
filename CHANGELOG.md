@@ -41,6 +41,8 @@ An unavailable force is NaN.
 
 ### Fixed
 
+- Keep the same viewing direction across a diatomic strip so the image records which end moves.
+- Map indexed bands from the published NEB dependencies. The optional readcon-ops backend and the NumPy and ASE path both preserve handedness and open slab axes.
 - Share one display across headless molecular renders. Xvfb selects an available display atomically and exits with the Python process.
 - Keep relative variance contours finite where they intersect the edge of the interpolation grid. Viewers retain both endpoints of each curve.
 - Project observation gradients in their own Cartesian frames. Periodic overlays use the cell of the band when the XYZ reference has no periodic metadata.
