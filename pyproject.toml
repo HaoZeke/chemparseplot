@@ -183,7 +183,10 @@ known-first-party = ["chemparseplot"]
 ban-relative-imports = "all"
 
 [tool.ruff.lint.per-file-ignores]
-# Tests can use magic values, assertions, and relative imports
+# The parser template runs as a pytest module in the scaffold check.
+"skills/*/assets/test_*.py" = ["S101", "PLR2004"]
+# These command line examples report results on standard output.
+"skills/*/scripts/*.py" = ["T201"]
 "scripts/**/*" = [
   "PLC0415",
   "PLR2004",

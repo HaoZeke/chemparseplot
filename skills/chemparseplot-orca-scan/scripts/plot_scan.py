@@ -41,7 +41,7 @@ def draw(source: Path, out: Path) -> None:
 
 def main(argv: list[str]) -> int:
     source = Path(argv[1]) if len(argv) > 1 else TUTORIAL_RUN
-    if len(argv) > 2:
+    if argv[2:]:
         draw(source, Path(argv[2]))
         return 0
     with tempfile.TemporaryDirectory() as tmp:

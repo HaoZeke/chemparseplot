@@ -4,9 +4,12 @@
 # dependencies = [
 #     "chemparseplot[plot,neb]", "rgpycrumbs", "numpy", "matplotlib", "scipy", "jax",
 # ]
-# [tool.uv.sources]
-# chemparseplot = {git = "https://github.com/HaoZeke/chemparseplot", rev = "4a4bad30757657a4b7c044bd84f2cabcb07a5558"}
-# rgpycrumbs = {git = "https://github.com/HaoZeke/rgpycrumbs", rev = "de87b87a6d6781fd59cb842ef33adf2fa7c98a9e"}
+# [tool.uv.sources.chemparseplot]
+# git = "https://github.com/HaoZeke/chemparseplot"
+# rev = "4a4bad30757657a4b7c044bd84f2cabcb07a5558"
+# [tool.uv.sources.rgpycrumbs]
+# git = "https://github.com/HaoZeke/rgpycrumbs"
+# rev = "de87b87a6d6781fd59cb842ef33adf2fa7c98a9e"
 # ///
 """Estimate a missing energy on the public Diels-Alder path.
 
@@ -210,7 +213,8 @@ def draw(length, energy, force, errors):
         fig,
         0.225,
         0.095,
-        "Each fit omits one energy and its force. Gradient IMQ and Hermite use the other forces.",
+        "Each fit omits one energy and its force. "
+        "Gradient IMQ and Hermite use the other forces.",
         12,
         DARK,
     )
@@ -218,7 +222,8 @@ def draw(length, energy, force, errors):
         fig,
         0.048,
         0.044,
-        "IDW and IMQ use both endpoint distances. PCHIP and Hermite use distance along this path.",
+        "IDW and IMQ use both endpoint distances. "
+        "PCHIP and Hermite use distance along this path.",
         12,
         DARK,
     )
