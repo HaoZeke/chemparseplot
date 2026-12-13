@@ -253,17 +253,17 @@ def _box_hits_segment(box, p, q) -> bool:
     x0, y0, x1, y1 = box
     t0, t1 = 0.0, 1.0
     d = q - p
-    for denom, numer in (
+    for denom, numerator in (
         (-d[0], p[0] - x0),
         (d[0], x1 - p[0]),
         (-d[1], p[1] - y0),
         (d[1], y1 - p[1]),
     ):
         if denom == 0:
-            if numer < 0:
+            if numerator < 0:
                 return False
             continue
-        t = numer / denom
+        t = numerator / denom
         if denom < 0:
             t0 = max(t0, t)
         else:
