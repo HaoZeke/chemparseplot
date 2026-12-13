@@ -6,7 +6,8 @@
 Canonical home for suite basetypes used by parsers and plotters. The hub
 (``rgpycrumbs.basetypes``) re-exports these for compatibility.
 
-.. versionadded:: 1.9.11
+```{versionadded} 1.9.11
+```
 """
 
 from __future__ import annotations

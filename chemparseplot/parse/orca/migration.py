@@ -6,7 +6,8 @@
 Real implementations live in sibling modules; this module re-exports them and
 keeps a status checklist for docs / inventory.
 
-.. versionadded:: 1.9.11
+```{versionadded} 1.9.11
+```
 """
 
 from __future__ import annotations

@@ -14,7 +14,8 @@ Public surface:
 - Chemfiles: :func:`chemfiles_available`, :func:`load_chemfiles_trajectory`
 - Types: :class:`ConTrajectory`
 
-.. versionadded:: 1.9.12
+```{versionadded} 1.9.12
+```
 """
 
 from __future__ import annotations

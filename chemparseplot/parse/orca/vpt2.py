@@ -7,7 +7,8 @@ Ports the wailord ``orcaVis.vpt2_transitions`` text extractor. OPI does not
 currently expose a dedicated VPT2 fundamentals API on ``Output``; when that
 lands, prefer it behind ``backend=auto`` the same way as IR.
 
-.. versionadded:: 1.9.11
+```{versionadded} 1.9.11
+```
 """
 
 from __future__ import annotations

@@ -8,7 +8,8 @@ multi-image NEB paths). Does **not** require a job directory or sidecar
 ``.dat`` files — metadata-native energies/forces on the frames are used
 when present.
 
-.. versionadded:: 1.9.12
+```{versionadded} 1.9.12
+```
 """
 
 from __future__ import annotations

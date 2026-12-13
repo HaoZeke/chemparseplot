@@ -15,7 +15,8 @@ HDF5 Layout
 - ``points/<name>``: point sets (x, y or pc1, pc2)
 - Root attrs: metadata scalars
 
-.. versionadded:: 1.7.0
+```{versionadded} 1.7.0
+```
     Extracted from chemgp.plt_gp to standalone module.
 """
 

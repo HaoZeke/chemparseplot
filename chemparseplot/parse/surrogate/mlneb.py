@@ -14,7 +14,8 @@ The producer writes into a run directory
 
 Needs ``ase``.
 
-.. versionadded:: 1.10.0
+```{versionadded} 1.10.0
+```
 """
 
 from __future__ import annotations

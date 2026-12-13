@@ -150,7 +150,8 @@ def plot_convergence_curve(
     >>> df = pd.DataFrame(cols)
     >>> fig = plot_convergence_curve(df, conv_tol=0.2)
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
     """
     gg = _gg()
     methods = df[color].unique()
@@ -232,7 +233,8 @@ def plot_rff_quality(
     >>> df = pd.DataFrame(cols)
     >>> fig = plot_rff_quality(df, exact_e_mae=0.05, exact_g_mae=0.1)
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
     """
     import pandas as pd
 
@@ -313,7 +315,8 @@ def plot_hyperparameter_sensitivity(
     >>> panels = {"gp_ls1_sv1": {"E_pred": np.sin(x), "E_std": np.full_like(x, 0.1)}}
     >>> fig = plot_hyperparameter_sensitivity(x, np.sin(x), panels)
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
     """
     _setup()
 
@@ -427,7 +430,8 @@ def plot_trust_region(
     >>> trust = (np.abs(x) < 1).astype(float)
     >>> fig = plot_trust_region(x, np.sin(x), np.sin(x) * 0.9, np.full(100, 0.1), trust)
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
     """
     _setup()
 
@@ -551,7 +555,8 @@ def plot_fps_projection(
     >>> import numpy as np
     >>> fig = plot_fps_projection([0, 1, 2], [0, 1, 0], [0.5, 1.5], [0.3, 0.8])
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
     """
     import pandas as pd
 
@@ -623,7 +628,8 @@ def plot_energy_profile(
     >>> df = pd.DataFrame(cols)
     >>> fig = plot_energy_profile(df)
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
     """
     gg = _gg()
     methods = df[color].unique()
@@ -726,12 +732,14 @@ def plot_surface_contour(
     >>> Z = np.sin(X) * np.cos(Y)
     >>> fig = plot_surface_contour(X, Y, Z, clamp_lo=-1, clamp_hi=1)
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
 
-    .. versionchanged:: 1.14.0
-       Journal style and size by default, the ``ruhi_diverging`` map, shared
-       levels for bands, lines and colour bar; added *journal*,
-       *columns*, *cmap*, *xlabel*, *ylabel* and *zlabel*.
+    ```{versionchanged} 1.14.0
+    Journal style and size by default, the ``ruhi_diverging`` map, shared
+    levels for bands, lines and colour bar; added *journal*,
+    *columns*, *cmap*, *xlabel*, *ylabel* and *zlabel*.
+    ```
     """
     _ensure_ruhi_cmap()
     style = apply_style(journal or DEFAULT_JOURNAL, theme="ruhi")
@@ -969,7 +977,8 @@ def plot_gp_progression(
     >>> grids = {5: {"gp_mean": gp_mean, "train_x": [0, 1], "train_y": [0, 1]}}
     >>> fig = plot_gp_progression(grids, gp_mean, x, x)
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
     """
     _setup()
 
@@ -1069,7 +1078,8 @@ def plot_nll_landscape(
     >>> nll = (X - 0.5)**2 + (Y + 1)**2
     >>> fig = plot_nll_landscape(X, Y, nll, optimum=(0.5, -1.0))
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
     """
     _setup()
 
@@ -1187,7 +1197,8 @@ def plot_variance_overlay(
     >>> V = np.exp(-X**2 - Y**2)
     >>> fig = plot_variance_overlay(X, Y, E, V, clamp_lo=-100, clamp_hi=50)
 
-    .. versionadded:: 1.4.0
+    ```{versionadded} 1.4.0
+    ```
     """
     _setup()
 

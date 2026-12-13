@@ -8,7 +8,8 @@ and property JSON is available, prefer
 :meth:`opi.output.core.Output.get_mulliken` /
 :meth:`opi.output.core.Output.get_loewdin`.
 
-.. versionadded:: 1.9.11
+```{versionadded} 1.9.11
+```
 """
 
 from __future__ import annotations

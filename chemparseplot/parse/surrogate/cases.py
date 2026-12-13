@@ -7,7 +7,8 @@
 Producer-independent: one row per case with the oracle calls and wall time of
 the search that reached a certified saddle, grouped in boards (benchmark sets).
 
-.. versionadded:: 1.10.0
+```{versionadded} 1.10.0
+```
 """
 
 from __future__ import annotations

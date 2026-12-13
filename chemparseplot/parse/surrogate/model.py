@@ -12,7 +12,8 @@ producer did not record.
 Units: energy in eV, force in eV/A, length in A, curvature in eV/A^2,
 time in s.
 
-.. versionadded:: 1.10.0
+```{versionadded} 1.10.0
+```
 """
 
 from __future__ import annotations

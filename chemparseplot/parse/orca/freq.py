@@ -8,7 +8,8 @@ When ``orca-pi`` (import name ``opi``) is installed and a job basename is
 available, IR modes can also be read via :meth:`opi.output.core.Output.get_ir`
 (official OPI IR grepping / ``IrMode``).
 
-.. versionadded:: 1.9.11
+```{versionadded} 1.9.11
+```
 """
 
 from __future__ import annotations

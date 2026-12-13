@@ -52,6 +52,8 @@ sitemap_url_scheme = "{link}"
 sitemap_locales = [None]
 
 # API Doc settings
+# Source links point back to the defining module for re-exported names.
+viewcode_follow_imported_members = False
 autodoc2_render_plugin = "myst"
 autodoc2_packages = [
     "../../chemparseplot",
@@ -82,6 +84,7 @@ html_context = {
 }
 
 html_theme_options = {
+    "show_ai_links": False,
     "og_image_url": "https://chemparseplot.rgoswami.me/_images/cage-web.png",
     "github_url": "https://github.com/HaoZeke/chemparseplot",
     "accent_color": "cyan",

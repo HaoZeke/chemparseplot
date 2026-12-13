@@ -8,7 +8,8 @@ ChemGP Rust examples produce JSONL files with method comparison data,
 GP quality grids, and RFF approximation benchmarks. This module provides
 structured parsing into typed containers for downstream plotting.
 
-.. versionadded:: 1.5.0
+```{versionadded} 1.5.0
+```
 """
 
 from __future__ import annotations

@@ -9,7 +9,8 @@ A record is ``<record>/<set>/<cell>/`` holding ``result.json``,
 dimer cells, ``saddle/mlflow.run.json``. The MLflow file store sits at
 ``<record>/mlruns``. ``h5py`` is imported on use.
 
-.. versionadded:: 1.10.0
+```{versionadded} 1.10.0
+```
 """
 
 from __future__ import annotations

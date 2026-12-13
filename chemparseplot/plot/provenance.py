@@ -9,7 +9,8 @@ timestamps and a fixed SVG id salt, so equal inputs give equal bytes. The file
 carries a JSON description with the SHA-256 of each input and the versions of
 the tools that drew it.
 
-.. versionadded:: 1.10.0
+```{versionadded} 1.10.0
+```
 """
 
 from __future__ import annotations

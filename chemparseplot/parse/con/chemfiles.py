@@ -6,7 +6,8 @@
 Requires a readcon wheel built with chemfiles (``readcon-chemfiles`` or a
 conda/pixi build that enables ``has_chemfiles_support()``).
 
-.. versionadded:: 1.9.12
+```{versionadded} 1.9.12
+```
 """
 
 from __future__ import annotations

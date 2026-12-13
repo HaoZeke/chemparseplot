@@ -7,23 +7,28 @@ Prefer this module for new consumers (cookbooks, wailord, notebooks).
 
 **Representative in-process path (parse → typed result):**
 
-.. code-block:: python
+```python
+from chemparseplot.api import extract_orca_geomscan_energy
 
-    from chemparseplot.api import extract_orca_geomscan_energy
-
-    coordinate, energy_Eh = extract_orca_geomscan_energy(orca_out_text, "Actual Energy")
-    # Both results carry units. Inspect coordinate.units for the scan axis.
+coordinate, energy_Eh = extract_orca_geomscan_energy(orca_out_text, "Actual Energy")
+# Both results carry units. Inspect coordinate.units for the scan axis.
+```
 
 Heavy plot stacks are re-exported lazily so bare installs stay light.
 
 Suite pins/config: use ``rgpycrumbs.api`` (shared rgpkgs TOML) — this package
 does **not** invent ``~/.config/chemparseplot``.
 
-.. versionadded:: 1.9.8
-.. versionchanged:: 1.9.9
-   Expose ORCA geomscan energy parse as the stable library path.
-.. versionchanged:: 1.9.11
-   Expand re-exports (SurfaceFitConfig, plot helpers, basetypes); hub suite_pins.
+```{versionadded} 1.9.8
+```
+
+```{versionchanged} 1.9.9
+Expose ORCA geomscan energy parse as the stable library path.
+```
+
+```{versionchanged} 1.9.11
+Expand re-exports (SurfaceFitConfig, plot helpers, basetypes); hub suite_pins.
+```
 """
 
 from __future__ import annotations

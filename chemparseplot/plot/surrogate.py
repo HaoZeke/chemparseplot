@@ -17,7 +17,8 @@ Encodings shared by the figures:
 - coral ticks: decisions to call the oracle
 - dashed black: the force tolerance
 
-.. versionadded:: 1.10.0
+```{versionadded} 1.10.0
+```
 """
 
 from __future__ import annotations
