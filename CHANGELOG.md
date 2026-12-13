@@ -45,6 +45,7 @@ An unavailable force is NaN.
 
 ### Fixed
 
+- Keep the same periodic image for each atom when removing the mean displacement and differentiating the endpoint distances. Rigid translation has zero derivative even when displacements straddle half the cell.
 - Keep the same viewing direction across a diatomic strip so the image records which end moves.
 - Map indexed bands from the published NEB dependencies. The optional readcon-ops backend and the NumPy and ASE path both preserve handedness and open slab axes.
 - Share one display across headless molecular renders. Xvfb selects an available display atomically and exits with the Python process.
