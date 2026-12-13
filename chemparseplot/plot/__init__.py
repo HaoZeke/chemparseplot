@@ -7,6 +7,7 @@ from chemparseplot.plot.theme import (
     RUHI_THEME,
     PlotTheme,
     get_theme,
+    publication_style,
     setup_global_theme,
     setup_publication_theme,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "RUHI_THEME",
     "PlotTheme",
     "get_theme",
+    "publication_style",
     "setup_global_theme",
     "setup_publication_theme",
 ]

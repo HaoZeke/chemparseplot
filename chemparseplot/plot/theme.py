@@ -5,6 +5,7 @@
 """
 
 import logging
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 
 import matplotlib as mpl
@@ -154,8 +155,6 @@ def setup_global_theme(theme: PlotTheme):
     ```{versionadded} 0.1.0
     ```
     """
-    log.info(f"Setting global rcParams for {theme.name} theme")
-
     font_family = theme.font_family
     try:
         mpl.font_manager.findfont(font_family, fallback_to_default=False)
@@ -239,6 +238,14 @@ def setup_publication_theme(theme: PlotTheme, journal: str | None = None):
             "savefig.pad_inches": 0.05,
         }
     )
+
+
+@contextmanager
+def publication_style(theme: PlotTheme = RUHI_THEME, *, journal: str | None = None):
+    """Apply a publication style inside a plot call and restore caller settings."""
+    with mpl.rc_context():
+        setup_publication_theme(theme, journal=journal)
+        yield
 
 
 def get_theme(name: str, **overrides) -> PlotTheme:

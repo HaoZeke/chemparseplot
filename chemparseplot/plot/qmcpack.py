@@ -37,7 +37,7 @@ from chemparseplot.parse.qmcpack.records import (
 )
 from chemparseplot.parse.qmcpack.scalars import ScalarSeries
 from chemparseplot.parse.qmcpack.timers import PATH_SEP, TimerNode, diff_timers
-from chemparseplot.plot.theme import RUHI_COLORS, get_theme, setup_publication_theme
+from chemparseplot.plot.theme import RUHI_COLORS, publication_style
 
 __all__ = [
     "plot_energy_trace",
@@ -65,7 +65,6 @@ _PATH_TAIL = 3
 
 
 def _style() -> None:
-    setup_publication_theme(get_theme("ruhi"))
     plt.rcParams.update({"pdf.fonttype": 42, "ps.fonttype": 42, "svg.fonttype": "path"})
 
 
@@ -96,6 +95,7 @@ def timer_layout(root: TimerNode) -> list[tuple[str, int, float, float, TimerNod
     return out
 
 
+@publication_style()
 def plot_timer_icicle(
     root: TimerNode,
     *,
@@ -180,6 +180,7 @@ def _short(path: str) -> str:
     return "..." + PATH_SEP + PATH_SEP.join(parts[-_PATH_TAIL:])
 
 
+@publication_style()
 def plot_timer_diff(
     before: TimerNode,
     after: TimerNode,
@@ -280,6 +281,7 @@ def plot_timer_diff(
     return fig
 
 
+@publication_style()
 def plot_energy_trace(
     steps,
     energy,
@@ -400,6 +402,7 @@ def plot_energy_trace(
     return fig
 
 
+@publication_style()
 def plot_population(series: ScalarSeries, *, equil: int = 0) -> Figure:
     """Walker population and trial energy against step, from a ``dmc.dat``.
 
@@ -436,6 +439,7 @@ def plot_population(series: ScalarSeries, *, equil: int = 0) -> Figure:
     return fig
 
 
+@publication_style()
 def plot_scaling_panels(series: Sequence[ScalingSeries]) -> Figure:
     """Speedup and parallel efficiency against nodes, with bars from repeats.
 
@@ -497,6 +501,7 @@ def plot_scaling_panels(series: Sequence[ScalingSeries]) -> Figure:
     return fig
 
 
+@publication_style()
 def plot_timestep_extrapolation(
     tau,
     energy,
@@ -609,6 +614,7 @@ def plot_timestep_extrapolation(
     return fig
 
 
+@publication_style()
 def plot_timers_by_walkers(
     records: Sequence[RunRecord],
     *,
