@@ -48,6 +48,8 @@ exclude_patterns = ["contributing.md"]
 
 # Sitemap Config
 html_baseurl = "https://chemparseplot.rgoswami.me/"
+sitemap_url_scheme = "{link}"
+sitemap_locales = [None]
 
 # API Doc settings
 autodoc2_render_plugin = "myst"
@@ -66,7 +68,7 @@ copybutton_exclude = ".linenos, .gp, .go"
 # -- Options for HTML output -------------------------------------------------
 html_theme = "shibuya"
 html_static_path = ["_static"]
-html_extra_path = ["llms.txt"]
+html_extra_path = ["llms.txt", "robots.txt"]
 html_css_files = []
 html_js_files = []
 html_logo = "../../branding/logo/chemparseplot_logo.png"
@@ -80,6 +82,7 @@ html_context = {
 }
 
 html_theme_options = {
+    "og_image_url": "https://chemparseplot.rgoswami.me/_images/chemparseplot_logo.png",
     "github_url": "https://github.com/HaoZeke/chemparseplot",
     "accent_color": "cyan",
     "dark_code": True,

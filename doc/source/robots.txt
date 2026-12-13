@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://chemparseplot.rgoswami.me/sitemap.xml
