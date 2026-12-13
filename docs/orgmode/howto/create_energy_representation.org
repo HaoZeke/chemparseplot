@@ -57,9 +57,9 @@ For a path with permuted atoms, establish their correspondence first.
 .. figure:: /_figures/rgpycrumbs/gallery/energy.png
    :alt: The 22 measured energies rise towards a gold peak and descend into a deep blue product basin.
 
-   The circles are observations. Colour fades beyond 0.13 Å from
-   the measured path. All 22 values share the colour scale with the
-   surface, including the product at −1.948 eV.
+   The circles are observations. All 22 values share the colour
+   scale with the surface, including the product at −1.948 eV.
+   Away from the path the colours are extrapolations.
 #+end_export
 
 Run these blocks together from the same directory. With both packages
@@ -106,7 +106,7 @@ work = path.grad_x * np.gradient(r, length) + path.grad_y * np.gradient(p, lengt
 np.testing.assert_allclose(work, -force, atol=1e-12)
 
 fig, field = plot_energy(
-    path, method="idw", support_radius=0.13, clabel="Energy (eV)", return_surface=True
+    path, method="idw", clabel="Energy (eV)", return_surface=True
 )
 fig.savefig("energy.png", dpi=170, bbox_inches="tight")
 print(field.method, np.max(abs(field.residuals)))
@@ -129,7 +129,6 @@ fig, fit = plot_energy(
     method="grad_imq",
     rbf_smooth=np.median(spacing),
     surface_fit={"optimize": False, "smoothing": 1e-4},
-    support_radius=0.13,
     clabel="Energy (eV)",
     return_surface=True,
 )
@@ -137,12 +136,25 @@ fig.savefig("forces.png", dpi=170, bbox_inches="tight")
 print(fit.method, np.mean(abs(fit.residuals)), np.max(abs(fit.residuals)))
 #+end_src
 
-In double precision the largest residual on the supplied data is
-about 0.63 meV. The mean error when an image is withheld is much
-larger. Compare both before using the fitted field to interpret
-a barrier. The returned =fit.values= stores the predictions before
-fading, =fit.distance= the distance to the nearest observed site and
-=fit.method= the model used.
+#+begin_export rst
+.. figure:: /_figures/rgpycrumbs/gallery/forces.png
+   :alt: Energy across the whole plane with measured images and three dashed contours of increasing relative variance away from the band.
+
+   The fit extends across the plane. The contours at 0.05, 0.50 and
+   0.95 trace the relative variance of the Gaussian process. The
+   outermost lines delimit regions where the model has little
+   information about the energy.
+#+end_export
+
+The largest residual on the 22 supplied energies is 0.63 meV.
+Withhold image 14 and the same model misses its energy by 730 meV.
+The residual checks how closely the model follows the observations.
+The second calculation tests what it predicts at a missing image.
+
+The arrays =fit.values= and =fit.relative_variance= hold the fitted
+energy and the relative variance at every grid point. Compare these
+with =fit.distance=, the distance to the nearest observation. The
+variance also depends on the kernel, its length scale and the forces.
 
 ** Other inputs
 

@@ -56,9 +56,9 @@ enter the fit, chosen by farthest-point sampling.
    :alt: A cloud of outlined cell centres on the left is separated by a sparse band from the denser cloud on the right.
    :width: 620px
 
-   Colour fades at distances greater than 0.65 map units from the
-   nearest observation. The points and colour scale include cells
-   omitted from the fit.
+   The fit covers the entire plane. A coloured region without
+   circles shows an extrapolation. The points and colour scale
+   include cells omitted from the fit.
 #+end_export
 
 Continue with the same =grid=. This part uses =chemparseplot[plot,neb]=,
@@ -73,7 +73,6 @@ fig, surface = plot_fes(
     method="idw",
     clabel="Occupancy cost (reduced units)",
     show_pts=True,
-    support_radius=0.65,
     return_surface=True,
 )
 fig.savefig("density.png", dpi=170, bbox_inches="tight")
