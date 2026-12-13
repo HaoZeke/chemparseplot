@@ -30,6 +30,12 @@ dependencies = ["numpy>=1.26.2", "pint>=0.22"]
 
 [project.optional-dependencies]
 doc = [
+  "chemparseplot[plot,neb,compute]",
+  "ipykernel>=6",
+  "matplotlib-inline",
+  "pandas>=2",
+  "plotnine>=0.13",
+  "scipy>=1.11",
   "mdit-py-plugins>=0.3.4",
   "myst-nb>=1",
   "myst-parser>=2",

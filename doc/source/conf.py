@@ -49,12 +49,6 @@ exclude_patterns = ["contributing.md"]
 # Sitemap Config
 html_baseurl = "https://chemparseplot.rgoswami.me/"
 
-# MathJax Configuration
-mathjax_config = {
-    "extensions": ["tex2jax.js"],
-    "jax": ["input/TeX", "output/HTML-CSS"],
-}
-
 # API Doc settings
 autodoc2_render_plugin = "myst"
 autodoc2_packages = [

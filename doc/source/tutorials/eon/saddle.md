@@ -10,69 +10,59 @@ kernelspec:
   name: python3
 ---
 
-# eOn Saddle Search Analysis
+# How high is the barrier to rotating ethane?
 
-This tutorial shows how to parse saddle search results from eOn calculations.
+The dimer search in [this eOn run](https://github.com/HaoZeke/rgpycrumbs/tree/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/docs/orgmode/tutorials/data/ethane/saddle_search)
+uses GFN2-xTB. The highest energy the optimizer visits is over 1 eV above the
+minimum. Using that number as a barrier would be a sizeable mistake.
 
-## Prerequisites
+The example includes `results.dat` with both endpoint energies in eV,
+`pos.con` with the minimum, `saddle.con` with the saddle and `climb.con` with
+the iteration history. [The generator](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/docs/generate_singleended_data.py)
+also minimizes on both sides of the saddle.
+
+## Compare the endpoints
 
 ```{code-cell} ipython3
 from pathlib import Path
+from chemparseplot.basetypes import SpinID
 from chemparseplot.parse.eon.saddle_search import parse_eon_saddle
-from rgpycrumbs.basetypes import SpinID
+
+job = Path("data")
+result = parse_eon_saddle(job, SpinID(mol_id=1, spin="singlet"))
+print(result.termination_status, result.iter_steps, result.pes_calls)
+print(f"{result.saddle_energy:.6f} − ({result.init_energy:.6f}) = {result.barrier:.6f} eV")
 ```
 
-## Parsing Saddle Search Results
+The run took 38 steps and 157 force evaluations.
+Subtracting the energy of the minimum from that of the saddle gives **0.112429 eV**.
+An incomplete results file can still report the number of calls.
+Check `success` and the termination status before including a run in a comparison.
 
-eOn stores saddle search results in directories with `results.dat` and log files.
+## Follow the search
 
-## Example Usage
+The movie carries the energy change and the lowest curvature in its frame headers.
+Use these measurements to see how the search reached the saddle.
 
 ```{code-cell} ipython3
-# Point to your eOn results directory
-# results_dir = Path("/path/to/eon/results/")
+import matplotlib.pyplot as plt
+from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
 
-# Create a SpinID for the location
-# rloc = SpinID(mol_id="H2O", spin=0)
-
-# Parse the saddle search results
-# saddle_data = parse_eon_saddle(results_dir, rloc)
-
-# Access results
-# print(f"Success: {saddle_data.success}")
-# print(f"Barrier: {saddle_data.barrier}")
-# print(f"Method: {saddle_data.method}")
+history = load_dimer_trajectory(job).dat_df
+step = history["iteration"].to_numpy()
+fig, (a, b) = plt.subplots(2, 1, sharex=True, figsize=(7, 5), layout="constrained")
+a.plot(step, history["delta_e"], color="#005e56", lw=2)
+a.axhline(result.barrier, color="#a84220", ls="--", label="Barrier from the endpoints")
+a.legend(frameon=False)
+a.set_ylabel("Relative energy (eV)")
+b.plot(step, history["eigenvalue"], color="#394891", lw=2)
+b.axhline(0, color="0.5", lw=0.8)
+b.set(xlabel="Dimer iteration", ylabel="Curvature (eV/Å²)")
+plt.show()
 ```
 
-## Accessing Saddle Search Data
+The last curvature is negative, about −0.31 eV/Å².
+A full Hessian would be needed to count unstable modes.
+The peak in the upper trace describes the route the optimizer took.
 
-```{code-cell} ipython3
-# SaddleMeasure provides:
-# - success: bool - whether the search converged
-# - barrier: Q_ - energy barrier with units
-# - saddle_energy: Q_ - saddle point energy
-# - init_energy: Q_ - initial state energy
-# - pes_calls: int - number of PES evaluations
-# - iter_steps: int - optimization iterations
-# - tot_time: float - wall time in seconds
-# - method: DimerOpt - optimization method details
-# - termination_status: str - reason for termination
-```
-
-## Batch Processing
-
-```{code-cell} ipython3
-# Process multiple saddle searches
-# from glob import glob
-#
-# results_dirs = glob("saddle_searches/*/")
-# all_results = []
-#
-# for i, res_dir in enumerate(results_dirs):
-#     rloc = SpinID(mol_id=f"mol_{i}", spin=0)
-#     result = parse_eon_saddle(Path(res_dir), rloc)
-#     all_results.append(result)
-#
-# print(f"Processed {len(all_results)} saddle searches")
-# print(f"Success rate: {sum(r.success for r in all_results) / len(all_results):.1%}")
-```
+Data from [rgpycrumbs](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/LICENSE), © Rohit Goswami, MIT.

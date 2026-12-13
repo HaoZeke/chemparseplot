@@ -188,8 +188,7 @@ target is the observation cloud, not a clipped histogram of =F=.
 =fmax= drops =z >= fmax= from the fit set; it does not clip =z=.
 =project_path= is false: the plane is already the sketch-map.
 
-Signature::
-
+#+begin_src python
   plot_fes(
       fes_result, on="density", floor=0.0, cloud=None,
       xlabel=r"$s_1$", ylabel=r"$s_2$",
@@ -197,6 +196,7 @@ Signature::
       method="grad_imq", surface_fit=None, n_inducing=None,
       show_pts=False, figsize=(5.6, 4.8), dpi=170,
   )
+#+end_src
 
 Default =method= is =grad_imq= (eOn NEB plot TOML). A value-only
 cloud falls back to =rbf=. Default =surface_fit= thins to 300 points.

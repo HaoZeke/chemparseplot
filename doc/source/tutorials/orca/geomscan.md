@@ -33,10 +33,10 @@ For simplicity, we will just use `ase` for this:
 
 ```{code-cell} ipython3
 h2 = molecule("H2")
-h2.write("data/h2_base.xyz", comment="\n")
+print(h2.get_chemical_formula(), h2.get_distance(0, 1))
 ```
 
-This can be visualized via `ase gui h2_base.xyz` or similar, to see[^1]:
+The example includes the coordinates in `data/h2_base.xyz`. Open them with `ase gui data/h2_base.xyz` or similar, to see[^1]:
 
 ![H2 Molecule](./img/h2mol.png)
 
@@ -97,51 +97,32 @@ since `pint` will ensure that the correct units are always used.
 act_energy[0].to('angstrom')
 ```
 
-## Plotting
+## Plot the scan
 
-+++
-
-This is simple enough to plot.
-
-```{code-cell} ipython3
-fig, ax = plt.subplots(figsize=(4, 4), dpi=100)
-ax.scatter(act_energy[0].magnitude, act_energy[1].magnitude)
-```
-
-However, this is not super satisfying, and since this is a "supported" workflow, we can leverage `chemparseplot` instead.
+Which bond length gives the lowest energy among the sampled structures?
+The scan runs from long to short distances, so put the distances in increasing
+order for the interpolating spline. Subtract the smallest sampled energy before
+converting to electron volts.
 
 ```{code-cell} ipython3
+import numpy as np
+from chemparseplot.plot.structs import TwoDimPlot, XYData
 
+distance, energy = act_energy
+order = np.argsort(distance.magnitude)
+minimum = energy.argmin()
+print(f"Lowest sample at {distance[minimum].to('angstrom'):.4f}")
+relative = energy - energy[minimum]
+scan = TwoDimPlot(figsize=(6, 3.8))
+scan.set_labels("H–H distance", "Energy above the lowest sample")
+scan.set_units("angstrom", "electron_volt")
+scan.add_data(XYData("UHF scan", distance[order], relative[order]))
+plt.show()
 ```
 
-```{code-cell} ipython3
-# Create an instance of TwoDimPlot
-twodim_plot = TwoDimPlot()
-
-# Set the units for the plot
-twodim_plot.set_units('angstrom', 'hartree')
-
-# Add data (EnergyPath instances) to the plot
-energy_path1 = EnergyPath('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, np.random.uniform(-1, 0, 30) * ureg.hartree)
-energy_path2 = EnergyPath('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, np.random.uniform(-0.5, 0.5, 25) * ureg.hartree)
-twodim_plot.add_data(energy_path1)
-twodim_plot.add_data(energy_path2)
-
-# Display the plot
-twodim_plot.show_plot("Energy Paths")
-```
-
-```{code-cell} ipython3
-twodim_plot.set_units('bohr', 'electron_volt')
-```
-
-```{code-cell} ipython3
-twodim_plot.fig
-```
+The dots show the geometries evaluated by ORCA.
+The line interpolates between them.
+A minimum between the dots would require another electronic structure calculation to check.
 
 [^1]: I use [ChemCraft](https://chemcraftprog.com/) for visualization
 [^2]: Discussed in more detail in computational chemistry documentation
-
-```{code-cell} ipython3
-
-```

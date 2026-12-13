@@ -123,6 +123,8 @@ This documentation follows the [[https://diataxis.fr/][Diataxis]] framework.
    howto/install
    howto/parse_orca_neb
    howto/parse_eon_neb
+   howto/neb_band_h5
+   howto/plot_con_trajectory
    howto/create_neb_figures
    howto/create_landfold_fes
    howto/create_energy_representation

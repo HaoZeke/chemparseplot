@@ -17,6 +17,7 @@ from chemparseplot.plot.structs import EnergyPath, BasePlotter, TwoDimPlot, XYDa
 from chemparseplot.plot.geomscan import plot_energy_paths
 from chemparseplot.units import ureg
 import numpy as np
+rng = np.random.default_rng(42)
 import matplotlib.pyplot as plt
 ```
 
@@ -32,8 +33,8 @@ The reason why is simple, often one wishes to plot a couple of paths and add or 
 # One-shot multi-plot
 
 ```{code-cell} ipython3
-path1 = EnergyPath('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, np.random.uniform(-1, 0, 30) * ureg.hartree)
-path2 = EnergyPath('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, np.random.uniform(-0.5, 0.5, 25) * ureg.hartree)
+path1 = EnergyPath('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, rng.uniform(-1, 0, 30) * ureg.hartree)
+path2 = EnergyPath('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, rng.uniform(-0.5, 0.5, 25) * ureg.hartree)
 ```
 
 ```{code-cell} ipython3
@@ -48,9 +49,9 @@ twodim_plot.set_labels('Distance', 'Energy')
 twodim_plot.set_units('angstrom', 'hartree')
 
 # Add XYData
-data1 = XYData('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, np.random.uniform(-1, 0, 30) * ureg.hartree)
-data2 = XYData('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, np.random.uniform(-0.5, 0.5, 25) * ureg.hartree)
-data3 = XYData('Path 3', np.linspace(1, 9, 25) * ureg.bohr, np.random.uniform(-0.5, 0.5, 25) * ureg.hartree)
+data1 = XYData('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, rng.uniform(-1, 0, 30) * ureg.hartree)
+data2 = XYData('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, rng.uniform(-0.5, 0.5, 25) * ureg.hartree)
+data3 = XYData('Path 3', np.linspace(1, 9, 25) * ureg.bohr, rng.uniform(-0.5, 0.5, 25) * ureg.hartree)
 twodim_plot.add_data(data1)
 twodim_plot.add_data(data2)
 
