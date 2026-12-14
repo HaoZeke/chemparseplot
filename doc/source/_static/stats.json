@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_utc": "2026-12-13T17:07:15Z",
+  "updated_utc": "2026-12-14T23:46:52Z",
   "project": {
     "name": "chemparseplot",
     "slug": "chemparseplot",
@@ -12,28 +12,28 @@
     "chemparseplot": {
       "name": "chemparseplot",
       "url": "https://pypi.org/project/chemparseplot/",
-      "latest_version": "1.15.0",
-      "releases": 48,
-      "last_day": 13,
-      "last_week": 183,
-      "last_month": 1351,
-      "downloads": 7626,
+      "latest_version": "1.16.0",
+      "releases": 49,
+      "last_day": 176,
+      "last_week": 262,
+      "last_month": 1497,
+      "downloads": 7781,
       "status": "ok",
-      "fetched_at": "2026-12-13T17:07:15Z"
+      "fetched_at": "2026-12-14T23:46:52Z"
     }
   },
   "conda_forge": {
     "chemparseplot": {
       "name": "chemparseplot",
       "url": "https://anaconda.org/conda-forge/chemparseplot",
-      "downloads": 2210,
+      "downloads": 2250,
       "latest_version": "1.15.0",
       "versions": 8,
       "platforms": [
         "noarch"
       ],
       "status": "ok",
-      "fetched_at": "2026-12-13T17:07:15Z"
+      "fetched_at": "2026-12-14T23:46:52Z"
     }
   },
   "npm": {},
@@ -45,12 +45,12 @@
     "forks": 0,
     "watchers": 1,
     "open_issues": 0,
-    "release_count": 25,
-    "latest_tag": "v1.15.0",
-    "release_downloads": 96,
+    "release_count": 26,
+    "latest_tag": "v1.16.0",
+    "release_downloads": 100,
     "contributors": 2,
     "status": "ok",
-    "fetched_at": "2026-12-13T17:07:15Z"
+    "fetched_at": "2026-12-14T23:46:52Z"
   },
   "scholarly": {
     "works": [
@@ -63,7 +63,18 @@
         "openalex_citations": 0,
         "citations": 0,
         "status": "ok",
-        "fetched_at": "2026-12-13T17:07:15Z"
+        "fetched_at": "2026-12-14T23:46:52Z"
+      },
+      {
+        "doi": "10.1016/j.mex.2026.103851",
+        "label": "Two-dimensional RMSD projections",
+        "kind": "paper",
+        "own": true,
+        "crossref_citations": 3,
+        "openalex_citations": 6,
+        "citations": 6,
+        "status": "ok",
+        "fetched_at": "2026-12-14T23:46:52Z"
       }
     ],
     "zenodo": [
@@ -72,17 +83,17 @@
         "doi": "10.5281/zenodo.18529752",
         "label": "Zenodo Concept Archive",
         "note": "all versions",
-        "unique_downloads": 43,
-        "unique_views": 694,
+        "unique_downloads": 62,
+        "unique_views": 699,
         "status": "ok",
-        "fetched_at": "2026-12-13T17:07:15Z"
+        "fetched_at": "2026-12-14T23:46:52Z"
       }
     ],
-    "total_citations": 0,
-    "zenodo_downloads": 43,
-    "zenodo_views": 694,
+    "total_citations": 6,
+    "zenodo_downloads": 62,
+    "zenodo_views": 699,
     "status": "ok",
-    "fetched_at": "2026-12-13T17:07:15Z"
+    "fetched_at": "2026-12-14T23:46:52Z"
   },
   "antics": {
     "mode": "dashboard",
@@ -96,17 +107,17 @@
     "top_sources": [],
     "top_countries": [],
     "status": "ok",
-    "fetched_at": "2026-12-13T17:07:15Z"
+    "fetched_at": "2026-12-14T23:46:52Z"
   },
   "ecosystems": [],
   "totals": {
-    "all_downloads": 9975,
+    "all_downloads": 10193,
     "crates_downloads": 0,
-    "pypi_downloads": 7626,
-    "conda_forge_downloads": 2210,
-    "github_release_downloads": 96,
-    "zenodo_downloads": 43,
-    "citations": 0
+    "pypi_downloads": 7781,
+    "conda_forge_downloads": 2250,
+    "github_release_downloads": 100,
+    "zenodo_downloads": 62,
+    "citations": 6
   },
   "history": [
     {
@@ -118,6 +129,18 @@
       "github_releases": 96,
       "github_stars": 3,
       "citations": 0,
+      "antics_visitor_days": 0,
+      "antics_pageviews": 0
+    },
+    {
+      "date": "2026-12-14",
+      "all_downloads": 10193,
+      "crates_downloads": 0,
+      "pypi_downloads": 7781,
+      "conda_forge_downloads": 2250,
+      "github_releases": 100,
+      "github_stars": 3,
+      "citations": 6,
       "antics_visitor_days": 0,
       "antics_pageviews": 0
     }
