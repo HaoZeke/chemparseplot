@@ -2,6 +2,14 @@
 
 <!-- towncrier release notes start -->
 
+## [1.17.0](https://github.com/HaoZeke/chemparseplot/tree/v1.17.0) - 2026-12-16
+
+### Added
+
+- Add the `NATURE` (`nature`) journal figure preset and aliases (`natcompsci`, `natchem`, `natphys`, `natcomm`) with Nature Portfolio column widths, typography sizes, and unparenthesized panel labels.
+- Add `chemparseplot.parse.descriptor` for native `readcon` and `readcon-db` reaction band loading (`BandRecord`, `load_band_frames`, `load_band_record`, `iter_corpus_bands`, `pack_con_directory_to_corpus`, `resolve_corpus_or_con`) and benchmark table loading (`read_benchmark_table`).
+- Add `chemparseplot.plot.descriptor` with publication-ready figure functions for descriptor scaling, pullback Tikhonov conditioning, paired NEB costs, Hermite MEP grids, reaction bonding atlases, Dolan-More performance profiles, dual gradient-Matern reaction landscapes, band ablations, sparse Jacobian scaling, multi-tier search cost ladders, manifold relaxation comparisons, multi-saddle discovery, and spectral pullback kernel benchmarks.
+
 ## [1.16.0](https://github.com/HaoZeke/chemparseplot/tree/v1.16.0) - 2026-12-13
 
 [Follow a five-site rearrangement](https://chemparseplot.rgoswami.me/tutorials/neb-corpus)
