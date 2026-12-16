@@ -249,6 +249,8 @@ ban-relative-imports = "all"
   "PLC0415",
 ] # optional plotting deps stay lazy
 "chemparseplot/plot/rings.py" = ["PLC0415", "PLR2004"]
+# Layout thresholds, journal sizes, and deferred optional imports.
+"chemparseplot/plot/descriptor.py" = ["PLC0415", "PLR2004"]
 "chemparseplot/plot/render.py" = ["PLC0415"]
 "chemparseplot/units.py" = [
   "F822",    # lazy Q_/ureg via __getattr__

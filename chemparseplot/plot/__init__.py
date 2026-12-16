@@ -41,6 +41,7 @@ def __getattr__(name):
         "spectral_instanton",
         "spheres",
         "disconnectivity",
+        "descriptor",
         "rings",
         "surrogate",
         "qmcpack",

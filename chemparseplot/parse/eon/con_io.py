@@ -244,6 +244,29 @@ def iter_band_trajectories(
             yield tid, source, reader.trajectory_metadata(tid) or {}, frames
 
 
+def iter_corpus_trajectories(
+    path: str | Path,
+) -> Iterator[tuple[int, str, dict[str, Any], list[Any]]]:
+    """Yield ``(traj_id, source, metadata, frames)`` for every trajectory in a corpus.
+
+    The corpus is opened read-only through ``readcon-db`` and yields trajectories
+    in sorted trajectory-id order without filtering for NEB bead stamps.
+
+    ```{versionadded} 1.17.0
+    ```
+    """
+    from readcon_db import ArchiveReader
+
+    with ArchiveReader(str(path)) as reader:
+        please_cite("readcon_db")
+        for tid in sorted(reader.trajectory_ids()):
+            count = reader.n_frames(tid)
+            frames = [reader.frame(tid, i) for i in range(count)]
+            source = reader.source(tid) or f"traj_{tid}"
+            meta = dict(reader.trajectory_metadata(tid) or {})
+            yield tid, source, meta, frames
+
+
 def write_corpus_trajectory(
     path: str | Path,
     trajectory: int,
