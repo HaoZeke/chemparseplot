@@ -7,8 +7,8 @@
 
 A journal figure has to be exactly one or two columns wide, with lettering at the size of the journal's text.
 Its lines can be no thinner than the journal accepts, and every reader has to be able to tell its colours apart.
-=chemparseplot.plot.journal= has those numbers for journals of four publishers.
-Two of them are the American Chemical Society (ACS) and the Royal Society of Chemistry (RSC).
+=chemparseplot.plot.journal= has those numbers for journals of five publishers.
+They include the American Chemical Society (ACS), the Royal Society of Chemistry (RSC) and Nature Portfolio.
 Every other length in the figure is derived from those numbers by the drafting standards of the International Organization for Standardization (ISO).
 
 * Pick a journal
@@ -19,12 +19,14 @@ Every other length in the figure is derived from those numbers by the drafting s
 | =aip=      | =jcp=          |        3.35 |        6.69 | 9.96, 8.97, 8    |                  8 |         1200 |
 | =elsevier= | =cpc=          |        3.54 |        7.48 | 9.96, 8.97, 7.97 |                  7 |         1000 |
 | =rsc=      | =pccp=         |        3.27 |        6.73 | 8.97, 7.97, 7    |                  7 |          600 |
+| =nature=   | =natcompsci=, =natchem=, =natphys=, =natcomm= | 3.50 | 7.20 | 8.47, 7.47, 6.48 | 5.5 | 600 |
 
 The text sizes are the body, =\small= and =\footnotesize= sizes of the journal's two-column LaTeX layout.
 For ACS they are those of the published page.
 They are in the PostScript points matplotlib uses, and never below the journal's smallest lettering.
 The x and y labels and the panel letters are set at the first size, tick labels and legends at the second.
-Elsevier also has a one-and-a-half column width (=columns="onehalf"=, 5.51 in).
+Elsevier and Nature Portfolio also have a one-and-a-half column width (=columns="onehalf"=, 5.51 in and 4.72 in).
+Nature Portfolio letters its panels =a= rather than =(a)=.
 The default journal is =acs=.
 
 * Make a figure

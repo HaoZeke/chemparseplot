@@ -2990,8 +2990,8 @@ Source: https://chemparseplot.rgoswami.me/howto/journal_figures
 
 A journal figure has to be exactly one or two columns wide, with lettering at the size of the journal's text.
 Its lines can be no thinner than the journal accepts, and every reader has to be able to tell its colours apart.
-`chemparseplot.plot.journal` has those numbers for journals of four publishers.
-Two of them are the American Chemical Society (ACS) and the Royal Society of Chemistry (RSC).
+`chemparseplot.plot.journal` has those numbers for journals of five publishers.
+They include the American Chemical Society (ACS), the Royal Society of Chemistry (RSC) and Nature Portfolio.
 Every other length in the figure is derived from those numbers by the drafting standards of the International Organization for Standardization (ISO).
 
 ### Pick a journal
@@ -3002,13 +3002,15 @@ Every other length in the figure is derived from those numbers by the drafting s
 | `aip` | `jcp` | 3.35 | 6.69 | 9.96, 8.97, 8 | 8 | 1200 |
 | `elsevier` | `cpc` | 3.54 | 7.48 | 9.96, 8.97, 7.97 | 7 | 1000 |
 | `rsc` | `pccp` | 3.27 | 6.73 | 8.97, 7.97, 7 | 7 | 600 |
+| `nature` | `natcompsci`, `natchem`, `natphys`, `natcomm` | 3.50 | 7.20 | 8.47, 7.47, 6.48 | 5.5 | 600 |
 
 The text sizes are the body, `\small` and `\footnotesize` sizes of the journal's two-column LaTeX layout.
 For ACS they are those of the published page.
 They are in the PostScript points matplotlib uses, and never below the journal's smallest lettering.
 The x and y labels and the panel letters are set at the first size, tick labels and legends at the second.
-Elsevier also has a one-and-a-half column width (`columns`"onehalf"`, 5.51 in).
-The default journal is =acs`.
+Elsevier and Nature Portfolio also have a one-and-a-half column width (`columns`"onehalf"`, 5.51 in and 4.72 in).
+Nature Portfolio letters its panels =a` rather than `(a)`.
+The default journal is `acs`.
 
 ### Make a figure
 
@@ -6900,14 +6902,14 @@ Machine-readable snapshot (including longitudinal history): [stats.json](https:/
      - Value
      - Scope
    * - **Total Downloads**
-     - **9,975**
+     - **10,193**
      - PyPI + conda-forge + GitHub + Zenodo
    * - **GitHub Community**
      - **3 stars | 0 forks**
-     - 25 releases (v1.15.0)
+     - 26 releases (v1.16.0)
    * - **Scholarly Citations**
-     - **0**
-     - 1 tracked DOI(s)
+     - **6**
+     - 2 tracked DOI(s)
    * - **Distribution Channels**
      - **3 channels**
      - PyPI + conda-forge + GitHub + Zenodo
@@ -6915,22 +6917,23 @@ Machine-readable snapshot (including longitudinal history): [stats.json](https:/
 
 ![Bar chart of chemparseplot cumulative downloads by distribution channel](/_static/adoption_summary.svg)
 
-*Cumulative tracked downloads as of 2026-12-13 UTC (updated weekly via GitHub Actions).*
+*Cumulative tracked downloads as of 2026-12-14 UTC (updated weekly via GitHub Actions).*
 
 ### Package Registries & Releases
 
 | Channel | Package / Artifact | Latest | Total Downloads | Recent / Notes |
 |---|---|---|---|---|
-| [PyPI](https://pypi.org/project/chemparseplot/) | `chemparseplot` | `1.15.0` | 7,626 | 1,351 (30d), 48 releases |
-| [conda-forge](https://anaconda.org/conda-forge/chemparseplot) | `chemparseplot` | `1.15.0` | 2,210 | 8 versions (noarch) |
-| [GitHub Releases](https://github.com/HaoZeke/chemparseplot/releases) | `Release assets & installers` | `v1.15.0` | 96 | 25 tagged releases |
+| [PyPI](https://pypi.org/project/chemparseplot/) | `chemparseplot` | `1.16.0` | 7,781 | 1,497 (30d), 49 releases |
+| [conda-forge](https://anaconda.org/conda-forge/chemparseplot) | `chemparseplot` | `1.15.0` | 2,250 | 8 versions (noarch) |
+| [GitHub Releases](https://github.com/HaoZeke/chemparseplot/releases) | `Release assets & installers` | `v1.16.0` | 100 | 26 tagged releases |
 
 ### Scholarly Impact & Reproducibility Archives
 
 | Source | Identifier | Citations / Downloads | Views / Notes |
 |---|---|---|---|
 | chemparseplot (Zenodo) | [doi:10.5281/zenodo.18529752](https://doi.org/10.5281/zenodo.18529752) | 0 (Crossref) / 0 (OpenAlex) | paper |
-| Zenodo Concept Archive | [doi:10.5281/zenodo.18529752](https://doi.org/10.5281/zenodo.18529752) | 43 unique downloads | 694 unique views all versions |
+| Two-dimensional RMSD projections | [doi:10.1016/j.mex.2026.103851](https://doi.org/10.1016/j.mex.2026.103851) | 3 (Crossref) / 6 (OpenAlex) | paper |
+| Zenodo Concept Archive | [doi:10.5281/zenodo.18529752](https://doi.org/10.5281/zenodo.18529752) | 62 unique downloads | 699 unique views all versions |
 
 ### Documentation Traffic
 
@@ -6939,7 +6942,7 @@ Documentation pages on `chemparseplot.rgoswami.me` use cookieless, privacy-respe
 ### Updating These Statistics
 
 This page and `doc/source/_static/stats.json` are regenerated automatically each week by `.github/workflows/update_stats.yml` using `TurtleTech-ehf/meerkat`.
-Last updated: **2026-12-13T17:07:15Z**.
+Last updated: **2026-12-14T23:46:52Z**.
 
 ## Overview
 

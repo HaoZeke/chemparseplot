@@ -59,6 +59,12 @@ STATED = {
         "double": (jr.cm(17.1),),
         "max_height": (jr.cm(23.3),),
     },
+    "nature": {
+        "single": (jr.cm(8.9),),
+        "onehalf": (jr.cm(12.0),),
+        "double": (jr.cm(18.3),),
+        "max_height": (jr.cm(23.0),),
+    },
 }
 
 # ISO 3098-1:2015 Table 2, lettering type B, as multiples of the capital
@@ -114,15 +120,33 @@ class TestPresets:
             ("jcp", "aip"),
             ("cpc", "elsevier"),
             ("pccp", "rsc"),
+            ("natcompsci", "nature"),
+            ("natchem", "nature"),
+            ("NatPhys", "nature"),
+            ("natcomm", "nature"),
         ],
     )
     def test_aliases(self, alias, key):
         assert jr.get_preset(alias) is jr.PRESETS[key]
 
+    def test_nature_letters_panels_without_parentheses(self):
+        preset = jr.get_preset("nature")
+        assert preset is jr.NATURE
+        assert preset.panel_label == "{}"
+        assert preset.min_text == 5.5
+        assert preset.min_line == 0.5
+        assert preset.raster_dpi == 600
+        assert preset.fonts == ("Helvetica", "Arial")
+        style = _style("natcompsci")
+        assert style.preset is jr.NATURE
+        assert style.body == pytest.approx(jr.tex_pt_to_bp(8.5))
+        assert style.small == pytest.approx(jr.tex_pt_to_bp(7.5))
+        assert style.footnote == pytest.approx(jr.tex_pt_to_bp(6.5))
+
     def test_lookup_errors(self):
         assert jr.get_preset(jr.RSC) is jr.RSC
         with pytest.raises(ValueError, match="Unknown journal"):
-            jr.get_preset("nature")
+            jr.get_preset("not-a-journal")
         with pytest.raises(ValueError, match="no 'onehalf' width"):
             jr.ACS.width("onehalf")
 

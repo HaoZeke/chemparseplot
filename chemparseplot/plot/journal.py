@@ -288,13 +288,34 @@ RSC = JournalPreset(
     ),
 )
 
-PRESETS: dict[str, JournalPreset] = {p.key: p for p in (ACS, AIP, ELSEVIER, RSC)}
+NATURE = JournalPreset(
+    key="nature",
+    name="Nature Portfolio (Nature, Nat. Comput. Sci., Nat. Chem.)",
+    widths={"single": cm(8.9), "onehalf": cm(12.0), "double": cm(18.3)},
+    max_height=cm(23.0),
+    class_sizes=(8.5, 7.5, 6.5),
+    min_text=5.5,
+    min_line=0.5,
+    raster_dpi=600,
+    fonts=("Helvetica", "Arial"),
+    panel_label="{}",
+    sources=(
+        "https://www.nature.com/natcomputsci/submission-guidelines/preparing-your-submission",
+        "https://www.nature.com/nature/for-authors/final-submission",
+    ),
+)
+
+PRESETS: dict[str, JournalPreset] = {p.key: p for p in (ACS, AIP, ELSEVIER, RSC, NATURE)}
 ALIASES = {
     "jctc": "acs",
     "jcim": "acs",
     "jcp": "aip",
     "cpc": "elsevier",
     "pccp": "rsc",
+    "natcompsci": "nature",
+    "natchem": "nature",
+    "natphys": "nature",
+    "natcomm": "nature",
 }
 DEFAULT_JOURNAL = "acs"
 
