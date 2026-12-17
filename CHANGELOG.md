@@ -2,6 +2,12 @@
 
 <!-- towncrier release notes start -->
 
+## [1.17.1](https://github.com/HaoZeke/chemparseplot/tree/v1.17.1) - 2026-12-17
+
+### Fixed
+
+- Derive the spectral pullback SE effective-rank legend label, dynamic dd64 y-axis lower bound, and zero-jitter `rgsafemath::dd64` residual annotation directly from benchmark CSV tables in `plot_spectral_kernel_bench` rather than hardcoding Claisen numbers.
+
 ## [1.17.0](https://github.com/HaoZeke/chemparseplot/tree/v1.17.0) - 2026-12-16
 
 ### Added
