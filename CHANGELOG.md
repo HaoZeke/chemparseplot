@@ -2,6 +2,12 @@
 
 <!-- towncrier release notes start -->
 
+## [1.17.2](https://github.com/HaoZeke/chemparseplot/tree/v1.17.2) - 2026-12-17
+
+### Added
+
+- Support all seven `rgmin` relaxation solvers (including `rlbfgs_morse_manifold`, `lbfgs_morse_precon`, and `rlbfgs_rigid`) with `.1f` median labels for half-integer medians and paired dual Morse/SOAP manifold scatter overlays in `plot_relaxation_comparison`.
+
 ## [1.17.1](https://github.com/HaoZeke/chemparseplot/tree/v1.17.1) - 2026-12-17
 
 ### Fixed

@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use chemparseplot, please cite it as below."
 type: software
 title: chemparseplot
-version: "1.17.1"
+version: "1.17.2"
 date-released: "2026-12-17"
 authors:
   - family-names: Goswami
