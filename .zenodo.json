@@ -1,0 +1,32 @@
+{
+  "title": "chemparseplot",
+  "description": "chemparseplot parses computational chemistry outputs (ORCA, eOn, Sella, ChemGP, PLUMED) into unit-aware Python objects and produces publication-quality plots.",
+  "upload_type": "software",
+  "publication_date": "2026-12-16",
+  "version": "1.17.0",
+  "license": "MIT",
+  "keywords": [
+    "computational chemistry",
+    "parsing",
+    "plotting",
+    "nudged elastic band",
+    "Python",
+    "compchem",
+    "parser",
+    "plot"
+  ],
+  "creators": [
+    {
+      "affiliation": "TurtleTech ehf",
+      "name": "Goswami, Rohit",
+      "orcid": "0000-0002-2393-8056"
+    }
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.18529752",
+      "relation": "isVersionOf",
+      "scheme": "doi"
+    }
+  ]
+}
