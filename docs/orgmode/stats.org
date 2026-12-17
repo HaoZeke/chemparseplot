@@ -18,47 +18,60 @@ Machine-readable snapshot (including longitudinal history): [[https://chemparsep
      - Value
      - Scope
    * - **Total Downloads**
-     - **10,193**
+     - **10,425**
      - PyPI + conda-forge + GitHub + Zenodo
    * - **GitHub Community**
      - **3 stars | 0 forks**
-     - 26 releases (v1.16.0)
+     - 27 releases (v1.17.0)
    * - **Scholarly Citations**
-     - **6**
+     - **7**
      - 2 tracked DOI(s)
-   * - **Distribution Channels**
-     - **3 channels**
-     - PyPI + conda-forge + GitHub + Zenodo
+   * - **Docs Traffic (30d)**
+     - **533,589 views**
+     - 102,163 visitor-days (Antics)
 
 .. figure:: /_static/adoption_summary.svg
    :alt: Bar chart of chemparseplot cumulative downloads by distribution channel
    :align: center
    :width: 100%
 
-   Cumulative tracked downloads as of 2026-12-14 UTC (updated weekly via GitHub Actions).
+   Cumulative tracked downloads as of 2026-12-17 UTC (updated weekly via GitHub Actions).
 #+end_export
 
 * Package Registries & Releases
 
 | Channel | Package / Artifact | Latest | Total Downloads | Recent / Notes |
 |---------+--------------------+--------+-----------------+----------------|
-| [[https://pypi.org/project/chemparseplot/][PyPI]] | =chemparseplot= | =1.16.0= | 7,781 | 1,497 (30d), 49 releases |
-| [[https://anaconda.org/conda-forge/chemparseplot][conda-forge]] | =chemparseplot= | =1.15.0= | 2,250 | 8 versions (noarch) |
-| [[https://github.com/HaoZeke/chemparseplot/releases][GitHub Releases]] | =Release assets & installers= | =v1.16.0= | 100 | 26 tagged releases |
+| [[https://pypi.org/project/chemparseplot/][PyPI]] | =chemparseplot= | =1.17.0= | 7,917 | 1,624 (30d), 50 releases |
+| [[https://anaconda.org/conda-forge/chemparseplot][conda-forge]] | =chemparseplot= | =1.16.0= | 2,335 | 9 versions (noarch) |
+| [[https://github.com/HaoZeke/chemparseplot/releases][GitHub Releases]] | =Release assets & installers= | =v1.17.0= | 104 | 27 tagged releases |
 
 * Scholarly Impact & Reproducibility Archives
 
 | Source | Identifier | Citations / Downloads | Views / Notes |
 |--------+------------+-----------------------+---------------|
 | chemparseplot (Zenodo) | [[https://doi.org/10.5281/zenodo.18529752][doi:10.5281/zenodo.18529752]] | 0 (Crossref) / 0 (OpenAlex) | paper |
-| Two-dimensional RMSD projections | [[https://doi.org/10.1016/j.mex.2026.103851][doi:10.1016/j.mex.2026.103851]] | 3 (Crossref) / 6 (OpenAlex) | paper |
-| Zenodo Concept Archive | [[https://doi.org/10.5281/zenodo.18529752][doi:10.5281/zenodo.18529752]] | 62 unique downloads | 699 unique views all versions |
+| Two-dimensional RMSD projections | [[https://doi.org/10.1016/j.mex.2026.103851][doi:10.1016/j.mex.2026.103851]] | 3 (Crossref) / 7 (OpenAlex) | paper |
+| Zenodo Concept Archive | [[https://doi.org/10.5281/zenodo.18529752][doi:10.5281/zenodo.18529752]] | 69 unique downloads | 715 unique views all versions |
 
 * Documentation Traffic
 
-Documentation pages on =chemparseplot.rgoswami.me= use cookieless, privacy-respecting [[https://antics.turtletech.us/][Antics]] analytics. View the live read-only public dashboard: [[https://antics.turtletech.us][Antics public dashboard]].
+Documentation pages on =chemparseplot.rgoswami.me= use cookieless, privacy-respecting [[https://antics.turtletech.us/][Antics]] analytics. View the live read-only public dashboard: [[https://antics.turtletech.us/share/4ebf8910-96ea-4d5a-94be-3dc59139b108][Antics public dashboard]].
+
+| Metric (30d snapshot) | Count |
+|---+---|
+| Visitor-days | 102,163 |
+| Pageviews | 533,589 |
+
+| Top Documentation Pages | Visitor-days | Pageviews |
+|---+---+---|
+| =Crawler= | 95,430 | 506,963 |
+| =/reference/apidocs= | 1,117 | 3,400 |
+| =/_sources/apidocs= | 1,017 | 2,340 |
+| =/tutorials/apidocs= | 267 | 1,931 |
+| =/explanation/apidocs= | 334 | 1,755 |
 
 * Updating These Statistics
 
 This page and =doc/source/_static/stats.json= are regenerated automatically each week by =.github/workflows/update_stats.yml= using =TurtleTech-ehf/meerkat=.
-Last updated: *2026-12-14T23:46:52Z*.
+Last updated: *2026-12-17T00:25:14Z*.
