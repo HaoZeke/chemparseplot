@@ -1638,8 +1638,13 @@ def plot_spectral_kernel_bench(
         sub_c = safemath_df[
             (safemath_df["reaction"] == "Claisen") & (safemath_df["jitter"] > 0.0)
         ]
+        se_row = cl.loc["se_pullback_raw"] if "se_pullback_raw" in cl.index else None
+        if se_row is not None and "rank_eff" in cl.columns and "total_dim" in cl.columns:
+            se_lbl = f"SE (rank {int(se_row['rank_eff'])}/{int(se_row['total_dim'])})"
+        else:
+            se_lbl = "SE (singular)"
         for k_key, lbl, color, mk in [
-            ("SE_pullback", "SE (rank 259/301)", DESCRIPTOR_PALETTE["magenta"], "s"),
+            ("SE_pullback", se_lbl, DESCRIPTOR_PALETTE["magenta"], "s"),
             (
                 "Spectral_Matern52",
                 r"Spectral M5/2 $+\sigma_\perp^2$",
@@ -1675,13 +1680,31 @@ def plot_spectral_kernel_bench(
         ax_sm.set_xlabel(r"Diagonal jitter $\eta$ (decreasing $\rightarrow$)")
         ax_sm.set_ylabel(r"Relative residual $\|K_\eta \alpha - y\| / \|y\|$")
         ax_sm.set_title("fp64 vs rgsafemath::dd64")
-        ax_sm.set_ylim(1e-30, 1e4)
+        pos_dd = sub_c["dd64_rel_res"].dropna()
+        pos_dd = pos_dd[pos_dd > 0.0]
+        ymin = (
+            10.0 ** (np.floor(np.log10(float(pos_dd.min()))) - 1.5)
+            if not pos_dd.empty
+            else 1e-32
+        )
+        ax_sm.set_ylim(ymin, 1e4)
+        zero_spec = safemath_df[
+            (safemath_df["reaction"] == "Claisen")
+            & (safemath_df["kernel"] == "Spectral_Matern52")
+            & (safemath_df["jitter"] == 0.0)
+            & (safemath_df["dd64_chol_ok"] == 1)
+        ]
+        if not zero_spec.empty:
+            zval = float(zero_spec.iloc[0]["dd64_rel_res"])
+            zexp = int(np.floor(np.log10(zval)))
+            zmant = zval / (10.0**zexp)
+            zero_txt = rf"Spectral $\sigma_\perp^2>0$: ${zmant:.1f}\times 10^{{{zexp}}}$"
+        else:
+            zero_txt = r"Spectral $\sigma_\perp^2>0$: full rank"
         ax_sm.text(
             0.03,
-            0.49,
-            r"$\eta=0$: SE singular even in dd64"
-            "\n"
-            r"Spectral $\sigma_\perp^2>0$: $4.9\times 10^{-28}$",
+            0.33,
+            r"$\eta=0$: SE singular even in dd64" + "\n" + zero_txt,
             transform=ax_sm.transAxes,
             fontsize=4.9,
             va="center",
