@@ -236,16 +236,18 @@ def test_ladder_relax_multisaddle_and_spectral_draw():
 
     rgmin = pd.DataFrame(
         {
-            "backend": ["uma", "uma", "uma", "uma"],
-            "system": ["hcn", "hcn", "h2co", "h2co"],
+            "backend": ["uma", "uma", "uma", "uma", "uma", "uma"],
+            "system": ["hcn", "hcn", "hcn", "h2co", "h2co", "h2co"],
             "solver": [
                 "lbfgs_euclidean",
                 "rlbfgs_soap_manifold",
+                "rlbfgs_morse_manifold",
                 "lbfgs_euclidean",
                 "rlbfgs_soap_manifold",
+                "rlbfgs_morse_manifold",
             ],
-            "converged": [True, True, False, True],
-            "evals": [80, 38, 200, 55],
+            "converged": [True, True, True, False, True, True],
+            "evals": [80, 38, 22, 200, 55, 30],
         }
     )
     _assert_figure(plots.plot_relaxation_comparison(rgmin), 2)

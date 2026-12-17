@@ -1326,20 +1326,38 @@ def plot_relaxation_comparison(
         ("lbfgs_euclidean", "Euclidean L-BFGS", DESCRIPTOR_PALETTE["magenta"], "s"),
         ("lbfgs_lindh", "Lindh-precon. L-BFGS", DESCRIPTOR_PALETTE["ochre"], "D"),
         (
+            "rlbfgs_rigid",
+            "Rigid-quotient RLBFGS",
+            DESCRIPTOR_PALETTE["neutral"],
+            "v",
+        ),
+        (
             "lbfgs_soap_precon",
-            "Naive SOAP precon. (no retr.)",
-            DESCRIPTOR_PALETTE["coral"],
-            "x",
+            "SOAP-precon. L-BFGS",
+            DESCRIPTOR_PALETTE["sky"],
+            "^",
+        ),
+        (
+            "lbfgs_morse_precon",
+            "Morse-precon. L-BFGS",
+            DESCRIPTOR_PALETTE["ochre"],
+            "p",
         ),
         (
             "rlbfgs_soap_manifold",
-            "Riemannian SOAP L-BFGS (retracted)",
+            "Riemannian SOAP L-BFGS",
             DESCRIPTOR_PALETTE["teal"],
             "o",
         ),
         (
+            "rlbfgs_morse_manifold",
+            "Riemannian Morse L-BFGS",
+            DESCRIPTOR_PALETTE["coral"],
+            "D",
+        ),
+        (
             "rcg_soap_manifold",
-            "Riemannian SOAP CG (retracted)",
+            "Riemannian SOAP CG",
             DESCRIPTOR_PALETTE["sky"],
             "^",
         ),
@@ -1362,68 +1380,125 @@ def plot_relaxation_comparison(
         y,
         [100.0 * c / max(t, 1) for c, t in zip(counts, totals, strict=True)],
         color=[c for _, _, c, _ in present],
-        height=0.58,
+        height=0.62,
         edgecolor="black",
         lw=0.45,
     )
     ax1.set_yticks(y)
-    ax1.set_yticklabels([lbl for _, lbl, _, _ in present], fontsize=6.6)
+    ax1.set_yticklabels([lbl for _, lbl, _, _ in present], fontsize=6.2)
     ax1.invert_yaxis()
-    ax1.set_xlim(0, 126)
+    ax1.set_xlim(0, 140)
     ax1.set_xlabel("Relaxation convergence rate (%)")
     ax1.set_title("Local minimization robustness (12 tasks)")
     for yi, c, t, m in zip(y, counts, totals, meds, strict=True):
         pct = 100.0 * c / max(t, 1)
         if np.isfinite(m):
-            label = f"{c}/{t} (med. {round(m)})"
+            m_str = f"{m:.1f}" if abs(m - round(m)) > 1e-6 else f"{round(m)}"
+            label = f"{c}/{t} (med. {m_str})"
         else:
             label = f"{c}/{t}"
-        ax1.text(pct + 2.0, yi, label, va="center", fontsize=6.3)
+        ax1.text(pct + 2.0, yi, label, va="center", fontsize=6.0)
 
     # Panel b: paired force evaluations, Euclidean against Riemannian L-BFGS.
     eucl = rgmin_df[rgmin_df["solver"] == "lbfgs_euclidean"].set_index(
         ["backend", "system"]
     )
-    riem = rgmin_df[rgmin_df["solver"] == "rlbfgs_soap_manifold"].set_index(
-        ["backend", "system"]
-    )
-    common = eucl.index.intersection(riem.index)
-    e_vals = [float(eucl.loc[idx, "evals"]) for idx in common]
-    r_vals = [float(riem.loc[idx, "evals"]) for idx in common]
-    both_conv = [
-        bool(eucl.loc[idx, "converged"]) and bool(riem.loc[idx, "converged"])
-        for idx in common
+    series_cfg = [
+        (
+            "rlbfgs_soap_manifold",
+            "Riemannian SOAP",
+            DESCRIPTOR_PALETTE["teal"],
+            "o",
+        ),
     ]
-    lo = max(5.0, min(e_vals + r_vals) * 0.7)
-    hi = max(e_vals + r_vals) * 1.4
-    ax2.loglog([lo, hi], [lo, hi], color=DESCRIPTOR_PALETTE["neutral"], ls="--", lw=0.8)
-    for ev, rv, ok, idx in zip(e_vals, r_vals, both_conv, common, strict=True):
-        ax2.scatter(
-            [ev],
-            [rv],
-            color=DESCRIPTOR_PALETTE["teal"] if ok else DESCRIPTOR_PALETTE["magenta"],
-            marker="o" if ok else "x",
-            s=34,
-            zorder=4,
+    if "rlbfgs_morse_manifold" in set(rgmin_df["solver"]):
+        series_cfg.insert(
+            0,
+            (
+                "rlbfgs_morse_manifold",
+                "Riemannian Morse",
+                DESCRIPTOR_PALETTE["coral"],
+                "D",
+            ),
         )
-        if rv < ev * 0.75 or not ok:
-            ax2.annotate(
-                f"{idx[0]}:{idx[1]}",
-                xy=(ev, rv),
-                xytext=(5, 4),
-                textcoords="offset points",
-                fontsize=5.6,
-                color=DESCRIPTOR_PALETTE["magenta"]
-                if not ok
-                else DESCRIPTOR_PALETTE["teal"],
+
+    all_vals: list[float] = []
+    plotted_series = []
+    for skey, slabel, scolor, smarker in series_cfg:
+        riem = rgmin_df[rgmin_df["solver"] == skey].set_index(["backend", "system"])
+        common = eucl.index.intersection(riem.index)
+        e_vals = [float(eucl.loc[idx, "evals"]) for idx in common]
+        r_vals = [float(riem.loc[idx, "evals"]) for idx in common]
+        both_conv = [
+            bool(eucl.loc[idx, "converged"]) and bool(riem.loc[idx, "converged"])
+            for idx in common
+        ]
+        all_vals.extend(e_vals + r_vals)
+        plotted_series.append(
+            (skey, slabel, scolor, smarker, common, e_vals, r_vals, both_conv)
+        )
+
+    lo = max(4.0, min(all_vals) * 0.7) if all_vals else 5.0
+    hi = max(all_vals) * 1.4 if all_vals else 100.0
+    ax2.loglog([lo, hi], [lo, hi], color=DESCRIPTOR_PALETTE["neutral"], ls="--", lw=0.8)
+    ax2.fill_between(
+        [lo, hi], [lo, lo], [lo, hi], color=DESCRIPTOR_PALETTE["teal"], alpha=0.06
+    )
+    for (
+        skey,
+        slabel,
+        scolor,
+        smarker,
+        common,
+        e_vals,
+        r_vals,
+        both_conv,
+    ) in plotted_series:
+        first_ok = True
+        for ev, rv, ok, idx in zip(e_vals, r_vals, both_conv, common, strict=True):
+            lbl = slabel if (ok and first_ok) else None
+            if ok:
+                first_ok = False
+            ax2.scatter(
+                [ev],
+                [rv],
+                color=scolor if ok else DESCRIPTOR_PALETTE["magenta"],
+                marker=smarker if ok else "x",
+                s=30,
+                edgecolors="black" if ok else None,
+                linewidths=0.35 if ok else 0.8,
+                label=lbl,
+                zorder=5 if skey == "rlbfgs_morse_manifold" else 4,
             )
+            if (
+                not ok
+                or (skey == "rlbfgs_morse_manifold" and rv <= ev * 0.65)
+                or (len(plotted_series) == 1 and rv < ev * 0.75)
+            ):
+                short_sys = (
+                    str(idx[1]).split("_", 1)[-1].replace("parentdielsalder", "DA")
+                )
+                ax2.annotate(
+                    f"{idx[0][:3]}:{short_sys}",
+                    xy=(ev, rv),
+                    xytext=(4, -6 if rv < ev else 4),
+                    textcoords="offset points",
+                    fontsize=5.2,
+                    color=DESCRIPTOR_PALETTE["magenta"] if not ok else scolor,
+                )
     ax2.set_xlim(lo, hi)
     ax2.set_ylim(lo, hi)
     _plain_log_ticks(ax2.xaxis, lo, hi)
     _plain_log_ticks(ax2.yaxis, lo, hi)
     ax2.set_xlabel("Euclidean L-BFGS evaluations")
-    ax2.set_ylabel("Riemannian SOAP L-BFGS evaluations")
+    ax2.set_ylabel(
+        "Riemannian L-BFGS evaluations"
+        if len(plotted_series) > 1
+        else "Riemannian SOAP L-BFGS evaluations"
+    )
     ax2.set_title("Paired evaluation cost")
+    if len(plotted_series) > 1:
+        ax2.legend(frameon=False, fontsize=5.6, loc="upper left")
     ax2.grid(True, alpha=0.22, lw=0.4)
 
     label_panels([ax1, ax2])
