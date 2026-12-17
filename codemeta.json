@@ -1,0 +1,47 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "chemparseplot",
+  "description": "chemparseplot parses computational chemistry outputs (ORCA, eOn, Sella, ChemGP, PLUMED) into unit-aware Python objects and produces publication-quality plots.",
+  "disambiguatingDescription": "Parsers and plotting tools for computational chemistry",
+  "version": "1.17.0",
+  "datePublished": "2026-12-16",
+  "license": "https://spdx.org/licenses/MIT",
+  "identifier": "https://doi.org/10.5281/zenodo.18529752",
+  "codeRepository": "https://github.com/HaoZeke/chemparseplot",
+  "url": "https://chemparseplot.rgoswami.me",
+  "issueTracker": "https://github.com/HaoZeke/chemparseplot/issues",
+  "programmingLanguage": "Python",
+  "runtimePlatform": "CPython >=3.11",
+  "softwareRequirements": [
+    "numpy>=1.26.2",
+    "pint>=0.22"
+  ],
+  "keywords": [
+    "computational chemistry",
+    "parsing",
+    "plotting",
+    "nudged elastic band",
+    "Python",
+    "compchem",
+    "parser",
+    "plot"
+  ],
+  "relatedLink": [
+    "https://pypi.org/project/chemparseplot/",
+    "https://anaconda.org/conda-forge/chemparseplot"
+  ],
+  "author": [
+    {
+      "@id": "https://orcid.org/0000-0002-2393-8056",
+      "@type": "Person",
+      "affiliation": {
+        "@type": "Organization",
+        "legalName": "TurtleTech ehf"
+      },
+      "email": "rog32@hi.is",
+      "familyName": "Goswami",
+      "givenName": "Rohit"
+    }
+  ]
+}

@@ -3,6 +3,8 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+from docutils import nodes
+
 # -- Project information -----------------------------------------------------
 project = "chemparseplot"
 project_copyright = "2023-2026, Rohit Goswami"
@@ -55,6 +57,7 @@ exclude_patterns = ["contributing.md"]
 html_baseurl = "https://chemparseplot.rgoswami.me/"
 sitemap_url_scheme = "{link}"
 sitemap_locales = [None]
+sitemap_excludes = ["search.html", "genindex.html", "404.html"]
 
 # API Doc settings
 # Source links point back to the defining module for re-exported names.
@@ -94,6 +97,9 @@ html_context = {
     "source_repo": "chemparseplot",
     "source_version": "main",
     "source_docs_path": "/doc/source/",
+    "seo_fallback_description": (
+        "Parsers and plotting tools for computational chemistry"
+    ),
 }
 
 html_theme_options = {
@@ -111,15 +117,67 @@ html_theme_options = {
             "title": "Ecosystem",
             "children": [
                 {
-                    "title": "rgpycrumbs",
-                    "url": "https://rgpycrumbs.rgoswami.me",
-                    "summary": "CLI suite, surfaces, and eOn plot dispatch",
+                    "title": "Research Portal",
+                    "url": "https://research.rgoswami.me/software/",
+                    "summary": "Software portfolio, adoption stats, and papers",
+                    "external": True,
+                },
+                {
+                    "title": "SciMap",
+                    "url": "https://scimap.rgoswami.me/",
+                    "summary": "Interactive research & software map",
                     "external": True,
                 },
                 {
                     "title": "eOn",
-                    "url": "https://eondocs.org",
-                    "summary": "Long-timescale MD / NEB engine",
+                    "url": "https://eondocs.org/",
+                    "summary": "Long-timescale atomistic kinetics and saddle searches",
+                    "external": True,
+                },
+                {
+                    "title": "GPRidge",
+                    "url": "https://gpridge.rgoswami.me/",
+                    "summary": "Gaussian-process surrogate saddle-point acceleration",
+                    "external": True,
+                },
+                {
+                    "title": "rgpot",
+                    "url": "https://rgpot.rgoswami.me/",
+                    "summary": "Potential-energy library and Cap'n Proto RPC server",
+                    "external": True,
+                },
+                {
+                    "title": "rgsafemath",
+                    "url": "https://rgsafemath.rgoswami.me/",
+                    "summary": "Certified IEEE-754 kernels & Q16.112 Ozaki-II GEMM",
+                    "external": True,
+                },
+                {
+                    "title": "d-SEAMS",
+                    "url": "https://docs.dseams.info/",
+                    "summary": (
+                        "Deferred structural elucidation for molecular trajectories"
+                    ),
+                    "external": True,
+                },
+                {
+                    "title": "rgpycrumbs",
+                    "url": "https://rgpycrumbs.rgoswami.me/",
+                    "summary": "Reproducible scientific Python CLI & plotting helpers",
+                    "external": True,
+                },
+                {
+                    "title": "anneal",
+                    "url": "https://anneal.rgoswami.me/",
+                    "summary": (
+                        "Bound-constrained global optimization and simulated annealing"
+                    ),
+                    "external": True,
+                },
+                {
+                    "title": "rsx-rs",
+                    "url": "https://rsx.rgoswami.me/",
+                    "summary": "Exact Gram and certified statistical genetics kernels",
                     "external": True,
                 },
                 {
@@ -151,3 +209,62 @@ html_sidebars = {
         "sidebars/edit-this-page.html",
     ],
 }
+
+
+def _seo_clip(text, limit=155):
+    """Collapse whitespace and clip to ``limit`` characters."""
+    collapsed = " ".join(text.split())
+    if len(collapsed) <= limit:
+        return collapsed
+    room = limit - 3
+    trimmed = collapsed[:room].rsplit(" ", 1)[0].rstrip(".,;:")
+    if not trimmed:
+        trimmed = collapsed[:room].rstrip()
+    clipped = trimmed + "..."
+    if len(clipped) > limit:
+        clipped = collapsed[:room].rstrip() + "..."
+    return clipped
+
+
+def _seo_explicit_description(context):
+    meta = context.get("meta") or {}
+    for key in ("description", "Description"):
+        value = meta.get(key)
+        if value:
+            return " ".join(str(value).split())
+    return ""
+
+
+def _seo_first_paragraph(doctree):
+    if doctree is None:
+        return ""
+
+    finder = getattr(doctree, "findall", None)
+    paragraphs = finder(nodes.paragraph) if finder else doctree.traverse(nodes.paragraph)
+    for node in paragraphs:
+        text = node.astext().strip()
+        if text:
+            return text
+    return ""
+
+
+def _seo_html_page_context(app, pagename, _templatename, context, doctree):
+    explicit = _seo_explicit_description(context)
+    if explicit:
+        description = _seo_clip(explicit)
+        meta = context.get("meta")
+        if isinstance(meta, dict):
+            meta["description"] = description
+    else:
+        paragraph = _seo_first_paragraph(doctree)
+        fallback = context.get("seo_fallback_description") or app.config.project
+        description = _seo_clip(paragraph or fallback)
+    context["seo_description"] = description
+    if pagename == "index":
+        context["seo_canonical_url"] = "/"
+    else:
+        context["seo_canonical_url"] = "/" + pagename + ".html"
+
+
+def setup(app):
+    app.connect("html-page-context", _seo_html_page_context)
