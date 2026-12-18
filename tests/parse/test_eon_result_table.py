@@ -4,8 +4,8 @@ import math
 
 import pytest
 
-from chemparseplot.basetypes import SpinID
-from chemparseplot.parse.eon.saddle_search import parse_eon_saddle
+from chemparseplot.basetypes import DimerOpt, SpinID
+from chemparseplot.parse.eon.saddle_search import _get_methods, parse_eon_saddle
 
 pytestmark = pytest.mark.pure
 
@@ -46,3 +46,102 @@ def test_failed_job_preserves_status_without_a_log(tmp_path):
     summary = parse_eon_saddle(tmp_path, SpinID(1, "singlet"))
     assert not summary.success
     assert summary.termination_status == "BAD_MAX_ITERATIONS"
+
+
+def test_get_methods_missing_config_is_unspecified(tmp_path):
+    assert _get_methods(tmp_path) == DimerOpt(
+        saddle="unspecified",
+        rot="n/a",
+        trans="n/a",
+    )
+
+
+def test_get_methods_unset_min_mode_method_is_unspecified(tmp_path):
+    (tmp_path / "config.ini").write_text("[Main]\njob = saddle_search\n")
+    assert _get_methods(tmp_path) == DimerOpt(
+        saddle="unspecified",
+        rot="n/a",
+        trans="n/a",
+    )
+
+
+def test_get_methods_dimer(tmp_path):
+    (tmp_path / "config.ini").write_text(
+        "[Saddle Search]\n"
+        "min_mode_method = dimer\n"
+        "[Dimer]\n"
+        "opt_method = sd\n"
+        "[Optimizer]\n"
+        "opt_method = qm\n"
+    )
+    assert _get_methods(tmp_path) == DimerOpt(saddle="dimer", rot="sd", trans="qm")
+
+
+def test_get_methods_dimer_uses_historical_fallbacks(tmp_path):
+    (tmp_path / "config.ini").write_text("[Saddle Search]\nmin_mode_method = dimer\n")
+    assert _get_methods(tmp_path) == DimerOpt(saddle="dimer", rot="cg", trans="n/a")
+
+
+def test_get_methods_improved_dimer(tmp_path):
+    (tmp_path / "config.ini").write_text(
+        "[Saddle Search]\n"
+        "min_mode_method = improved_dimer\n"
+        "[Dimer]\n"
+        "opt_method = cg\n"
+        "[Optimizer]\n"
+        "opt_method = fire2\n"
+    )
+    assert _get_methods(tmp_path) == DimerOpt(
+        saddle="improved_dimer",
+        rot="cg",
+        trans="fire2",
+    )
+
+
+def test_get_methods_gprdimer(tmp_path):
+    (tmp_path / "config.ini").write_text(
+        "[Saddle Search]\n"
+        "min_mode_method = gprdimer\n"
+        "[GPR Dimer]\n"
+        "rotation_opt_method = fire\n"
+        "translation_opt_method = lbfgs\n"
+    )
+    assert _get_methods(tmp_path) == DimerOpt(
+        saddle="gprdimer",
+        rot="fire",
+        trans="lbfgs",
+    )
+
+
+def test_get_methods_gprdimer_unset_optimizers_are_na(tmp_path):
+    (tmp_path / "config.ini").write_text("[Saddle Search]\nmin_mode_method = gprdimer\n")
+    assert _get_methods(tmp_path) == DimerOpt(saddle="gprdimer", rot="n/a", trans="n/a")
+
+
+def test_get_methods_invalid_min_mode_method(tmp_path):
+    (tmp_path / "config.ini").write_text(
+        "[Saddle Search]\nmin_mode_method = not_a_method\n"
+    )
+    with pytest.raises(ValueError):
+        _get_methods(tmp_path)
+
+
+def test_get_methods_unsupported_min_mode_method(tmp_path):
+    (tmp_path / "config.ini").write_text("[Saddle Search]\nmin_mode_method = lanczos\n")
+    with pytest.raises(ValueError, match="Unrecognized saddle min_mode_method: lanczos"):
+        _get_methods(tmp_path)
+
+
+def test_get_methods_missing_config_does_not_import_rgconf(tmp_path, monkeypatch):
+    def _boom():
+        raise AssertionError("rgconf should stay lazy when config.ini is absent")
+
+    monkeypatch.setattr(
+        "chemparseplot.parse.eon.saddle_search._import_rgconf",
+        _boom,
+    )
+    assert _get_methods(tmp_path) == DimerOpt(
+        saddle="unspecified",
+        rot="n/a",
+        trans="n/a",
+    )

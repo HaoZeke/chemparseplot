@@ -1,4 +1,3 @@
-import configparser
 import gzip
 import logging
 import os
@@ -274,26 +273,121 @@ def _extract_saddle_info(
     return saddle_fmax
 
 
+_EXPLICIT_STATUSES = {
+    "explicitlySet",
+    "layeredOverride",
+    "mutatedMidRun",
+    "deprecatedAlias",
+}
+
+# Canonical rgconf enum -> legacy eOn token stored on DimerOpt.
+_SADDLE_DISPLAY = {
+    "gprDimer": "gprdimer",
+    "dimer": "dimer",
+    "improvedDimer": "improved_dimer",
+    "lanczos": "lanczos",
+    "davidson": "davidson",
+    "artn": "artn",
+    "sella": "sella",
+    "exactHessian": "exact_hessian",
+}
+
+_OPTIMIZER_DISPLAY = {
+    "steepestDescent": "sd",
+    "quickMin": "qm",
+    "lbfgs": "lbfgs",
+    "cg": "cg",
+    "fire": "fire",
+    "fire2": "fire2",
+}
+
+_DIMER_FAMILY = {"dimer", "improvedDimer"}
+
+
+def _is_explicit(slot: object) -> bool:
+    return isinstance(slot, dict) and slot.get("status") in _EXPLICIT_STATUSES
+
+
+def _resolution_fields(detailed: dict) -> dict:
+    """Accept a flat slot map or the wrapped ``{"fields": ...}`` payload."""
+    fields = detailed.get("fields")
+    if isinstance(fields, dict) and (
+        not fields
+        or any(isinstance(slot, dict) and "status" in slot for slot in fields.values())
+    ):
+        return fields
+    return detailed
+
+
+def _optimizer_label(slot: object, fallback: str) -> str:
+    if not isinstance(slot, dict) or not _is_explicit(slot):
+        return fallback
+    value = slot.get("value")
+    if not isinstance(value, str) or not value:
+        return fallback
+    return _OPTIMIZER_DISPLAY.get(value, value)
+
+
+def _import_rgconf():
+    """Import rgconf via rgpycrumbs ensure_import (uv / AUTO_DEPS), then normal import."""
+    try:
+        from rgpycrumbs.api import ensure_import
+
+        return ensure_import("rgconf")
+    except ImportError:
+        pass
+    try:
+        import rgconf
+    except ImportError as exc:
+        msg = (
+            "rgconf>=0.6.0 is required to parse eOn config.ini files. "
+            "Install with: pip install 'rgconf>=0.6.0' "
+            "(or set RGPKGS_AUTO_DEPS=1 so rgpycrumbs ensure_import stages it via uv)."
+        )
+        raise ImportError(msg) from exc
+    return rgconf
+
+
 def _get_methods(eresp: Path) -> DimerOpt:
-    _conf = configparser.ConfigParser()
-    _conf.read(eresp / "config.ini")
-    method = _conf.get("Saddle Search", "min_mode_method", fallback=None)
-    if method is None:
+    ini_path = eresp / "config.ini"
+    if not ini_path.is_file():
         return DimerOpt(saddle="unspecified", rot="n/a", trans="n/a")
-    if method == "gprdimer":
+    rgconf = _import_rgconf()
+    detailed = rgconf.resolve_ini_detailed(
+        "eonLegacyIni",
+        ini_path.read_text(encoding="utf-8"),
+        str(ini_path),
+    )
+    fields = _resolution_fields(detailed)
+    method_slot = fields.get("saddleSearch.estimator")
+    if not _is_explicit(method_slot):
+        return DimerOpt(saddle="unspecified", rot="n/a", trans="n/a")
+    canonical = method_slot.get("value") if isinstance(method_slot, dict) else None
+    if not isinstance(canonical, str) or canonical not in _SADDLE_DISPLAY:
+        errmsg = f"Unrecognized saddle min_mode_method: {canonical}"
+        raise ValueError(errmsg)
+    if canonical == "gprDimer":
         return DimerOpt(
-            saddle="GPRD",
-            rot=_conf["GPR Dimer"]["rotation_opt_method"],
-            trans=_conf["GPR Dimer"]["translation_opt_method"],
+            saddle=_SADDLE_DISPLAY[canonical],
+            rot=_optimizer_label(
+                fields.get("saddleSearch.gprDimer.rotationOptMethod"),
+                "n/a",
+            ),
+            trans=_optimizer_label(
+                fields.get("saddleSearch.gprDimer.translationOptMethod"),
+                "n/a",
+            ),
         )
-    if method == "dimer":
+    if canonical in _DIMER_FAMILY:
         return DimerOpt(
-            saddle="IDimer",
-            # XXX: This is basically the default
-            rot=_conf.get("Dimer", "opt_method", fallback="cg"),
-            trans=_conf.get("Optimizer", "opt_method", fallback="n/a"),
+            saddle=_SADDLE_DISPLAY[canonical],
+            rot=_optimizer_label(
+                fields.get("saddleSearch.dimer.rotationOptimizer"),
+                "cg",
+            ),
+            trans=_optimizer_label(fields.get("optimizer.method"), "n/a"),
         )
-    errmsg = f"Unrecognized saddle min_mode_method: {method}"
+    errmsg = f"Unrecognized saddle min_mode_method: {_SADDLE_DISPLAY[canonical]}"
     raise ValueError(errmsg)
 
 
@@ -311,7 +405,7 @@ def parse_eon_saddle(eresp: Path, rloc: "SpinID") -> "SaddleMeasure":
         A SaddleMeasure object.
     """
     meth = _get_methods(eresp)
-    is_gprd = meth.saddle.lower() == "gprd"
+    is_gprd = meth.saddle.lower() == "gprdimer"
     # 1. Read results.dat
     results_data = _read_results_dat(eresp)
     if results_data is None:
@@ -381,7 +475,7 @@ def parse_eon_saddle(eresp: Path, rloc: "SpinID") -> "SaddleMeasure":
     saddle_fmax = _extract_saddle_info(log_data, eresp, is_gprd=is_gprd)
 
     # 5. Construct and return SaddleMeasure
-    if tot_time <= 0.0 and meth.saddle == "IDimer":
+    if tot_time <= 0.0 and meth.saddle in ("dimer", "improved_dimer"):
         return SaddleMeasure(
             mol_id=getattr(rloc, "mol_id", None),
             spin=getattr(rloc, "spin", None),
