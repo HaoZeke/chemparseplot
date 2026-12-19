@@ -1080,7 +1080,6 @@ def _render_xyzrender(
             cfg = build_config(
                 "paton",
                 canvas_size=canvas,
-                dpi=_SVG_RASTER_DPI,
                 orient=False,
                 background=_theme_hex(theme.facecolor),
                 fog=XYZRENDER_FOG,
@@ -1097,6 +1096,7 @@ def _render_xyzrender(
                 raise ValueError(msg)
             # paton is the line style. Body colours come from the element
             # map, and the outline is the theme ink.
+            cfg.dpi = _SVG_RASTER_DPI
             cfg.color_overrides = frame_color_overrides(frame.symbols, colors)
             cfg.atom_stroke_color = _theme_hex(theme.textcolor)
             cfg.fixed_span = span
