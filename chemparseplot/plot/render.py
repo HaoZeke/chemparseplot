@@ -39,6 +39,9 @@ log = logging.getLogger(__name__)
 # requested at 300 dpi. 25.4 mm is one inch.
 NATURE_SINGLE_COLUMN_MM = 89.0
 PRINT_DPI = 300
+# SVG uses 96 px/in. Request three samples per layout pixel so both
+# whole and fractional zoom renderers share the same caption grid.
+_SVG_RASTER_DPI = 3 * 96
 MM_PER_INCH = 25.4
 CANVAS = round(NATURE_SINGLE_COLUMN_MM / MM_PER_INCH * PRINT_DPI)
 
@@ -870,8 +873,8 @@ def _tag_print_dpi(image, layout_px: int):
     """Record a dpi when the raster file did not.
 
     The layout panel is ``layout_px`` at the print resolution. A writer
-    that emits more pixels and no dpi chunk, which is what xyzrender
-    0.3.8 does, is printing that same panel at a higher dpi.
+    that emits more pixels and no dpi chunk prints the same panel at
+    a higher dpi. Use the measured raster size for either backend.
     """
     if _embedded_dpi(image) is None:
         side = max(image.size)
@@ -1077,6 +1080,7 @@ def _render_xyzrender(
             cfg = build_config(
                 "paton",
                 canvas_size=canvas,
+                dpi=_SVG_RASTER_DPI,
                 orient=False,
                 background=_theme_hex(theme.facecolor),
                 fog=XYZRENDER_FOG,
