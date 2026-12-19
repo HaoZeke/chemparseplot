@@ -317,6 +317,7 @@ source = { editable = "." }
 dependencies = [
     { name = "numpy" },
     { name = "pint" },
+    { name = "rgsafemath" },
 ]
 
 [package.optional-dependencies]
@@ -413,6 +414,7 @@ test = [
     { name = "pytest-cov" },
     { name = "readcon" },
     { name = "readcon-db" },
+    { name = "rgconf" },
     { name = "rgpycrumbs" },
     { name = "scipy" },
     { name = "solvis-tools" },
@@ -480,10 +482,12 @@ requires-dist = [
     { name = "readcon-db", marker = "extra == 'test'", specifier = ">=0.3.1" },
     { name = "resvg-py", marker = "extra == 'all'", specifier = ">=0.5.0" },
     { name = "resvg-py", marker = "extra == 'xyzrender'", specifier = ">=0.5.0" },
+    { name = "rgconf", marker = "extra == 'test'", specifier = ">=0.6.0" },
     { name = "rgpycrumbs", marker = "extra == 'all'", specifier = ">=1.15.0" },
     { name = "rgpycrumbs", marker = "extra == 'compute'", specifier = ">=1.15.0" },
     { name = "rgpycrumbs", marker = "extra == 'doc'", specifier = ">=1.15.0" },
     { name = "rgpycrumbs", marker = "extra == 'test'", specifier = ">=1.15.0" },
+    { name = "rgsafemath", specifier = ">=0.7" },
     { name = "ruff", marker = "extra == 'lint'", specifier = ">=0.1.6" },
     { name = "scipy", marker = "extra == 'doc'", specifier = ">=1.11" },
     { name = "scipy", marker = "extra == 'test'", specifier = ">=1.11" },
@@ -2420,7 +2424,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "scipy" },
-    { name = "statsmodels", version = "0.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.14' and sys_platform == 'emscripten'" },
+    { name = "statsmodels", version = "0.14.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.14' and sys_platform == 'emscripten'" },
     { name = "statsmodels", version = "0.15.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.14' or sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/31/e9/3c74ec617de5799b458520f32be8af08a8d9b132b869860a596bc6e8c20e/plotnine-0.15.9.tar.gz", hash = "sha256:1e128aea448944e26130ec595b36fb3f8711215cc0a1b8d75612e4887566e0d2", size = 6863543, upload-time = "2026-11-03T12:09:38.749Z" }
@@ -3303,6 +3307,34 @@ wheels = [
 ]
 
 [[package]]
+name = "rgconf"
+version = "0.6.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/71/71/32244548602c2ddeb031007243bca4a873a71125e74267edb9460d0383d8/rgconf-0.6.0.tar.gz", hash = "sha256:1cd3a833a6921a8e01c4b927555babbc51b2e85bf32790b88419d9fba9e0e3af", size = 180153, upload-time = "2026-12-18T12:28:43.574Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/01/83/ac9ec5dd8eeb45204471bd184edb2966cc2e780bfcff37270c517dcefdd5/rgconf-0.6.0-cp311-cp311-macosx_10_12_x86_64.whl", hash = "sha256:7473c79e0d96e2a9d2ad74af29147328137812d656e612c231c4b5c1dfd0f4c8", size = 724180, upload-time = "2026-12-18T12:28:07.843Z" },
+    { url = "https://files.pythonhosted.org/packages/62/87/a4624b8a1a600de49b018e04cf0a143895a666d47597f7ef3ff804a7a4e8/rgconf-0.6.0-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:431fac8e9b0cbaad6e772fa84e71506748b0a86077192cae01805fffb032a38a", size = 706269, upload-time = "2026-12-18T12:28:09.426Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/88/8adb635b3c81ab16539f244575c2b5b33e58c90b4ae4fd1be1a0cd1e297b/rgconf-0.6.0-cp311-cp311-manylinux_2_28_aarch64.whl", hash = "sha256:3e8ce8b777e477a2b3189fed17441acf38e7b17e1f41e1c32280aed9fdeb8c7a", size = 753476, upload-time = "2026-12-18T12:28:10.806Z" },
+    { url = "https://files.pythonhosted.org/packages/86/06/950d39a98d03f4969191c9b3e0ccac0284fbacaf4f434e32a64009cedbec/rgconf-0.6.0-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:9e342ed3a220f1a48615a14a6ffb80aea7aae1d2085919e69640e91dcaa095fe", size = 782498, upload-time = "2026-12-18T12:28:12.182Z" },
+    { url = "https://files.pythonhosted.org/packages/93/35/df612540fdfcc7fc9c642c22b18bafefd6069f15c4d3b92dbaf7542314bf/rgconf-0.6.0-cp311-cp311-win_amd64.whl", hash = "sha256:72f67d940acbb719846d536edf2895a3731e24c891b7246d7c0d10b252aa018e", size = 616493, upload-time = "2026-12-18T12:28:13.805Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/4b/9543da83274e716cae020d74d90d7947443c6591921183dac3bbfe622a47/rgconf-0.6.0-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:46eae3e0b7dd2472d66582187ac367a49ef8a2966b6e66b1774f5dae85fb978c", size = 722499, upload-time = "2026-12-18T12:28:15.293Z" },
+    { url = "https://files.pythonhosted.org/packages/87/c8/e2c315011dc9ca4d34bee391367199e6295a8c454472b3361fef40bcd47b/rgconf-0.6.0-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:ee162963ac8c3e9d1c0bea6e5c190e08d26dd108cb91c60019ee7f684339b571", size = 703933, upload-time = "2026-12-18T12:28:16.903Z" },
+    { url = "https://files.pythonhosted.org/packages/76/9d/98b775b5ed95a1cd5ee0aebd7b455d6ab264f52cd6e4ff4e1f8b2fe44fba/rgconf-0.6.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:05378a55a08b64a1a992d879a04fdefb9d95c5f37cc2a48d049505496e2aeedd", size = 751538, upload-time = "2026-12-18T12:28:18.319Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/29/0b062084aa5e51146467743b002f04c9bcd185ba1f8444ffca89003d96d3/rgconf-0.6.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:52f77aa9213e208120596e26c23a8a10419f8b63182a9a57186f7274d6394f2b", size = 779930, upload-time = "2026-12-18T12:28:19.675Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/2c/f36ee247d586f81119b9850587a930091a6351e13c19c5b9def948b987d5/rgconf-0.6.0-cp312-cp312-win_amd64.whl", hash = "sha256:f3d0b0be77f7f7025b7a768237a08f908580764a9dd7baf363106a568b8d8f76", size = 614273, upload-time = "2026-12-18T12:28:21.023Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/bc/d34894099d999bb10566d57987cd25a5a796cab3405c0ab0cd1eb93f9bff/rgconf-0.6.0-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:4f09aa302f2c46924d3539d707ba5cb802d6cf9792784767062810851b678f9e", size = 722373, upload-time = "2026-12-18T12:28:22.349Z" },
+    { url = "https://files.pythonhosted.org/packages/33/3b/053780ad01415cafae8b6a7235abc0a4af18d55c78808ca1a7373218b248/rgconf-0.6.0-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:69ec581ed5b0a119bc9756ae818acaaaf1df0ede39b5fcc64ed1f1628a4732b1", size = 703947, upload-time = "2026-12-18T12:28:23.598Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/a9/7de115165c4a5a9f6ccbcdd193499efcaaef9e152d413cd569e01919f338/rgconf-0.6.0-cp313-cp313-manylinux_2_28_aarch64.whl", hash = "sha256:aa57e56a7873c08a0211ecce19d57b46699033ebcdb09a144ced5a206a92bf53", size = 751710, upload-time = "2026-12-18T12:28:24.919Z" },
+    { url = "https://files.pythonhosted.org/packages/94/b9/054489fa7552a0474b6a4251ac8a296998b7a50d0673791d01d7eb167ead/rgconf-0.6.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:ba7e3121deb8d32599b473a98e9cf28c0a32e93980ab6ea418d1da1190881f83", size = 779989, upload-time = "2026-12-18T12:28:26.465Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/d7/21bfc0a03789c534f54e76072792ecea76cc05bc0a71a1164fe420902b2a/rgconf-0.6.0-cp313-cp313-win_amd64.whl", hash = "sha256:80a0d7d395420593abd8f021d6585aed53b492b9c733310f20aa93a38b68b79c", size = 614177, upload-time = "2026-12-18T12:28:28.084Z" },
+    { url = "https://files.pythonhosted.org/packages/52/a4/bee40c26cb78a5fa1359a10e67c5a35f53a19338f34168afaccb2c72a6ea/rgconf-0.6.0-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:df14cb9042553ffd20730abc61c03060a66731241213d72932567417deddefd7", size = 722724, upload-time = "2026-12-18T12:28:29.756Z" },
+    { url = "https://files.pythonhosted.org/packages/83/12/8534fa81f2ec2d1fd7c4f8f09419404f83ee79838ef3e8c6cb1985f5a19f/rgconf-0.6.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:af24fb62f993080d3aabaad69fe699f9331670b51ee7ec420e78622d34de7cde", size = 703927, upload-time = "2026-12-18T12:28:31.236Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/b0/fd877dcddef582e2f8e1cf71c5476705e7294ff9f17f7a1b82ab961e1c42/rgconf-0.6.0-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:cd159271e48808a4a13889910dc59003283dbaed9f200b545e42265e46568411", size = 751823, upload-time = "2026-12-18T12:28:32.553Z" },
+    { url = "https://files.pythonhosted.org/packages/99/31/a7f1511302115b3bb8a1d8d594b152ccc1531a2bb1aef63d5cdb676e5acc/rgconf-0.6.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:9aa377c3f302184b1089dade0e0a7ae0ed3441990d6bb49a0eeebaa56448f654", size = 780235, upload-time = "2026-12-18T12:28:33.945Z" },
+    { url = "https://files.pythonhosted.org/packages/3d/f0/c89440aa41f0b1daf3d0308e7edeed74808747cc57e6f4f1080fdb3e8ca0/rgconf-0.6.0-cp314-cp314-win_amd64.whl", hash = "sha256:ea32e53ef0ad2decf0209d19226bf58b1203e1d00884f1a56d07a2cf67c4f16f", size = 614427, upload-time = "2026-12-18T12:28:35.291Z" },
+]
+
+[[package]]
 name = "rgpycrumbs"
 version = "1.15.0"
 source = { registry = "https://pypi.org/simple" }
@@ -3314,6 +3346,22 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/30/34/06427f4057445fa6e6d3fcdf1963f445cd5b823d65c926e400a0c0f1951e/rgpycrumbs-1.15.0.tar.gz", hash = "sha256:5ddb3de5e49b24e0226445be6d555c1ff2c007f960a4f2bc1347f90db1c97bf5", size = 216986, upload-time = "2026-12-03T20:54:44.567Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0f/46/258f31eb10caa84da8563f939e5b399b704e746d9fae33f12d0c083af110/rgpycrumbs-1.15.0-py3-none-any.whl", hash = "sha256:0326041cc3a8f35c39b18f0c4c94acc68e7d509b05f40206e3737f2d24e14246", size = 289283, upload-time = "2026-12-03T20:54:43.092Z" },
+]
+
+[[package]]
+name = "rgsafemath"
+version = "0.7.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d2/8a/0c2b21a1232d47b25a6fffd58700371ea691092540589e3b87bd628fc3a0/rgsafemath-0.7.0.tar.gz", hash = "sha256:2dab096688668a2f4a45f5504d8fb633a914222623bfb8448e6322b73b0a3007", size = 214659, upload-time = "2026-12-18T13:23:24.349Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8e/18/0c293ed2298cc40127adad712974b0d1a3c569e54908be4cf6cdde99ed7d/rgsafemath-0.7.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:6e218313e9d6d0c47fd7ba971ea28bf3d51e761c13cd4951ab4f77e94362f79e", size = 637040, upload-time = "2026-12-18T13:23:16.017Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/80/70c49bd1f976df4f3e2adc7f9c28ea924e0f4396d3cb315c780d909291e7/rgsafemath-0.7.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:769ffd4d3a954098ac5bcb1b5fde968bc4ef34f26563f963ca160c2d6c64206b", size = 567974, upload-time = "2026-12-18T13:23:17.987Z" },
+    { url = "https://files.pythonhosted.org/packages/3e/57/f1749e0fafd07177ff143afde43893a85aa7c6806e4c73f940ffbf496a29/rgsafemath-0.7.0-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:baf6fd04a727c270ce6bb558e9c174a29c7b90e540d0c99c5daac287b141421f", size = 628523, upload-time = "2026-12-18T13:23:19.441Z" },
+    { url = "https://files.pythonhosted.org/packages/d3/9c/45a6ea0f5dcc3002e5729c5d67b9aed1d7fe0bf49ccbc9fe3e4c932d66de/rgsafemath-0.7.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f5b207c0d5e4611f02a7fffda4223e4fd31495dc4ca5b2e8ca9a3268102d17f2", size = 702256, upload-time = "2026-12-18T13:23:20.904Z" },
+    { url = "https://files.pythonhosted.org/packages/24/7d/f92e86ef66098ff725c0997f4116441dd1dd5e645ea20586efb19cad251c/rgsafemath-0.7.0-cp310-abi3-win_amd64.whl", hash = "sha256:d6874fd439f4589ea043ded87d55af915ae6ab7d0dcf07c0c62b609fd0525c75", size = 527693, upload-time = "2026-12-18T13:23:22.944Z" },
 ]
 
 [[package]]
@@ -3772,7 +3820,7 @@ wheels = [
 
 [[package]]
 name = "sphinx-ookcite"
-version = "0.1.1.dev6+g41d0de995"
+version = "1.17.3.dev7+g7aef035cdf"
 source = { git = "https://github.com/TurtleTech-ehf/ookcite-ssg.git?subdirectory=packages%2Fsphinx-ookcite&rev=41d0de9955852f2238f773ec0d2cb30d30895d8b#41d0de9955852f2238f773ec0d2cb30d30895d8b" }
 dependencies = [
     { name = "sphinx", version = "9.0.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -3959,7 +4007,7 @@ wheels = [
 
 [[package]]
 name = "statsmodels"
-version = "0.14.4"
+version = "0.14.3"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
@@ -3973,7 +4021,7 @@ dependencies = [
     { name = "patsy" },
     { name = "scipy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1f/3b/963a015dd8ea17e10c7b0e2f14d7c4daec903baf60a017e756b57953a4bf/statsmodels-0.14.4.tar.gz", hash = "sha256:5d69e0f39060dc72c067f9bb6e8033b6dccdb0bae101d76a7ef0bcc94e898b67", size = 20354802, upload-time = "2024-10-03T16:15:36.273Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/05/d0/cf49ceca73f459b9b848ca2ce2a884ac8823284bc8b78aec161417d7bd78/statsmodels-0.14.3.tar.gz", hash = "sha256:ecf3502643fa93aabe5f0bdf238efb59609517c4d60a811632d31fcdce86c2d2", size = 20354488, upload-time = "2024-09-16T10:07:30.027Z" }
 
 [[package]]
 name = "statsmodels"
