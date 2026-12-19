@@ -17,7 +17,9 @@
 ### Fixed
 
 - ChemGP comparisons expose `trace.force_steps` alongside `trace.forces`. Sparse records keep their optimizer step, including a measured zero. Energy traces retain gaps where a measurement is missing.
+- Install rgconf with the NEB extra so the ethane saddle tutorial can run from its declared dependencies.
 - Keep force directions and path projections consistent between GPRidge and ML-NEB. Use the same distance convention for a stitched eOn path and the band read from a trajectory.
+- Read a free molecule from a GPRidge HDF5 band and its CON sidecar even when the three box lengths are zero. Preserve atom order and mark the exported frames as nonperiodic.
 
 
 ## [1.17.2](https://github.com/HaoZeke/chemparseplot/tree/v1.17.2) - 2026-12-17
