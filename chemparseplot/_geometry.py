@@ -5,6 +5,8 @@ from __future__ import annotations
 import numpy as np
 from rgsafemath import blue_norm2_rows as row_norms
 
+_MATRIX_NDIM = 2
+
 
 def pairwise_distances(left: np.ndarray, right: np.ndarray | None = None) -> np.ndarray:
     """Cartesian distances to another point cloud or within one cloud.
@@ -15,7 +17,11 @@ def pairwise_distances(left: np.ndarray, right: np.ndarray | None = None) -> np.
     """
     left = np.asarray(left, dtype=float)
     right = left if right is None else np.asarray(right, dtype=float)
-    if left.ndim != 2 or right.ndim != 2 or left.shape[1] != right.shape[1]:
+    if (
+        left.ndim != _MATRIX_NDIM
+        or right.ndim != _MATRIX_NDIM
+        or left.shape[1] != right.shape[1]
+    ):
         msg = "Point clouds need two axes and matching coordinate dimensions"
         raise ValueError(msg)
     distances = np.empty((len(left), len(right)))
