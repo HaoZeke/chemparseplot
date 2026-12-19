@@ -33,6 +33,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from rgsafemath import blue_norm2
+
+from chemparseplot._geometry import path_distance
 
 log = logging.getLogger(__name__)
 
@@ -91,7 +94,7 @@ def _cartesian_rmsd(atoms_a, atoms_b) -> float:
     """Mass-agnostic Cartesian RMSD between two frames with matching ordering."""
     pos_a = atoms_a.get_positions()
     pos_b = atoms_b.get_positions()
-    return float(np.sqrt(np.mean(np.sum((pos_a - pos_b) ** 2, axis=1))))
+    return blue_norm2((pos_a - pos_b).ravel()) / math.sqrt(len(pos_a))
 
 
 def _cumulative_rmsd(atoms_list) -> list[float]:
@@ -106,9 +109,7 @@ def _cumulative_rmsd(atoms_list) -> list[float]:
         return [0.0]
     # Materialize positions in one array: (n_frames, n_atoms, 3)
     pos = np.stack([np.asarray(a.get_positions(), dtype=float) for a in atoms_list])
-    deltas = pos[1:] - pos[:-1]
-    step = np.sqrt(np.mean(np.sum(deltas * deltas, axis=2), axis=1))
-    return [0.0, *np.cumsum(step).tolist()]
+    return path_distance(pos, rmsd=True).tolist()
 
 
 def stitch_neb_segments(

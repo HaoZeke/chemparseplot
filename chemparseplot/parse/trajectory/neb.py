@@ -16,7 +16,9 @@ from typing import Literal
 import numpy as np
 from ase import Atoms
 from ase.io import read as ase_read
+from rgsafemath import blue_norm2, dot2
 
+from chemparseplot._geometry import path_distance
 from chemparseplot.parse.neb_utils import (
     calculate_landscape_coords,
     compute_synthetic_gradients,
@@ -181,12 +183,7 @@ def compute_cumulative_distance(atoms_list: list[Atoms]) -> np.ndarray:
     Returns a 1D array of length n_images with the cumulative distance
     from the first image.
     """
-    n = len(atoms_list)
-    dists = np.zeros(n)
-    for i in range(1, n):
-        delta = atoms_list[i].positions - atoms_list[i - 1].positions
-        dists[i] = dists[i - 1] + np.linalg.norm(delta)
-    return dists
+    return path_distance(np.asarray([atoms.positions for atoms in atoms_list]))
 
 
 def compute_tangent_force(
@@ -272,14 +269,14 @@ def compute_tangent_force(
             else:
                 tau = tau_plus * de_min + tau_minus * de_max
 
-        tau_norm = np.linalg.norm(tau)
+        tau_norm = blue_norm2(tau)
         if tau_norm > 0:
             tau_hat = tau / tau_norm
         else:
             tau_hat = tau
 
         forces_flat = forces_i.ravel()
-        f_para[i] = np.dot(forces_flat, tau_hat)
+        f_para[i] = dot2(forces_flat, tau_hat)
 
     return f_para
 

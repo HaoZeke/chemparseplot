@@ -19,7 +19,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from rgsafemath import blue_norm2
 
+from chemparseplot._geometry import row_norms
 from chemparseplot.parse.con.io import read_con_frames
 
 __all__ = [
@@ -71,8 +73,8 @@ def _force_stats(frame: Any) -> tuple[float | None, float | None]:
     arr = np.asarray(forces, dtype=float)
     if arr.size == 0 or arr.size % 3 != 0 or not np.isfinite(arr).all():
         return None, None
-    norms = np.linalg.norm(arr.reshape(-1, 3), axis=1)
-    return float(np.max(norms)), float(np.sqrt(np.mean(norms**2)))
+    norms = row_norms(arr.reshape(-1, 3))
+    return float(np.max(norms)), float(blue_norm2(norms) / np.sqrt(norms.size))
 
 
 def frames_to_table(frames: list[Any]):

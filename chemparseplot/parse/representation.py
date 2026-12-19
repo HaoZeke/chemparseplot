@@ -20,6 +20,7 @@ from typing import Any
 
 import numpy as np
 
+from chemparseplot._geometry import row_norms
 from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.parse.types import ENERGY_SCHEMA, EnergyRepresentation
 
@@ -162,16 +163,26 @@ def basin_coordinate(descriptors, ref_a, ref_b) -> np.ndarray:
     if not finite:
         msg = "descriptors and references must be finite"
         raise ValueError(msg)
-    if float(np.linalg.norm(ref_a - ref_b)) == 0.0:
+    if np.array_equal(ref_a, ref_b):
         msg = "ref_a and ref_b must differ"
         raise ValueError(msg)
-    dist_a = np.linalg.norm(data - ref_a, axis=1)
-    dist_b = np.linalg.norm(data - ref_b, axis=1)
-    denom = dist_a + dist_b
-    if np.any(denom <= 0.0):
-        msg = "descriptor coincides with both references"
-        raise ValueError(msg)
-    return dist_a / denom
+    with np.errstate(over="ignore"):
+        dist_a = row_norms(data - ref_a)
+        dist_b = row_norms(data - ref_b)
+    # Opposite finite endpoints can have a difference larger than float64.
+    # Only those rows need common scaling of both references and the point.
+    large = ~np.isfinite(dist_a) | ~np.isfinite(dist_b)
+    if large.any():
+        rows = data[large]
+        scale = np.maximum(
+            np.abs(rows).max(axis=1, keepdims=True),
+            max(np.abs(ref_a).max(), np.abs(ref_b).max()),
+        )
+        dist_a[large] = row_norms(rows / scale - ref_a / scale)
+        dist_b[large] = row_norms(rows / scale - ref_b / scale)
+    scale = np.maximum(dist_a, dist_b)
+    a, b = dist_a / scale, dist_b / scale
+    return a / (a + b)
 
 
 def from_descriptor_cloud(
