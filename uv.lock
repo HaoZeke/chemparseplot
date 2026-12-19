@@ -333,6 +333,7 @@ all = [
     { name = "readcon" },
     { name = "readcon-db" },
     { name = "resvg-py" },
+    { name = "rgconf" },
     { name = "rgpycrumbs" },
     { name = "solvis-tools" },
     { name = "xyzrender" },
@@ -355,6 +356,7 @@ doc = [
     { name = "polars" },
     { name = "readcon" },
     { name = "readcon-db" },
+    { name = "rgconf" },
     { name = "rgpycrumbs" },
     { name = "scipy" },
     { name = "shibuya" },
@@ -380,6 +382,7 @@ neb = [
     { name = "polars" },
     { name = "readcon" },
     { name = "readcon-db" },
+    { name = "rgconf" },
 ]
 opi = [
     { name = "orca-pi" },
@@ -482,6 +485,9 @@ requires-dist = [
     { name = "readcon-db", marker = "extra == 'test'", specifier = ">=0.3.1" },
     { name = "resvg-py", marker = "extra == 'all'", specifier = ">=0.5.0" },
     { name = "resvg-py", marker = "extra == 'xyzrender'", specifier = ">=0.5.0" },
+    { name = "rgconf", marker = "extra == 'all'", specifier = ">=0.6.0" },
+    { name = "rgconf", marker = "extra == 'doc'", specifier = ">=0.6.0" },
+    { name = "rgconf", marker = "extra == 'neb'", specifier = ">=0.6.0" },
     { name = "rgconf", marker = "extra == 'test'", specifier = ">=0.6.0" },
     { name = "rgpycrumbs", marker = "extra == 'all'", specifier = ">=1.15.0" },
     { name = "rgpycrumbs", marker = "extra == 'compute'", specifier = ">=1.15.0" },
