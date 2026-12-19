@@ -74,7 +74,7 @@ opi = ["orca-pi>=0.1.0"]
 # Grammar/AST track (parsimonious) for XYZ and text-heavy ORCA sections.
 grammar = ["parsimonious>=0.10.0"]
 # Optional computation / alignment delegation via rgpycrumbs.
-compute = ["rgpycrumbs>=1.15.0"]
+compute = ["ase>=3.22", "rgpycrumbs>=1.17.2,<2", "scipy>=1.11"]
 all = ["chemparseplot[plot,neb,xyzrender,solvis,opi,grammar,rings,compute]"]
 release = ["build>=0.10", "towncrier>=24.8.0", "twine>=7", "wheel>=0.40"]
 test = [
@@ -89,7 +89,7 @@ test = [
   "readcon>=0.17.1",
   "readcon-db>=0.3.1",
   "rgconf>=0.6.0",
-  "rgpycrumbs>=1.15.0",
+  "rgpycrumbs>=1.17.2,<2",
   "scipy>=1.11",
   "xyzrender>=0.3.8",
   "solvis-tools>=0.1.5",
