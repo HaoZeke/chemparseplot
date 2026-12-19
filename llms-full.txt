@@ -990,6 +990,11 @@ also minimizes on both sides of the saddle.
 
 ### Compare the endpoints
 
+Install `chemparseplot[neb]` to read the coordinates and the
+`config.ini` next to them. The parser asks [rgconf](https://github.com/OmniPotentRPC/rgconf)
+which estimator the run selected. A missing setting leaves the estimator
+unspecified.
+
 ```python
 from pathlib import Path
 from chemparseplot.basetypes import SpinID
@@ -2494,11 +2499,14 @@ image, rc, energy, force, _ = last.profile()
 peak = 1 + int(np.argmax(energy[1:-1]))
 selected = [0, peak, len(image) - 1]
 fig, (profile, strip) = plt.subplots(
-    2, 1, figsize=(7, 5), height_ratios=[3, 2], layout="constrained"
+    2, 1, figsize=(7, 5), dpi=240, height_ratios=[3, 2], layout="constrained"
 )
 plot_neb_profile(rc, energy, force, ax=profile)
 colours = ["#16656D", "#A83B1D", "#47377E"]
-profile.scatter(rc[selected], energy[selected], color=colours, zorder=12)
+profile.scatter(
+    rc[selected], energy[selected], color=colours, s=70,
+    edgecolors="white", linewidths=0.9, zorder=22,
+)
 plot_structure_strip(
     strip, [last.atoms[i] for i in selected],
     labels=[f"Image {i}\n{energy[i]:.3f} eV" for i in selected],
