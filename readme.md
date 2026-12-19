@@ -70,9 +70,9 @@ Suite config (shared with rgpycrumbs — **no** `~/.config/chemparseplot`):
     # [pins.packages] …
 
 For the bond scan and reaction path examples, use the plotting and
-compute extras with SciPy.
+compute extras. The compute extra includes ASE and SciPy.
 
-    uv pip install "chemparseplot[plot,neb,compute]" scipy
+    uv pip install "chemparseplot[plot,neb,compute]"
 
 For development:
 
@@ -80,7 +80,10 @@ For development:
     cd chemparseplot
     uv sync --all-extras
 
-See the [installation guide](https://chemparseplot.rgoswami.me/installation.html) and [quickstart](https://chemparseplot.rgoswami.me/quickstart.html) for details.
+The [installation guide](https://chemparseplot.rgoswami.me/howto/install.html)
+maps the imports in the archived saddle searches to the current rgpycrumbs
+routines. The [five-site example](https://chemparseplot.rgoswami.me/tutorials/neb-corpus.html)
+starts with a band and produces an interactive energy map.
 
 
 <a id="ecosystem-overview"></a>
