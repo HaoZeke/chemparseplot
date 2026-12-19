@@ -48,6 +48,27 @@ Keep the number of force evaluations separate from the number of iterations.
 - For atomistic models or tensors exchanged through Metatomic and Metatensor,
   see F. Bigi and coauthors, [[https://doi.org/10.1063/5.0304911][Metatensor and Metatomic: Foundational Libraries for Interoperable Atomistic Machine Learning]] (/The Journal of Chemical Physics/, 2026).
 
+** Export the references for a figure
+
+For the [[file:../howto/create_neb_figures.org][two-dimensional path]], search for =RMSD= to find the projection
+paper. Search for =climbing= to find the band method. Select the papers
+that apply to the calculation and export their BibTeX alongside the
+software record. The [[https://ookcite.turtletech.us/shared/vHUlEf95XzN2][eOn collection]] also opens separately.
+
+#+begin_export rst
+.. ookcite-cite::
+   :cff: ../../CITATION.cff
+   :collection: eon
+
+.. ookcite-collection:: eon
+   :title: eOn and the analysis of reaction paths
+   :group: year
+   :facets: true
+
+.. ookcite-bib:: eon
+   :collapsed: true
+#+end_export
+
 ** See Also
 
 - [[file:../reference/index.org][Reference Documentation]]
