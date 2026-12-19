@@ -862,11 +862,20 @@ def _embedded_dpi(image) -> float | None:
     dpi = image.info.get("dpi")
     if not dpi:
         return None
-    value = dpi[0] if isinstance(dpi, tuple) else dpi
+    value = dpi[0] if isinstance(dpi, tuple | list) else dpi
     value = float(value)
     if value <= 0:
         return None
     return value
+
+
+def _recorded_dpi(image) -> float:
+    """Dpi tagged on a panel. The caption is sized from this value."""
+    dpi = _embedded_dpi(image)
+    if dpi is None:
+        msg = "A caption needs the dpi of the panel"
+        raise ValueError(msg)
+    return dpi
 
 
 def _tag_print_dpi(image, layout_px: int):
@@ -877,8 +886,8 @@ def _tag_print_dpi(image, layout_px: int):
     a higher dpi. Use the measured raster size for either backend.
     """
     if _embedded_dpi(image) is None:
-        side = max(image.size)
-        dpi = PRINT_DPI * side / float(layout_px)
+        width = int(image.size[0])
+        dpi = PRINT_DPI * width / float(layout_px)
         image.info["dpi"] = (dpi, dpi)
     return image
 
@@ -898,10 +907,7 @@ def _stitch(images, labels: list[str], theme: PlotTheme) -> np.ndarray:
 
     if len(images) == 1 and not labels[0]:
         return np.asarray(images[0])
-    dpi = _embedded_dpi(images[0])
-    if dpi is None:
-        msg = "A caption needs the dpi of the panel"
-        raise ValueError(msg)
+    dpi = _recorded_dpi(images[0])
     face = _caption_face(theme)
     fitted = [
         _fit_caption(label, image.width, dpi, face)
@@ -997,7 +1003,7 @@ def _ensure_glx_display() -> None:
 
 def _render_solvis(
     frames: list[Frame], span: float, canvas: int, theme: PlotTheme
-) -> np.ndarray:
+) -> tuple[np.ndarray, float]:
     os.environ.setdefault("PYVISTA_OFF_SCREEN", "true")
     _ensure_glx_display()
     solvis = _import_solvis()
@@ -1051,7 +1057,8 @@ def _render_solvis(
         from PIL import Image
 
         images.append(_tag_print_dpi(Image.fromarray(rgba), canvas))
-    return _stitch(images, [frame.label for frame in frames], theme)
+    dpi = _recorded_dpi(images[0])
+    return _stitch(images, [frame.label for frame in frames], theme), dpi
 
 
 def _render_xyzrender(
@@ -1060,7 +1067,7 @@ def _render_xyzrender(
     canvas: int,
     colors: Mapping[str, str] | None = None,
     theme: PlotTheme | None = None,
-) -> np.ndarray:
+) -> tuple[np.ndarray, float]:
     if theme is None:
         theme = RUHI_THEME
     xyzrender = _import_xyzrender()
@@ -1118,8 +1125,12 @@ def _render_xyzrender(
                 hy=True,
                 **extra,
             )
-            images.append(_tag_print_dpi(Image.open(png).convert("RGBA"), canvas))
-    return _stitch(images, [frame.label for frame in frames], theme)
+            with Image.open(png) as opened:
+                rgba = opened.convert("RGBA")
+                rgba.load()
+            images.append(_tag_print_dpi(rgba, canvas))
+    dpi = _recorded_dpi(images[0])
+    return _stitch(images, [frame.label for frame in frames], theme), dpi
 
 
 def render_structure(
@@ -1201,14 +1212,14 @@ def render_structure(
         msg = "The figure width does not cover every panel"
         raise ValueError(msg)
     if renderer == "solvis":
-        image = _render_solvis(frames, span, side, theme)
+        image, dpi = _render_solvis(frames, span, side, theme)
     elif renderer == "xyzrender":
-        image = _render_xyzrender(frames, span, side, element_colors, theme)
+        image, dpi = _render_xyzrender(frames, span, side, element_colors, theme)
     else:
         msg = f"Unknown renderer {renderer!r}"
         raise ValueError(msg)
     if output is not None:
         from PIL import Image
 
-        Image.fromarray(image).save(output)
+        Image.fromarray(image).save(output, dpi=(dpi, dpi))
     return image
