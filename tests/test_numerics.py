@@ -176,3 +176,27 @@ def test_descriptor_separations_and_neighbours(scale):
     np.testing.assert_array_equal(keep, [2, 0])
     np.testing.assert_array_equal(knn_graph(matrix).diagonal(), [0, 0, 0])
     assert pairwise_distances(matrix[:0], matrix).shape == (0, 3)
+
+
+def test_pairwise_distances_span_blocks_and_preserve_empty_axes():
+    from chemparseplot._geometry import pairwise_distances
+
+    steps = np.arange(257, dtype=float)
+    points = steps[:, None] * [3, 4, 0]
+    expected = 5 * np.abs(steps[:, None] - steps)
+    np.testing.assert_allclose(pairwise_distances(points), expected, rtol=1e-15)
+    assert pairwise_distances(points, points[:0]).shape == (len(points), 0)
+    np.testing.assert_array_equal(pairwise_distances(points[:2, :0]), np.zeros((2, 2)))
+    with pytest.raises(ValueError, match="matching coordinate dimensions"):
+        pairwise_distances(points, points[:, :1])
+    with pytest.raises(ValueError, match="two axes"):
+        pairwise_distances(points[0])
+
+
+def test_changed_bonds_rank_finite_contractions_by_size():
+    from chemparseplot.plot.reaction import changed_bonds
+
+    reactant = Atoms("C3", positions=[[0, 0, 0], [2e200, 0, 0], [3e200, 0, 0]])
+    product = Atoms("C3", positions=[[0, 0, 0], [1.5, 0, 0], [3, 0, 0]])
+    with np.errstate(over="raise"):
+        assert changed_bonds(reactant, product) == [(1, 2), (2, 3)]
