@@ -15,11 +15,69 @@ structured parsing into typed containers for downstream plotting.
 from __future__ import annotations
 
 import json
+import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from chemparseplot.parse.types import ParserAttrs
+
+
+def _jsonl_records(path: str | Path):
+    with open(path) as handle:
+        for lineno, line in enumerate(handle, 1):
+            text = line.strip()
+            if not text:
+                continue
+            try:
+                payload = json.loads(text)
+            except json.JSONDecodeError as exc:
+                msg = f"{path}:{lineno}: malformed JSON"
+                raise ValueError(msg) from exc
+            if not isinstance(payload, dict):
+                msg = f"{path}:{lineno}: expected a JSON object"
+                raise ValueError(msg)
+            yield ParserAttrs(data=payload)
+
+
+def _finite_float(value, key: str) -> float:
+    if isinstance(value, bool) or value is None:
+        msg = f"{key} must be a finite number"
+        raise ValueError(msg)
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        msg = f"{key} must be a finite number"
+        raise ValueError(msg) from exc
+    if not math.isfinite(number):
+        msg = f"{key} must be a finite number"
+        raise ValueError(msg)
+    return number
+
+
+def _optional_finite(rec: ParserAttrs, key: str) -> float | None:
+    if key not in rec or rec[key] is None:
+        return None
+    return _finite_float(rec[key], key)
+
+
+def _required_int(value, key: str) -> int:
+    number = _finite_float(value, key)
+    if not number.is_integer():
+        msg = f"{key} must be an integer"
+        raise ValueError(msg)
+    return int(number)
+
+
+def _aligned(series, value, n_steps: int):
+    if value is None and series is None:
+        return None
+    out = [] if series is None else series
+    missing = n_steps - 1 - len(out)
+    if missing > 0:
+        out.extend([math.nan] * missing)
+    out.append(math.nan if value is None else value)
+    return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,11 +95,15 @@ class ComparisonRecord:
     def from_mapping(cls, rec: ParserAttrs) -> ComparisonRecord:
         return cls(
             method=str(rec["method"]),
-            oracle_calls=int(rec["oracle_calls"]),
-            step=int(rec["step"]) if "step" in rec else None,
-            energy=float(rec["energy"]) if "energy" in rec else None,
-            force=float(rec["force"]) if "force" in rec else None,
-            max_force=float(rec["max_force"]) if "max_force" in rec else None,
+            oracle_calls=_required_int(rec["oracle_calls"], "oracle_calls"),
+            step=(
+                None
+                if "step" not in rec or rec["step"] is None
+                else _required_int(rec["step"], "step")
+            ),
+            energy=_optional_finite(rec, "energy"),
+            force=_optional_finite(rec, "force"),
+            max_force=_optional_finite(rec, "max_force"),
         )
 
 
@@ -74,15 +136,9 @@ class OptimizerTrace:
 
         self.steps.append(rec.step if rec.step is not None else len(self.steps))
         self.oracle_calls.append(rec.oracle_calls)
-        if rec.energy is not None:
-            if self.energies is None:
-                self.energies = []
-            self.energies.append(rec.energy)
+        self.energies = _aligned(self.energies, rec.energy, len(self.steps))
         force_value = rec.force if rec.force is not None else rec.max_force
-        if force_value is not None:
-            if self.forces is None:
-                self.forces = []
-            self.forces.append(force_value)
+        self.forces = _aligned(self.forces, force_value, len(self.steps))
 
 
 @dataclass(slots=True)
@@ -125,15 +181,12 @@ def parse_comparison_jsonl(path: str | Path) -> ComparisonData:
         Parsed traces keyed by method name.
     """
     data = ComparisonData()
-    with open(path) as f:
-        for line in f:
-            rec = ParserAttrs(data=json.loads(line.strip()))
-            if rec.get("summary"):
-                data.summary = rec
-                continue
-            record = ComparisonRecord.from_mapping(rec)
-            trace = data.ensure_trace(record.method)
-            trace.add_record(record)
+    for rec in _jsonl_records(path):
+        if rec.get("summary"):
+            data.summary = rec
+            continue
+        record = ComparisonRecord.from_mapping(rec)
+        data.ensure_trace(record.method).add_record(record)
     return data
 
 
@@ -147,8 +200,8 @@ class RFFExactRecord:
     @classmethod
     def from_mapping(cls, rec: ParserAttrs) -> RFFExactRecord:
         return cls(
-            energy_mae=float(rec["energy_mae"]),
-            gradient_mae=float(rec["gradient_mae"]),
+            energy_mae=_finite_float(rec["energy_mae"], "energy_mae"),
+            gradient_mae=_finite_float(rec["gradient_mae"], "gradient_mae"),
         )
 
 
@@ -165,11 +218,17 @@ class RFFApproxRecord:
     @classmethod
     def from_mapping(cls, rec: ParserAttrs) -> RFFApproxRecord:
         return cls(
-            d_rff=int(rec["d_rff"]),
-            energy_mae_vs_true=float(rec["energy_mae_vs_true"]),
-            gradient_mae_vs_true=float(rec["gradient_mae_vs_true"]),
-            energy_mae_vs_gp=float(rec["energy_mae_vs_gp"]),
-            gradient_mae_vs_gp=float(rec["gradient_mae_vs_gp"]),
+            d_rff=_required_int(rec["d_rff"], "d_rff"),
+            energy_mae_vs_true=_finite_float(
+                rec["energy_mae_vs_true"], "energy_mae_vs_true"
+            ),
+            gradient_mae_vs_true=_finite_float(
+                rec["gradient_mae_vs_true"], "gradient_mae_vs_true"
+            ),
+            energy_mae_vs_gp=_finite_float(rec["energy_mae_vs_gp"], "energy_mae_vs_gp"),
+            gradient_mae_vs_gp=_finite_float(
+                rec["gradient_mae_vs_gp"], "gradient_mae_vs_gp"
+            ),
         )
 
 
@@ -233,13 +292,15 @@ def parse_rff_quality_jsonl(path: str | Path) -> RFFQualityData:
         Parsed exact GP and RFF metrics.
     """
     data = RFFQualityData()
-    with open(path) as f:
-        for line in f:
-            rec = ParserAttrs(data=json.loads(line.strip()))
-            if rec["type"] == "exact_gp":
-                data.add_exact_gp(RFFExactRecord.from_mapping(rec))
-            elif rec["type"] == "rff":
-                data.add_rff(RFFApproxRecord.from_mapping(rec))
+    for rec in _jsonl_records(path):
+        kind = rec.get("type")
+        if kind == "exact_gp":
+            data.add_exact_gp(RFFExactRecord.from_mapping(rec))
+        elif kind == "rff":
+            data.add_rff(RFFApproxRecord.from_mapping(rec))
+        elif kind is None:
+            msg = "JSONL record missing type"
+            raise ValueError(msg)
     return data
 
 
@@ -298,14 +359,21 @@ class GPQualityGrid:
 
         nx = int(meta["nx"]) if "nx" in meta else 0
         ny = int(meta["ny"]) if "ny" in meta else 0
+        if records and (nx < 1 or ny < 1):
+            msg = f"grid metadata nx/ny missing for n_train={n_train}"
+            raise ValueError(msg)
         grid = cls(n_train=n_train, nx=nx, ny=ny)
-        grid.x = [[0.0] * nx for _ in range(ny)]
-        grid.y = [[0.0] * nx for _ in range(ny)]
-        grid.true_e = [[0.0] * nx for _ in range(ny)]
-        grid.gp_e = [[0.0] * nx for _ in range(ny)]
-        grid.gp_var = [[0.0] * nx for _ in range(ny)]
+        blank = math.nan
+        grid.x = [[blank] * nx for _ in range(ny)]
+        grid.y = [[blank] * nx for _ in range(ny)]
+        grid.true_e = [[blank] * nx for _ in range(ny)]
+        grid.gp_e = [[blank] * nx for _ in range(ny)]
+        grid.gp_var = [[blank] * nx for _ in range(ny)]
 
         for rec in records:
+            if not (0 <= rec.ix < nx and 0 <= rec.iy < ny):
+                msg = f"grid index ({rec.ix}, {rec.iy}) outside nx={nx}, ny={ny}"
+                raise ValueError(msg)
             grid.x[rec.iy][rec.ix] = rec.x
             grid.y[rec.iy][rec.ix] = rec.y
             grid.true_e[rec.iy][rec.ix] = rec.true_e
@@ -334,13 +402,13 @@ class GPGridRecord:
     @classmethod
     def from_mapping(cls, rec: ParserAttrs) -> GPGridRecord:
         return cls(
-            ix=int(rec["ix"]),
-            iy=int(rec["iy"]),
-            x=float(rec["x"]),
-            y=float(rec["y"]),
-            true_e=float(rec["true_e"]),
-            gp_e=float(rec["gp_e"]),
-            gp_var=float(rec["gp_var"]),
+            ix=_required_int(rec["ix"], "ix"),
+            iy=_required_int(rec["iy"], "iy"),
+            x=_finite_float(rec["x"], "x"),
+            y=_finite_float(rec["y"], "y"),
+            true_e=_finite_float(rec["true_e"], "true_e"),
+            gp_e=_finite_float(rec["gp_e"], "gp_e"),
+            gp_var=_finite_float(rec["gp_var"], "gp_var"),
         )
 
 
@@ -405,31 +473,34 @@ def parse_gp_quality_jsonl(path: str | Path) -> GPQualityData:
     train_points = defaultdict(TrainingPointSet)
     grid_records = defaultdict(list)
 
-    with open(path) as f:
-        for line in f:
-            rec = ParserAttrs(data=json.loads(line.strip()))
-            t = rec["type"]
-            if t == "grid_meta":
-                data.meta = rec
-            elif t in ("minimum", "saddle"):
-                data.stationary.append(
-                    StationaryPoint(
-                        kind=t,
-                        id=int(rec["id"]),
-                        x=float(rec["x"]),
-                        y=float(rec["y"]),
-                        energy=float(rec["energy"]),
-                    )
+    for rec in _jsonl_records(path):
+        t = rec.get("type")
+        if t == "grid_meta":
+            data.meta = rec
+        elif t in ("minimum", "saddle"):
+            data.stationary.append(
+                StationaryPoint(
+                    kind=t,
+                    id=_required_int(rec["id"], "id"),
+                    x=_finite_float(rec["x"], "x"),
+                    y=_finite_float(rec["y"], "y"),
+                    energy=_finite_float(rec["energy"], "energy"),
                 )
-            elif t == "train_point":
-                n = int(rec["n_train"])
-                train_points[n].append(
-                    x=float(rec["x"]),
-                    y=float(rec["y"]),
-                    energy=float(rec["energy"]),
-                )
-            elif t == "grid":
-                grid_records[int(rec["n_train"])].append(GPGridRecord.from_mapping(rec))
+            )
+        elif t == "train_point":
+            n = _required_int(rec["n_train"], "n_train")
+            train_points[n].append(
+                x=_finite_float(rec["x"], "x"),
+                y=_finite_float(rec["y"], "y"),
+                energy=_finite_float(rec["energy"], "energy"),
+            )
+        elif t == "grid":
+            grid_records[_required_int(rec["n_train"], "n_train")].append(
+                GPGridRecord.from_mapping(rec)
+            )
+        elif t is None:
+            msg = "JSONL record missing type"
+            raise ValueError(msg)
 
     for n_train, records in grid_records.items():
         data.grids[n_train] = GPQualityGrid.from_records(

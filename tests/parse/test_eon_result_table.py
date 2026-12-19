@@ -126,10 +126,13 @@ def test_get_methods_invalid_min_mode_method(tmp_path):
         _get_methods(tmp_path)
 
 
-def test_get_methods_unsupported_min_mode_method(tmp_path):
+def test_get_methods_lanczos_has_no_dimer_axes(tmp_path):
     (tmp_path / "config.ini").write_text("[Saddle Search]\nmin_mode_method = lanczos\n")
-    with pytest.raises(ValueError, match="Unrecognized saddle min_mode_method: lanczos"):
-        _get_methods(tmp_path)
+    assert _get_methods(tmp_path) == DimerOpt(
+        saddle="lanczos",
+        rot="n/a",
+        trans="n/a",
+    )
 
 
 def test_get_methods_missing_config_does_not_import_rgconf(tmp_path, monkeypatch):

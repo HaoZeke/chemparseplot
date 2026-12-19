@@ -102,12 +102,20 @@ def paired_costs(rows, panel, method, reference="gpridge"):
         "total": len(refs),
     }
     for metric in ("search_calls", "search_wall_s"):
-        a = sum(selected[k][metric] for k in labels)
-        b = sum(refs[k][metric] for k in labels)
+        method_costs = [selected[k][metric] for k in labels]
+        reference_costs = [refs[k][metric] for k in labels]
+        if any(
+            value is None or not math.isfinite(value) or value <= 0
+            for value in (*method_costs, *reference_costs)
+        ):
+            msg = "Accepted paired costs must be finite and positive"
+            raise ValueError(msg)
+        a = sum(method_costs)
+        b = sum(reference_costs)
         result[metric] = {
             "method_total": a,
             "reference_total": b,
-            "ratio": a / b if labels else None,
+            "ratio": a / b if b else None,
         }
     return result
 

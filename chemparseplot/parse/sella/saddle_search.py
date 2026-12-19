@@ -1,4 +1,4 @@
-import datetime
+import datetime as dt
 import logging
 import time
 from collections import Counter
@@ -45,8 +45,8 @@ def _sella_loglist(log_f: str | Path) -> list[SellaLog]:
             SellaLog(
                 step_id=int(tline[1]),
                 time_float=time.mktime(
-                    datetime.datetime.strptime(tline[2], "%H:%M:%S")
-                    .replace(tzinfo=datetime.UTC)
+                    dt.datetime.strptime(tline[2], "%H:%M:%S")
+                    .replace(tzinfo=dt.UTC)
                     .timetuple()
                 ),
                 energy=float(tline[3]),

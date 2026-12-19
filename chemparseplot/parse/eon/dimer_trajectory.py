@@ -16,7 +16,6 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
-import readcon
 from ase import Atoms
 
 from chemparseplot.parse.eon import con_io
@@ -102,12 +101,16 @@ def parse_climb_con(path: Path) -> list[Atoms]:
 
 def _load_mode_dat(path: Path) -> np.ndarray | None:
     """Load eigenvector from mode.dat (Nx3 whitespace-separated)."""
-    if not path.exists():
+    if not path.exists() or path.stat().st_size == 0:
         return None
-    return np.loadtxt(path)
+    values = np.loadtxt(path)
+    if values.size == 0 or values.size % 3 != 0 or not np.isfinite(values).all():
+        msg = f"mode.dat must contain finite Nx3 values, got shape {np.shape(values)}"
+        raise ValueError(msg)
+    return np.reshape(values, (-1, 3))
 
 
-def table_from_dimer_metadata(frames: list[readcon.ConFrame]) -> pl.DataFrame:
+def table_from_dimer_metadata(frames: list) -> pl.DataFrame:
     """Reconstruct climb metrics from per-frame CON metadata."""
 
     df = frame_rows_to_table(
@@ -153,6 +156,9 @@ def load_dimer_trajectory(job_dir: Path) -> DimerTrajectoryData:
 
     initial = read_optional_first(job_dir, ("reactant.con", "pos.con"))
     if initial is None:
+        if not atoms_list:
+            msg = f"No reactant.con, pos.con, or climb frames in {job_dir}"
+            raise ValueError(msg)
         log.warning("No reactant.con or pos.con found; using first movie frame")
         initial = atoms_list[0]
 

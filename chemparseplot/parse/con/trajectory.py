@@ -62,10 +62,14 @@ def _force_stats(frame: Any) -> tuple[float | None, float | None]:
     if not getattr(frame, "has_forces", False):
         return None, None
     forces = getattr(frame, "forces_array", None)
+    if callable(forces):
+        forces = forces()
+    if forces is None:
+        forces = getattr(frame, "frc", None)
     if forces is None:
         return None, None
     arr = np.asarray(forces, dtype=float)
-    if arr.size == 0:
+    if arr.size == 0 or arr.size % 3 != 0 or not np.isfinite(arr).all():
         return None, None
     norms = np.linalg.norm(arr.reshape(-1, 3), axis=1)
     return float(np.max(norms)), float(np.sqrt(np.mean(norms**2)))

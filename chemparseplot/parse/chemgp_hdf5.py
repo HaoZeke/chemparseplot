@@ -27,6 +27,33 @@ import numpy as np
 from chemparseplot.parse.types import ArrayGroup, ParserAttrs
 
 
+def _as_column(arr: Any) -> list[Any]:
+    """Return one HDF5 dataset as a Python column, with bytes decoded."""
+    if arr.dtype.kind == "S":
+        text = np.char.decode(np.atleast_1d(arr), "utf-8")
+        return [item.rstrip("\x00") for item in text.tolist()]
+    if arr.dtype.kind == "O":
+        decoded = []
+        for item in np.atleast_1d(arr).tolist():
+            if isinstance(item, (bytes, bytearray)):
+                decoded.append(item.decode("utf-8", "replace").rstrip("\x00"))
+            else:
+                decoded.append(item)
+        return decoded
+    return arr.tolist()
+
+
+def _axis_coords(attrs: Any, range_key: str, length_key: str, label: str):
+    if range_key not in attrs or length_key not in attrs:
+        return None
+    lo, hi = (float(value) for value in attrs[range_key])
+    n = int(attrs[length_key])
+    if n < 1 or not np.isfinite(lo) or not np.isfinite(hi):
+        msg = f"{label} axis needs a positive length and a finite range"
+        raise ValueError(msg)
+    return np.linspace(lo, hi, n)
+
+
 def read_h5_table(f: Any, name: str = "table") -> Any:
     """Read a group of same-length vectors as a DataFrame.
 
@@ -47,11 +74,7 @@ def read_h5_table(f: Any, name: str = "table") -> Any:
     g = f[name]
     cols = {}
     for k in g.keys():
-        arr = g[k][()]
-        if arr.dtype.kind in {"S", "O"}:
-            cols[k] = arr.astype(str).tolist()
-        else:
-            cols[k] = arr.tolist()
+        cols[k] = _as_column(g[k][()])
     return pd.DataFrame(cols)
 
 
@@ -78,16 +101,8 @@ def read_h5_grid(
     x_coords = None
     y_coords = None
 
-    if "x_range" in ds.attrs and "x_length" in ds.attrs:
-        lo, hi = ds.attrs["x_range"]
-        n = int(ds.attrs["x_length"])
-        x_coords = np.linspace(lo, hi, n)
-
-    if "y_range" in ds.attrs and "y_length" in ds.attrs:
-        lo, hi = ds.attrs["y_range"]
-        n = int(ds.attrs["y_length"])
-        y_coords = np.linspace(lo, hi, n)
-
+    x_coords = _axis_coords(ds.attrs, "x_range", "x_length", f"{name} x")
+    y_coords = _axis_coords(ds.attrs, "y_range", "y_length", f"{name} y")
     return data, x_coords, y_coords
 
 

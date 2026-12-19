@@ -194,7 +194,7 @@ def load_structures_and_calculate_additional_rmsd(
     )
 
 
-def _process_single_path_step(
+def _process_single_path_step(  # noqa: PLR0917
     dat_file,
     con_file,
     y_data_column,
@@ -320,7 +320,7 @@ def aggregate_neb_landscape_data(
     )
 
 
-def load_augmenting_neb_data(
+def load_augmenting_neb_data(  # noqa: PLR0917
     dat_pattern: str,
     con_pattern: str,
     ref_atoms: Atoms,

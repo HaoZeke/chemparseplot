@@ -25,6 +25,7 @@ import numpy as np
 from chemparseplot.parse.eon.con_io import (
     frame_energy_ev,
     frame_positions_angstrom,
+    frame_unit_scales,
     is_con_path,
     iter_corpus_trajectories,
     read_con_frames,
@@ -143,21 +144,30 @@ def load_band_frames(
 
 def _frame_forces_ev_ang(frame: Any) -> np.ndarray:
     getter = getattr(frame, "forces_array", None)
-    if callable(getter):
-        arr = getter()
-        if arr is not None:
-            return np.asarray(arr, dtype=np.float64)
-    return np.array(
-        [
+    arr = getter() if callable(getter) else getter
+    if arr is None:
+        arr = [
             [
                 float(getattr(a, "fx", 0.0) or 0.0),
                 float(getattr(a, "fy", 0.0) or 0.0),
                 float(getattr(a, "fz", 0.0) or 0.0),
             ]
             for a in frame.atoms
-        ],
-        dtype=np.float64,
-    )
+        ]
+    forces = np.asarray(arr, dtype=np.float64)
+    if forces.ndim == 1:
+        if forces.size % 3 != 0:
+            msg = "forces length is not a multiple of 3"
+            raise ValueError(msg)
+        forces = forces.reshape(-1, 3)
+    elif forces.ndim != 2 or forces.shape[1] != 3:  # noqa: PLR2004
+        msg = f"forces must have shape (n, 3), got {forces.shape}"
+        raise ValueError(msg)
+    length_scale, energy_scale = frame_unit_scales(frame)
+    if not length_scale:
+        msg = "length unit scale must be nonzero"
+        raise ValueError(msg)
+    return forces * (energy_scale / length_scale)
 
 
 def load_band_record(

@@ -210,7 +210,7 @@ def compute_synthetic_gradients(
     return grad_r, grad_p
 
 
-def create_landscape_dataframe(
+def create_landscape_dataframe(  # noqa: PLR0917
     rmsd_r: np.ndarray,
     rmsd_p: np.ndarray,
     grad_r: np.ndarray,

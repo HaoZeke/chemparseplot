@@ -160,7 +160,13 @@ def iter_corpus_frames(
         # selected record at a time to retain units, energy, forces and IDs.
         if hasattr(corpus, "get_frame_text"):
             record = corpus.get_frame_text(trajectory_id, frame_index)
-            yield readcon.read_con_string(record)[0]
+            decoded = readcon.read_con_string(record)
+            if not decoded:
+                msg = (
+                    f"Empty CON record for trajectory {trajectory_id} frame {frame_index}"
+                )
+                raise ValueError(msg)
+            yield decoded[0]
         else:
             yield corpus.get_frame(trajectory_id, frame_index)
 
@@ -290,7 +296,7 @@ def write_corpus_trajectory(
 
 def frame_unit_scales(frame: Any) -> tuple[float, float]:
     """Factors converting a native length to angstrom and energy to eV."""
-    units = frame.metadata.get("units", {})
+    units = _units(frame)
     return (
         _unit_factor(units.get("length", "angstrom"), "angstrom"),
         _unit_factor(units.get("energy", "eV"), "eV"),
@@ -375,8 +381,13 @@ def _lattice(lengths: Sequence[float], angles: Sequence[float]) -> np.ndarray:
 
     a, b, c = (float(x) for x in lengths)
     al, be, ga = (math.radians(float(x)) for x in angles)
+    sg = math.sin(ga)
+    finite = all(math.isfinite(v) for v in (a, b, c, al, be, ga, sg))
+    if not finite or abs(sg) < 1e-12:  # noqa: PLR2004
+        msg = "cell angle gamma is degenerate or a length/angle is not finite"
+        raise ValueError(msg)
     cx = c * math.cos(be)
-    cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / math.sin(ga)
+    cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / sg
     return np.array(
         [
             [a, 0.0, 0.0],
@@ -386,8 +397,24 @@ def _lattice(lengths: Sequence[float], angles: Sequence[float]) -> np.ndarray:
     )
 
 
+def _units(frame: Any):
+    metadata = getattr(frame, "metadata", None)
+    if metadata is None:
+        metadata = {}
+    elif not hasattr(metadata, "get"):
+        msg = f"frame metadata must be a mapping, got {metadata!r}"
+        raise ValueError(msg)
+    units = metadata.get("units", {})
+    if units is None:
+        return {}
+    if not hasattr(units, "get"):
+        msg = f"frame units must be a mapping, got {units!r}"
+        raise ValueError(msg)
+    return units
+
+
 def _energy_unit(frame: Any) -> str:
-    return frame.metadata.get("units", {}).get("energy", "eV")
+    return _units(frame).get("energy", "eV")
 
 
 def _unit_factor(source: str, target: str) -> float:
@@ -427,7 +454,7 @@ def read_first_atoms(path: str | Path):
 
 def frame_positions_angstrom(frame: Any) -> np.ndarray:
     """Return Cartesian positions in Angstrom using the declared length unit."""
-    source = frame.metadata.get("units", {}).get("length", "angstrom")
+    source = _units(frame).get("length", "angstrom")
     return np.asarray(frame.xyz, dtype=float) * _unit_factor(source, "angstrom")
 
 

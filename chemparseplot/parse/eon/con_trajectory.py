@@ -15,7 +15,13 @@ from typing import Any
 
 import numpy as np
 
-from chemparseplot.parse.eon.con_io import CON_SUFFIXES, is_con_path, read_con_frames
+from chemparseplot.parse.eon.con_io import (
+    CON_SUFFIXES,
+    frame_energy_ev,
+    frame_unit_scales,
+    is_con_path,
+    read_con_frames,
+)
 
 __all__ = ["ConTrajectory", "load_trajectory"]
 
@@ -42,7 +48,11 @@ def _fmax_from_forces(forces: Any) -> float | None:
     if forces is None:
         return None
     array = np.asarray(forces, dtype=float)
-    if array.size == 0:
+    if array.size == 0 or array.size % 3 != 0 or not np.isfinite(array).all():
+        return None
+    if array.ndim == 1:
+        array = array.reshape(-1, 3)
+    elif array.ndim != 2 or array.shape[-1] != 3:  # noqa: PLR2004
         return None
     return float(np.max(np.linalg.norm(array, axis=1)))
 
@@ -92,10 +102,36 @@ def _table(energies: list[float], fmax: list[float | None]):
     )
 
 
+def _con_forces(frame: Any):
+    raw = getattr(frame, "frc", None)
+    if raw is None:
+        getter = getattr(frame, "forces_array", None)
+        raw = getter() if callable(getter) else getter
+    return raw
+
+
+def _con_fmax(frame: Any) -> float | None:
+    fmax = _fmax_from_forces(_con_forces(frame))
+    if fmax is None:
+        return None
+    length_scale, energy_scale = frame_unit_scales(frame)
+    if not length_scale:
+        msg = "length unit scale must be nonzero"
+        raise ValueError(msg)
+    return fmax * energy_scale / length_scale
+
+
 def _load_con(path: Path) -> ConTrajectory:
     frames = read_con_frames(path)
-    energies = [_energy_or_nan(frame.energy) for frame in frames]
-    fmax = [_fmax_from_forces(getattr(frame, "frc", None)) for frame in frames]
+    energies = []
+    for frame in frames:
+        value = frame_energy_ev(frame)
+        energies.append(
+            float("nan")
+            if value is None or not np.isfinite(value)
+            else float(value)
+        )
+    fmax = [_con_fmax(frame) for frame in frames]
     return ConTrajectory(
         path=path,
         source="con",
