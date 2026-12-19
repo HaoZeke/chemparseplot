@@ -26,7 +26,7 @@ also minimizes on both sides of the saddle.
 ## Compare the endpoints
 
 Install `chemparseplot[neb]` to read the coordinates and the
-`config.ini` next to them. The parser asks [rgconf](https://github.com/HaoZeke/rgconf)
+`config.ini` next to them. The parser asks [rgconf](https://github.com/OmniPotentRPC/rgconf)
 which estimator the run selected. A missing setting leaves the estimator
 unspecified.
 
