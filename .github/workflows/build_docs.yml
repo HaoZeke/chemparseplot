@@ -36,7 +36,12 @@ jobs:
       - name: Verify the manual figures
         run: uv run --no-project python docs/fetch_figures.py --output doc/source/_figures
       - name: Build docs
-        run: uv run --locked --extra doc --group manual sphinx-build -W --keep-going doc/source doc/build/html
+        run: |
+          uv run --locked --extra doc --group manual sphinx-build -W --keep-going doc/source doc/build/html || {
+            status=$?
+            find doc/build/html/reports -name '*.err.log' -type f -print -exec tail -n 50 {} + || true
+            exit "$status"
+          }
       - name: Check links, media and visible markup
         run: uv run --no-project python docs/check_links.py doc/build/html
       - name: Stage the public manual without Sphinx caches
