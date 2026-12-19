@@ -101,3 +101,47 @@ def test_strided_and_empty_displacements():
     np.testing.assert_array_equal(path_distance([]), [])
     with pytest.raises(ValueError, match="three coordinates"):
         path_distance(rows[:, ::2], rmsd=True)
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1.0, 1e200])
+def test_band_fraction_and_force_maximum_are_scale_independent(monkeypatch, scale):
+    from types import SimpleNamespace
+
+    from chemparseplot.parse import descriptor
+    from chemparseplot.parse.eon.con_trajectory import _fmax_from_forces
+
+    forces = np.array([[3.0, 4.0, 0.0], [0.0, 0.0, 4.5]]) * scale
+    for values in (forces, forces.ravel()):
+        assert _fmax_from_forces(values) / scale == pytest.approx(5.0, rel=1e-15)
+    frames = [
+        SimpleNamespace(
+            atoms=[SimpleNamespace(symbol="H"), SimpleNamespace(symbol="O")],
+            xyz=np.array([[x, y, 0.0], [0.0, 0.0, 0.0]]) * scale,
+            metadata={"energy": -0.5},
+            forces_array=forces,
+        )
+        for x, y in [(0, 0), (3, 0), (3, 0), (3, 4)]
+    ]
+    monkeypatch.setattr(descriptor, "load_band_frames", lambda *_, **__: (frames, {}))
+    band = descriptor.load_band_record("band.con")
+    np.testing.assert_allclose(band.arc_length, [0, 3 / 7, 3 / 7, 1], rtol=1e-15)
+    frames[:] = [frames[1], frames[1]]
+    stationary = descriptor.load_band_record("band.con")
+    np.testing.assert_array_equal(stationary.arc_length, [0, 0])
+
+
+def test_sella_matches_the_requested_force_and_uses_each_frame_once():
+    from chemparseplot.parse.sella.saddle_search import SellaLog, get_unique_frames
+
+    unit = math.ldexp(1.0, 665)
+    trajectory = []
+    for strength in (6, 5, 5):
+        atoms = Atoms("H")
+        atoms.calc = SinglePointCalculator(atoms, forces=[[strength * unit, 0.0, 0.0]])
+        trajectory.append(atoms)
+    logs = [
+        SellaLog(i, 0.0, -1.0, strength * unit, 0.0, 0.0, 0.0, i)
+        for i, strength in enumerate((5, 6, 5))
+    ]
+    selected = get_unique_frames(trajectory, logs)
+    assert [index for index, _ in selected] == [1, 0, 2]
