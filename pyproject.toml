@@ -63,6 +63,7 @@ neb = [
   "polars>=0.20",
   "readcon>=0.17.1",
   "readcon-db>=0.3.1",
+  "rgconf>=0.6.0",
 ]
 xyzrender = ["xyzrender>=0.3.8", "resvg-py>=0.5.0"]
 solvis = ["solvis-tools>=0.1.5"]

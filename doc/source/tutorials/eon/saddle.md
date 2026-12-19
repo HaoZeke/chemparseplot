@@ -25,6 +25,11 @@ also minimizes on both sides of the saddle.
 
 ## Compare the endpoints
 
+Install `chemparseplot[neb]` to read the coordinates and the
+`config.ini` next to them. The parser asks [rgconf](https://github.com/HaoZeke/rgconf)
+which estimator the run selected. A missing setting leaves the estimator
+unspecified.
+
 ```{code-cell} ipython3
 from pathlib import Path
 from chemparseplot.basetypes import SpinID
