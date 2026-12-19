@@ -120,20 +120,6 @@ plot_structure_inset(
 )
 #+end_src
 
-** xyzrender Backend
-
-For a molecular band install the =xyzrender= extra. To draw bonds,
-replace the strip call with the following. For a standalone labelled
-PNG see [[file:../reference/structure_render.org][Structure render]].
-
-#+begin_src python
-plot_structure_strip(
-    strip, [last.atoms[i] for i in selected],
-    labels=["Reactant", f"Image {peak}", "Product"],
-    rotation="principal", renderer="xyzrender",
-)
-#+end_src
-
 * 2D Landscape Surfaces
 
 #+begin_export rst
@@ -326,6 +312,29 @@ save_figure(fig, "profile.pdf")
 #+end_src
 
 [[file:journal_figures.org][How-to: Make Journal Figures]] covers its options.
+
+** A shared view of the forming bonds
+
+Use the Diels–Alder coordinates and peak index from the example
+above. Install the =xyzrender= extra to draw bonds. The renderer
+infers connectivity from the coordinates. Compare the two gaps
+between the fragments in the first and middle panels. Use the
+coordinates for bond lengths, since a projection can shorten them.
+
+#+begin_src python
+from chemparseplot.plot.neb import plot_structure_strip
+
+fig, strip = plt.subplots(figsize=(7, 2.7), dpi=240, layout="constrained")
+plot_structure_strip(
+    strip, [atoms_list[i] for i in (0, peak, -1)],
+    labels=["Reactant", f"Image {image[peak]:.0f}", "Product"],
+    rotation="principal", uniform_scale=True, renderer="xyzrender",
+)
+fig.savefig("forming-bonds.pdf")
+#+end_src
+
+For a standalone labelled PNG see
+[[file:../reference/structure_render.org][Structure render]].
 
 ** Hermite Spline (Default)
 

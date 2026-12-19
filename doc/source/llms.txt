@@ -20,6 +20,7 @@ eOn configuration options are not listed here. The option schema is published wi
 - [Quickstart](https://chemparseplot.rgoswami.me/quickstart): install and a minimal parse and plot
 - [Installation](https://chemparseplot.rgoswami.me/installation): package install
 - [Features](https://chemparseplot.rgoswami.me/features): parse, project, and plot
+- [Usage statistics](https://chemparseplot.rgoswami.me/stats) for the manual
 
 ## Tutorials
 
