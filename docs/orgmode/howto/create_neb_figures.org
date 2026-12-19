@@ -300,13 +300,17 @@ The middle panel shows image 7 at 0.623 eV. A shared projection
 with a ruler. Leave it off to fit each structure to its own panel.
 
 #+begin_export rst
-.. figure:: /_figures/interactive/pentamer-web.png
-   :alt: A five-site cluster changes shape along a path of fifteen images. Image 7 lies at the peak in the energy profile.
-   :target: https://chemparseplot.rgoswami.me/pentamer.html
+.. figure:: /_figures/chemparseplot/structures-web.png
+   :alt: A profile of fifteen measured energies. The teal and purple endpoints and the orange peak at image 7 match the three structures below the curve.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/675fce6779e9d17c4240e8474b756605ccd952fd/chemparseplot/structures.pdf
 
-   Select image 7 on the interactive map to compare the geometry with
-   its position on the full energy surface. Height shows the fitted
-   energy. The line through the images uses the measured values.
+   The peak lies 0.623 eV above the two equal-energy endpoints.
+   Open the figure for the printable PDF.
+
+   In the `interactive map <https://chemparseplot.rgoswami.me/pentamer.html>`_
+   select image 7 and turn the structure to see the fifth site behind
+   the other four. Height shows the full fitted surface. The line through
+   the images uses the measured values.
 #+end_export
 
 ** Inset Structure Annotation
