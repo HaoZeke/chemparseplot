@@ -20,6 +20,7 @@
 - Install rgconf with the NEB extra so the ethane saddle tutorial can run from its declared dependencies.
 - Keep force directions and path projections consistent between GPRidge and ML-NEB. Use the same distance convention for a stitched eOn path and the band read from a trajectory.
 - Read a free molecule from a GPRidge HDF5 band and its CON sidecar even when the three box lengths are zero. Preserve atom order and mark the exported frames as nonperiodic.
+- Read the movie output settings in archived eOn saddle searches with older rgconf schemas. A misspelt setting or invalid estimator still raises a configuration error.
 
 
 ## [1.17.2](https://github.com/HaoZeke/chemparseplot/tree/v1.17.2) - 2026-12-17
