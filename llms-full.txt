@@ -1062,12 +1062,12 @@ individual images. You can inspect each one in the table.
 
 #### Read the calculation
 
-Use the [cluster script](https://github.com/HaoZeke/rgpycrumbs/blob/a9c67f6056a09437fbea2b5aebbbbaade8f63e10/examples/neb/cluster_rotation.py) from the [rgpycrumbs tutorial](https://rgpycrumbs.rgoswami.me/tutorials/neb-corpus). Save it as
+Use the [cluster script](https://github.com/HaoZeke/rgpycrumbs/blob/73e3ef3d9c1eb8841ff8b5451a34938e3147ecc3/examples/neb/cluster_rotation.py) from the [rgpycrumbs tutorial](https://rgpycrumbs.rgoswami.me/tutorials/neb-corpus). Save it as
 `cluster_rotation.py` and choose a new directory called `cluster`.
 The checksum below also identifies the file used in the documentation tests.
 
 ```bash
-echo '7b385f0ef638c0855c33e6b92d089a02109c6d31beb063f51b431d0c676255bd  cluster_rotation.py' | sha256sum -c -
+echo '26f3b439bf56fe1a3d98dfd8ad4870330b6aae4e4540e750861bd2f917808aba  cluster_rotation.py' | sha256sum -c -
 uv run --script cluster_rotation.py cluster
 ```
 
@@ -1184,7 +1184,7 @@ dependencies in a uv environment.
 
 ```bash
 JAX_ENABLE_X64=True uv run --no-project --python 3.12 \
-  --with 'chemparseplot[plot,neb,compute,rings]==1.18.0' \
+  --with 'chemparseplot[plot,neb,compute,rings]>=1.18.0,<2' \
   --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
   --with scipy --with jax python map_band.py
 ```
@@ -1251,7 +1251,7 @@ in their transverse coordinates is 0.408 Å.
 The [archive walkthrough](https://rgpycrumbs.rgoswami.me/tutorials/neb-examples) converts the 418 numbered bands into three
 corpora with `read_legacy_neb_history` and `write_neb_corpus`.
 It uses open molecular boundaries and checks every frame. The
-[script](https://github.com/HaoZeke/rgpycrumbs/blob/26b8ad40c65648bbd1a6a97c542381429dab35ce/examples/neb/methodsx.py) shows how to supply a `MapReference` with a labelled structure.
+[script](https://github.com/HaoZeke/rgpycrumbs/blob/73e3ef3d9c1eb8841ff8b5451a34938e3147ecc3/examples/neb/methodsx.py) shows how to supply a `MapReference` with a labelled structure.
 
 Figures redrawn from R. Goswami, [Materials Cloud Archive](https://archive.materialscloud.org/records/4tqnh-hav68)
 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The [MethodsX paper](https://doi.org/10.1016/j.mex.2026.103851) describes the projection.
@@ -1990,6 +1990,47 @@ When the CON frames lack the NEB stamps, use the paired DAT tables
 to supply the profile. Keep each trajectory with the table for the
 same step.
 
+#### Store the numbered bands in readcon-db
+
+Use the [Diels–Alder input files](https://github.com/HaoZeke/rgpycrumbs/tree/c560e53a1b591058969cfce05354862e1c4ddb6f/docs/orgmode/tutorials/data/diels_alder) from the root of the rgpycrumbs
+checkout. If you ran the [figure example](https://chemparseplot.rgoswami.me/howto/create_neb_figures), open its corpus with
+`read_neb_history` directly. To make a separate copy, choose a new
+directory. The reader matches the step numbers in the filenames
+and checks the bead numbers against the frames. The padded cell
+contains an isolated molecule, so set `pbc=False`.
+
+```python
+from pathlib import Path
+import numpy as np
+from chemparseplot.parse.eon.legacy_band import read_legacy_neb_history
+from chemparseplot.parse.eon.neb_history import read_neb_history, write_neb_corpus
+
+data = Path("docs/orgmode/tutorials/data/diels_alder")
+steps = read_legacy_neb_history(data, pbc=False)
+corpus = write_neb_corpus("diels-copy/readcon.db", steps)
+bands = read_neb_history(corpus)
+last = bands[-1]
+atoms_list = last.atoms
+image, rc, energy, f_para, _ = last.profile()
+peak = 1 + int(np.argmax(energy[1:-1]))
+print(f"Band {last.band}, image {peak}, {rc[peak]:.3f} Å, {energy[peak]:.3f} eV")
+print([(step.band, len(step.atoms)) for step in bands])
+print(f"{last.energy[peak]:.6f} eV")
+```
+
+```text
+Band 14, image 14, 3.720 Å, 0.788 eV
+[(0, 22), (5, 22), (10, 22), (14, 22)]
+-93.002456 eV
+```
+
+The table gives 0.787659 eV relative to the energy reference
+of −93.790115 eV in `results.dat`. The absolute energy is their
+sum. Only the reference is needed from `results.dat`. The reader
+also accepts `energy_reference` in eV if you have it separately.
+The final `neb.con` is a separate record. For an eOn job with
+stamped frames, read its corpus directly.
+
 #### Load Structures and Compute RMSD
 
 ```python
@@ -2362,7 +2403,7 @@ extrapolates. Read the energy at an image from the band itself.
 
 #### Draw the map from readcon-db
 
-Use the [rgpycrumbs source release](https://github.com/HaoZeke/rgpycrumbs/tree/v1.18.1) and [uv](https://docs.astral.sh/uv/). Run these commands from the
+Use the [rgpycrumbs example checkout](https://github.com/HaoZeke/rgpycrumbs/tree/73e3ef3d9c1eb8841ff8b5451a34938e3147ecc3) and [uv](https://docs.astral.sh/uv/). Run these commands from the
 root of the checkout, choosing fresh directories for `cluster` and
 `atlas`. The first command computes 26 bands and records the atom IDs,
 positions, energies and parallel forces in `cluster/readcon.db`.
@@ -2370,7 +2411,7 @@ The second reads that database and writes both views from one fit.
 
 ```bash
 uv run --script examples/neb/cluster_rotation.py cluster
-uvx --from 'rgpycrumbs==1.18.1' rgpycrumbs eon plt-neb \
+uvx --from 'rgpycrumbs>=1.18.1,<2' rgpycrumbs eon plt-neb \
   --corpus cluster/readcon.db --surface-type grad_imq \
   --field-noise 0.00001 --fixed-scale --rbf-smoothing .075 \
   --color-by-id --title 'Five sites exchange places' \
@@ -2441,20 +2482,6 @@ plot_structure_inset(
     profile, last.atoms[i], x=rc[i], y=energy[i],
     xybox=(40, 40), rad=0.3, zoom=0.4,
     rotation="0x,90y,0z", renderer="spheres",
-)
-```
-
-#### xyzrender Backend
-
-For a molecular band install the `xyzrender` extra. To draw bonds,
-replace the strip call with the following. For a standalone labelled
-PNG see [Structure render](https://chemparseplot.rgoswami.me/reference/structure_render).
-
-```python
-plot_structure_strip(
-    strip, [last.atoms[i] for i in selected],
-    labels=["Reactant", f"Image {peak}", "Product"],
-    rotation="principal", renderer="xyzrender",
 )
 ```
 
@@ -2599,38 +2626,68 @@ plot_landscape_surface(
 
 ### 1D Energy Profiles
 
-#### Journal Profile
+#### Which pair is closer at the barrier?
 
-For a legacy eOn calculation, the Diels–Alder example pairs a
-CON trajectory with a separate table of energies and forces.
-Compare the two forming bonds at the highest image.
+In the Diels–Alder example one pair of carbon atoms is about
+0.60 Å closer than the other at the highest image. The two
+distances agree to within 0.001 Å in the product.
+
+![The 22 images of the Diels–Alder path cross a ridge. The peak at image 14 lies to the right of the highest point of the fit. Three panels show the reactant, image 14 and the product.](/_figures/chemparseplot/diels-alder/height-web.png)
+
+*The diamond marks a measurement, 0.788 eV above the reactant. The darker red patch to its left is a prediction off the final path. Dashed contours show the relative variance of the fit. Select the figure to turn the molecule or step through the path.*
+
+[Print the plan](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/plan.pdf) · [Print the height view](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/height.pdf) · [Inspect the path](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/path.csv) · [Download the grid](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/field.npz)
+
+Run both commands from the root of [the example checkout](https://github.com/HaoZeke/rgpycrumbs/tree/c560e53a1b591058969cfce05354862e1c4ddb6f).
+The [first script](https://github.com/HaoZeke/rgpycrumbs/blob/c560e53a1b591058969cfce05354862e1c4ddb6f/examples/neb/diels_alder.py) checks all four archived bands against the new
+readcon-db corpus. It measures both C–C distances in each
+geometry of the last band. The second command fits the surface
+to all 88 observations and writes `diels/atlas/index.html`.
+Use a new output directory for each run.
+
+```bash
+uv run --script examples/neb/diels_alder.py diels
+uvx --from 'rgpycrumbs==1.18.2' rgpycrumbs eon plt-neb \
+  --corpus diels/readcon.db --surface-type grad_imq \
+  --field-noise 0.001 --fixed-scale --title 'Diels–Alder cycloaddition' \
+  --atlas-dir diels/atlas
+```
+
+Open `diels/forming-bonds.pdf` alongside the energy map. Select
+image 14 in the viewer and compare the two gaps. The projected
+positions can be deceptive when one carbon sits behind another.
+
+#### Read the stored band in Python
+
+The input consists of four CON trajectories and the corresponding
+tables of relative energies and parallel forces. The example above
+keeps the numbered bands together. See [the eOn reader guide](https://chemparseplot.rgoswami.me/howto/parse_eon_neb) for
+the conversion. With `chemparseplot[plot,neb,compute]` and SciPy
+installed, start from the corpus.
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+from chemparseplot.parse.eon.neb_history import read_neb_history
+
+last = read_neb_history("diels/readcon.db")[-1]
+atoms_list = last.atoms
+image, rc, energy, f_para, _ = last.profile()
+peak = 1 + int(np.argmax(energy[1:-1]))
+print(f"Band {last.band}, image {peak}, {rc[peak]:.3f} Å, {energy[peak]:.3f} eV")
+```
+
+```text
+Band 14, image 14, 3.720 Å, 0.788 eV
+```
+
+Band 14 is the optimisation step. Image 14 is the position along that
+band. The two indices happen to coincide here. For a one-column
+profile use the journal preset.
 
 ![Four Diels–Alder energy profiles accompany the structure of the cycloaddition and its two forming bonds.](/_figures/atlas/reaction-web.png)
 
 *Match the forming bonds to their positions on the last energy profile.*
-
-Run the example in a checkout of [the rgpycrumbs Diels–Alder data](https://github.com/HaoZeke/rgpycrumbs/tree/de87b87a6d6781fd59cb842ef33adf2fa7c98a9e/docs/orgmode/tutorials/data/diels_alder).
-The table gives the image number, cumulative path length in angstrom,
-relative energy in eV and parallel force in eV per angstrom. The CON
-movie supplies one structure per row. Install
-`chemparseplot[plot,neb,compute]` and SciPy.
-
-```python
-from pathlib import Path
-import matplotlib.pyplot as plt
-import numpy as np
-from chemparseplot.parse.eon.con_io import read_con_as_ase
-
-data = Path("docs/orgmode/tutorials/data/diels_alder")
-atoms_list = read_con_as_ase(data / "neb_path_014.con")
-image, rc, energy, f_para = np.loadtxt(data / "neb_014.dat", skiprows=1, unpack=True)
-peak = int(energy.argmax())
-print(f"Image {image[peak]:.0f} at {rc[peak]:.3f} Å is {energy[peak]:.3f} eV up")
-```
-
-The result is image 14 at 3.720 Å and 0.788 eV. For a one-column
-profile use the journal preset. The figure can also include a
-reference energy and a sequence of bands.
 
 ```python
 from chemparseplot.plot.journal import save_figure
@@ -2641,6 +2698,65 @@ save_figure(fig, "profile.pdf")
 ```
 
 [How-to: Make Journal Figures](https://chemparseplot.rgoswami.me/howto/journal_figures) covers its options.
+
+#### A shared view of the forming bonds
+
+Use the same band and peak index. The `xyzrender` extra draws
+the molecules. `changed_bonds` finds close pairs whose separation
+changes most between the endpoints. Its atom numbers start at one.
+Subtract one to index the coordinates in NumPy.
+
+![Carbon pairs C1 to C5 and C2 to C6 close to 2.63 and 2.03 angstrom at image 14. Both reach 1.53 angstrom in the product.](/_figures/chemparseplot/diels-alder/forming-bonds-web.png)
+
+*Read the C1–C5 distance first in each caption, then C2–C6. The lines join measured distances in three dimensions. The pictures share one viewing direction and one length scale.*
+
+[Download the measured distances](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/forming-bonds.csv) or reproduce the figure with the
+following code. The numbers do not depend on how the renderer
+infers connectivity.
+
+```python
+import matplotlib.pyplot as plt
+from chemparseplot.plot.neb import plot_structure_strip
+from chemparseplot.plot.reaction import changed_bonds
+from rgsafemath import blue_norm2_rows
+
+pairs = sorted(changed_bonds(atoms_list[0], atoms_list[-1], limit=2))
+a, b = np.asarray(pairs).T - 1
+xyz = np.array([atoms.positions for atoms in atoms_list])
+length = blue_norm2_rows(xyz[:, a] - xyz[:, b])
+
+fig, (ax, strip) = plt.subplots(
+    2, 1, figsize=(7, 5.4), dpi=240, layout="constrained",
+    height_ratios=[1, 1.25],
+)
+ax.axvline(rc[peak], color="#58636B", ls=":", lw=1.3)
+ax.text(rc[peak] + 0.1, 3.8, f"Image {peak}   ·   {energy[peak]:.3f} eV",
+        color="#374954", va="top", fontsize=9)
+for (i, j), y, style, colour in zip(
+    pairs, length.T, ["o-", "s--"], ["#005A70", "#AB421D"], strict=True
+):
+    ax.plot(rc, y, style, color=colour, ms=4, label=f"C{i}–C{j}")
+    ax.scatter(rc[peak], y[peak], marker=style[0], color=colour,
+               edgecolor="white", s=65, zorder=5)
+ax.set(xlabel="Path length (Å)", ylabel="C–C distance (Å)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.legend(loc="lower left", frameon=False)
+
+indices = [0, peak, len(image) - 1]
+names = ["Reactant", f"Image {peak}", "Product"]
+plot_structure_strip(
+    strip, [atoms_list[k] for k in indices],
+    labels=[f"{name}\n{length[k, 0]:.2f} Å  /  {length[k, 1]:.2f} Å"
+            for name, k in zip(names, indices, strict=True)],
+    sublabel_weight="normal", label_fontsize=10,
+    rotation="principal", uniform_scale=True, renderer="xyzrender",
+)
+fig.savefig("forming-bonds.pdf")
+fig.savefig("forming-bonds-web.png", dpi=180)
+```
+
+For a standalone labelled PNG see
+[Structure render](https://chemparseplot.rgoswami.me/reference/structure_render).
 
 #### Hermite Spline (Default)
 
@@ -7085,8 +7201,7 @@ wheel and source distribution builds.
 
 #### Steps
 
-Inspect the generated changes between the two blocks. Run both in the
-same shell to keep the value of `NEXT`.
+Use the same shell for each block to keep the value of `NEXT`.
 
 ```bash
 set -euo pipefail
@@ -7114,11 +7229,21 @@ if [[ ! "$NEXT" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 NEXT="${NEXT#v}"
 
-# 3. Aggregate towncrier fragments into CHANGELOG.md
-uvx towncrier build --version "$NEXT"
+# 3. Preview the fragments without consuming them
+uvx towncrier build --draft --version "$NEXT"
+```
+
+Compare the draft with `CHANGELOG.md`. A fragment can describe a change
+that has a published entry. Keep that entry under its release. Insert the
+new dated heading below the Towncrier marker and include each unpublished
+change once. Check the resulting citations against that heading.
+
+```bash
 uv run --no-project --python 3.12 scripts/sync_release_metadata.py --write
 uv run --no-project --python 3.12 scripts/sync_release_metadata.py
 ```
+
+Review the changes in `CHANGELOG.md` and the three citation files.
 
 #### Publish the release
 
