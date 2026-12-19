@@ -261,28 +261,50 @@ plot_landscape_surface(
 
 ** Structure Strip (Gallery)
 
-Renders a horizontal gallery of atomic structures below the energy profile:
+Use the [[file:../tutorials/neb-corpus.org][five-site example]] to create =cluster/readcon.db=. Each entry in
+the last band carries both the energy and the positions. The code
+below marks the two endpoints and the highest interior image, then
+draws those three structures in the same order.
 
 #+begin_src python
-from chemparseplot.plot.neb import plot_structure_strip
+import matplotlib.pyplot as plt
+import numpy as np
+from chemparseplot.parse.eon.neb_history import read_neb_history
+from chemparseplot.plot.neb import plot_neb_profile, plot_structure_strip
 
-fig, (ax_energy, ax_struct) = plt.subplots(
-    2, 1, figsize=(7, 6), height_ratios=[3, 1]
+last = read_neb_history("cluster/readcon.db")[-1]
+image, rc, energy, force, _ = last.profile()
+peak = 1 + int(np.argmax(energy[1:-1]))
+selected = [0, peak, len(image) - 1]
+fig, (profile, strip) = plt.subplots(
+    2, 1, figsize=(7, 5), height_ratios=[3, 2], layout="constrained"
 )
-
-plot_neb_profile(rc, energy, f_para, ax=ax_energy)
+plot_neb_profile(rc, energy, force, ax=profile)
+colours = ["#16656D", "#A83B1D", "#47377E"]
+profile.scatter(rc[selected], energy[selected], color=colours, zorder=12)
 plot_structure_strip(
-    ax_struct,
-    atoms_list=[atoms_list[0], atoms_list[peak], atoms_list[-1]],
-    labels=["Reactant", f"Image {peak}", "Product"],
-    zoom=0.3,
-    rotation="0x,90y,0z",
-    theme_color="black",
-    max_cols=6,
-    renderer="spheres",
+    strip, [last.atoms[i] for i in selected],
+    labels=[f"Image {i}\n{energy[i]:.3f} eV" for i in selected],
+    label_colors=colours, sublabel_weight="normal",
+    rotation="principal", uniform_scale=True, renderer="spheres",
 )
 fig.savefig("structures.pdf")
 #+end_src
+
+The middle panel shows image 7 at 0.623 eV. A shared projection
+(=rotation="principal"=) keeps the camera still. A shared length scale
+(=uniform_scale=True=) means you can compare a distance across panels
+with a ruler. Leave it off to fit each structure to its own panel.
+
+#+begin_export rst
+.. figure:: /_figures/interactive/pentamer-web.png
+   :alt: A five-site cluster changes shape along a path of fifteen images. Image 7 lies at the peak in the energy profile.
+   :target: https://chemparseplot.rgoswami.me/pentamer.html
+
+   Select image 7 on the interactive map to compare the geometry with
+   its position on the full energy surface. Height shows the fitted
+   energy. The line through the images uses the measured values.
+#+end_export
 
 ** Inset Structure Annotation
 

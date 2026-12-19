@@ -75,3 +75,26 @@ the model gives one), a =SearchHistory= with the standard series names, or a
 
 * See also
 - [[file:create_neb_figures.org][Create Publication-quality Figures]]
+
+* Locate the forces in a ChemGP comparison
+
+A ChemGP comparison can record an energy at every step and a force
+only at selected steps. The force series and its step numbers stay
+paired. Plot them as points so that a gap in the record stays visible.
+
+#+begin_src python
+import matplotlib.pyplot as plt
+from chemparseplot.parse.chemgp_jsonl import parse_comparison_jsonl
+
+comparison = parse_comparison_jsonl("comparison.jsonl")
+fig, ax = plt.subplots()
+for method, trace in comparison.traces.items():
+    if trace.forces is not None:
+        ax.scatter(trace.force_steps, trace.forces, label=method)
+ax.set(xlabel="Optimizer step", ylabel="Force norm")
+fig.savefig("force-samples.pdf")
+#+end_src
+
+For forces of 0.3 and 0.0 recorded at steps 7 and 13,
+=trace.force_steps= contains =[7, 13]=. Steps with no reported
+force leave no point. The zero at step 13 is a measurement.

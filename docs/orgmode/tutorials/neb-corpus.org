@@ -141,7 +141,7 @@ dependencies in a uv environment.
 
 #+begin_src bash
 JAX_ENABLE_X64=True uv run --no-project --python 3.12 \
-  --with 'chemparseplot[plot,neb,compute,rings]==1.16.0' \
+  --with 'chemparseplot[plot,neb,compute,rings]==1.18.0' \
   --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
   --with scipy --with jax python map_band.py
 #+end_src
@@ -149,7 +149,9 @@ JAX_ENABLE_X64=True uv run --no-project --python 3.12 \
 Open =pentamer.pdf= to print the plate. The standalone
 =pentamer.html= embeds the grid and coordinates and works offline.
 For the original endpoint axes set ~project_path=False~ when
-fitting the map. Omit ~show_height=True~ to use the space for the
+fitting the map. The distance calculations in [[https://rgsafemath.rgoswami.me/][rgsafemath]] rescale Cartesian differences
+when accumulating the norm. The coordinates stay in ångströms.
+Omit ~show_height=True~ to use the space for the
 two-dimensional view.
 
 ** Keep the data behind the figure
