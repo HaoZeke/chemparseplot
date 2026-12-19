@@ -20,6 +20,7 @@ from matplotlib import font_manager
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
+from rgsafemath import blue_norm2_rows
 from scipy.interpolate import RegularGridInterpolator
 
 from chemparseplot import please_cite
@@ -397,7 +398,7 @@ def _close_up(ax, data):
     if not data.references:
         return
     top = data.positions[data.highest]
-    distances = np.linalg.norm(data.reference_xy - top, axis=1)
+    distances = blue_norm2_rows(data.reference_xy - top)
     j = int(np.argmin(distances))
     gap = distances[j]
     span = np.ptp(data.field.x)
@@ -409,7 +410,7 @@ def _close_up(ax, data):
     extent = np.array([span, np.ptp(data.field.y)])
     points = (np.vstack([data.samples, data.reference_xy]) - lo) / extent
     corners = np.array([[0.22, 0.79], [0.78, 0.79], [0.22, 0.21], [0.78, 0.21]])
-    scores = [np.linalg.norm(points - c, axis=1).min() for c in corners]
+    scores = [blue_norm2_rows(points - c).min() for c in corners]
     left, bottom = corners[np.argmax(scores)] - [0.18, 0.127]
     detail = ax.inset_axes([left, bottom, 0.36, 0.254], zorder=20)
     detail.set_facecolor("#ffffff")
@@ -550,7 +551,7 @@ def _orient(frames, radii):
             tilt = np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
             matrix = side @ tilt
             xy = xyz @ matrix[:, :2]
-            gap = np.linalg.norm(xy[:, i] - xy[:, j], axis=2)
+            gap = blue_norm2_rows(xy[:, i] - xy[:, j])
             score = np.sum(np.maximum(0, 1.15 - gap / diameter) ** 2)
             if score < best:
                 best, rotation = score, matrix

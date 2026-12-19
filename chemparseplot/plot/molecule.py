@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
+from rgsafemath import blue_norm2
 
 from chemparseplot.plot.theme import RUHI_COLORS
 
@@ -245,7 +246,7 @@ def draw_disc_field(
 def _box_hits_circle(box, centre, radius) -> bool:
     x0, y0, x1, y1 = box
     nearest = np.array([min(max(centre[0], x0), x1), min(max(centre[1], y0), y1)])
-    return float(np.linalg.norm(nearest - centre)) < radius
+    return float(blue_norm2(nearest - centre)) < radius
 
 
 def _box_hits_segment(box, p, q) -> bool:
@@ -309,8 +310,8 @@ def place_labels(centres, radii, segments, labels, size, *, style=None, extents=
         for m in range(len(centres)):
             if m != k:
                 diff = centres[k] - centres[m]
-                away += diff / max(float(np.linalg.norm(diff)), 1e-6) ** 3
-        norm = float(np.linalg.norm(away))
+                away += diff / max(float(blue_norm2(diff)), 1e-6) ** 3
+        norm = float(blue_norm2(away))
         away = away / norm if norm > 0 else np.array([0.0, 1.0])
         best = None
         for ring in range(style.label_rings):

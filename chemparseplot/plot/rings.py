@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
+from rgsafemath import blue_norm2, blue_norm2_rows
 
 from chemparseplot import please_cite
 
@@ -269,7 +270,7 @@ def bonds_within_cutoff(
     edges: list[tuple[int, int]] = []
     for i, a in enumerate(heavy):
         for b in heavy[i + 1 :]:
-            dist = float(np.linalg.norm(xyz[a] - xyz[b]))
+            dist = float(blue_norm2(xyz[a] - xyz[b]))
             if 0.0 < dist <= limit:
                 edges.append((a, b) if a < b else (b, a))
     return tuple(edges)
@@ -336,7 +337,7 @@ def assign_points(
         raise ValueError(msg)
     out: list[Assignment] = []
     for q, point in enumerate(pts):
-        dist = np.linalg.norm(owners - point, axis=1)
+        dist = blue_norm2_rows(owners - point)
         order = np.argsort(dist)
         kind, owner = labels[int(order[0])]
         out.append(

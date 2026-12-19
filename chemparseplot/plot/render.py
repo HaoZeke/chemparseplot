@@ -29,7 +29,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+from rgsafemath import blue_norm2, blue_norm2_rows
 
+from chemparseplot._geometry import pairwise_distances
 from chemparseplot.plot.palette import assign_element_colors
 from chemparseplot.plot.theme import RUHI_COLORS, RUHI_THEME, PlotTheme
 
@@ -199,7 +201,7 @@ def frame_color_overrides(
 
 
 def pair_distance(positions: np.ndarray, i: int, j: int) -> float:
-    return float(np.linalg.norm(positions[i] - positions[j]))
+    return float(blue_norm2(positions[i] - positions[j]))
 
 
 def is_covalent_contact(
@@ -237,7 +239,7 @@ def hydrogen_bonds(symbols: list[str], positions: np.ndarray) -> list[tuple[int,
             if frozenset((donor, hydrogen)) not in covalent:
                 continue
             oh = positions[hydrogen] - positions[donor]
-            dist_oh = float(np.linalg.norm(oh))
+            dist_oh = float(blue_norm2(oh))
             if dist_oh == 0.0:
                 continue
             oh_hat = oh / dist_oh
@@ -245,7 +247,7 @@ def hydrogen_bonds(symbols: list[str], positions: np.ndarray) -> list[tuple[int,
                 if acceptor == donor or frozenset((hydrogen, acceptor)) in covalent:
                     continue
                 oo = positions[acceptor] - positions[donor]
-                dist = float(np.linalg.norm(oo))
+                dist = float(blue_norm2(oo))
                 if dist > HBOND_OO_MAX_A or dist == 0.0:
                     continue
                 beta = float(np.arccos(np.clip(np.dot(oh_hat, oo / dist), -1.0, 1.0)))
@@ -309,7 +311,7 @@ def transferring_hydrogen(frames: list[tuple[list[str], np.ndarray]]) -> int:
     last = frames[-1][1]
     rot = kabsch(last[heavy], target)
     aligned = (last - last[heavy].mean(0)) @ rot + target.mean(0)
-    delta = np.linalg.norm(aligned - frames[0][1], axis=1)
+    delta = blue_norm2_rows(aligned - frames[0][1])
     delta[np.array([s != "H" for s in symbols])] = -1.0
     if float(delta.max()) < 0.0:
         msg = "A path needs a hydrogen"
@@ -362,15 +364,15 @@ def geometric_summit(
         msg = "A geometric summit needs two oxygens"
         raise ValueError(msg)
     donor = min(
-        oxygens, key=lambda i: np.linalg.norm(positions[0][i] - positions[0][hydrogen])
+        oxygens, key=lambda i: blue_norm2(positions[0][i] - positions[0][hydrogen])
     )
     acceptor = min(
-        oxygens, key=lambda i: np.linalg.norm(positions[-1][i] - positions[-1][hydrogen])
+        oxygens, key=lambda i: blue_norm2(positions[-1][i] - positions[-1][hydrogen])
     )
     scores = []
     for pos in positions:
-        d_donor = np.linalg.norm(pos[hydrogen] - pos[donor])
-        d_acceptor = np.linalg.norm(pos[hydrogen] - pos[acceptor])
+        d_donor = blue_norm2(pos[hydrogen] - pos[donor])
+        d_acceptor = blue_norm2(pos[hydrogen] - pos[acceptor])
         scores.append(abs(d_donor - d_acceptor))
     return int(np.argmin(scores))
 
@@ -442,7 +444,7 @@ def _paint(
 
 
 def _lj_highlight(positions: np.ndarray) -> np.ndarray:
-    dist = np.linalg.norm(positions[:, None, :] - positions[None, :, :], axis=-1)
+    dist = pairwise_distances(positions, positions)
     np.fill_diagonal(dist, np.inf)
     coord = (dist < LJ_SHELL_CUTOFF_OVER_SIGMA).sum(axis=1)
     return coord == int(coord.min())
@@ -561,13 +563,13 @@ def _periodic_hbonds(symbols, positions, molecules, edges):
         donor = positions[oxygen]
         for hydrogen in (h1, h2):
             oh = positions[hydrogen] - donor
-            oh_hat = oh / np.linalg.norm(oh)
+            oh_hat = oh / blue_norm2(oh)
             for acceptor in oxygens:
                 if acceptor == oxygen:
                     continue
                 oo = positions[acceptor] - donor
                 oo -= edges * np.round(oo / edges)
-                dist = float(np.linalg.norm(oo))
+                dist = float(blue_norm2(oo))
                 if dist > HBOND_OO_MAX_A or dist == 0.0:
                     continue
                 beta = float(np.arccos(np.clip(np.dot(oh_hat, oo / dist), -1.0, 1.0)))
@@ -576,7 +578,7 @@ def _periodic_hbonds(symbols, positions, molecules, edges):
                 image = donor + oo
                 # Closer than the shortest bond we draw, so this is the
                 # acceptor itself and not a second atom.
-                if np.linalg.norm(positions[acceptor] - image) < BOND_MIN_A:
+                if blue_norm2(positions[acceptor] - image) < BOND_MIN_A:
                     hbonds.append((hydrogen, acceptor))
                 else:
                     ghost = len(symbols)
@@ -602,7 +604,7 @@ def _front_water(
     """
     oxygens = [i for i, symbol in enumerate(symbols) if symbol == "O"]
     xy = positions[oxygens, :2]
-    gap = np.linalg.norm(xy[:, None, :] - xy[None, :, :], axis=-1)
+    gap = pairwise_distances(xy, xy)
     reach = radii[oxygens][:, None] + radii[oxygens][None, :]
     depth = positions[oxygens, 2]
     covered = ((gap < reach) & (depth[None, :] > depth[:, None])).any(axis=1)
@@ -610,7 +612,7 @@ def _front_water(
     candidates = [mol for mol in molecules if mol[0] not in hidden] or molecules
     return min(
         candidates,
-        key=lambda mol: float(np.linalg.norm(positions[mol[0], :2] - centre[:2])),
+        key=lambda mol: float(blue_norm2(positions[mol[0], :2] - centre[:2])),
     )
 
 

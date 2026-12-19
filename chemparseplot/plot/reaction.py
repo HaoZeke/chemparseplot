@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+from rgsafemath import blue_norm2
 
 from chemparseplot import please_cite
 
@@ -175,7 +176,7 @@ def apply_wbo_style(
             reach = max_contact * (
                 covalent_radii[a["atomic_number"]] + covalent_radii[b["atomic_number"]]
             )
-            if np.linalg.norm(np.subtract(a["position"], b["position"])) > reach:
+            if blue_norm2(np.subtract(a["position"], b["position"])) > reach:
                 continue
         graph.add_edge(
             nodes[i - 1],
@@ -404,9 +405,7 @@ def visible_bond_orders(symbols, positions, bond_orders, *, minimum=0.1, max_con
         a, b = i - 1, j - 1
         if value < minimum:
             continue
-        if np.linalg.norm(positions[a] - positions[b]) > max_contact * (
-            radii[a] + radii[b]
-        ):
+        if blue_norm2(positions[a] - positions[b]) > max_contact * (radii[a] + radii[b]):
             continue
         kept.append((a, b, float(value)))
     return kept

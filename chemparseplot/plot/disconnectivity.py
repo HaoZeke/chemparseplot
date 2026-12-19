@@ -22,9 +22,11 @@ deeper than any recursion limit.
 from __future__ import annotations
 
 import numpy as np
+from rgsafemath import blue_norm2_rows
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components, laplacian
 
+from chemparseplot._geometry import pairwise_distances
 from chemparseplot.plot.theme import RUHI_COLORS
 
 BASIN_PALETTE = [RUHI_COLORS[c] for c in ["teal", "sky", "magenta", "coral", "sunshine"]]
@@ -41,7 +43,7 @@ def dedup(matrix, energies, tol):
     order = np.argsort(energies)
     rep_idx = []
     for i in order:
-        if any(np.linalg.norm(matrix[i] - matrix[j]) < tol for j in rep_idx):
+        if rep_idx and np.any(blue_norm2_rows(matrix[rep_idx] - matrix[i]) < tol):
             continue
         rep_idx.append(i)
     return np.array(rep_idx)
@@ -53,12 +55,13 @@ def knn_graph(matrix, k=6):
     ```{versionadded} 1.10.0
     ```
     """
-    d = np.linalg.norm(matrix[:, None, :] - matrix[None, :, :], axis=-1)
-    np.fill_diagonal(d, np.inf)
+    matrix = np.asarray(matrix, dtype=float)
     n = len(matrix)
     rows, cols = [], []
     for i in range(n):
-        for j in np.argsort(d[i])[:k]:
+        distances = blue_norm2_rows(matrix - matrix[i])
+        neighbors = np.argsort(distances)
+        for j in neighbors[neighbors != i][:k]:
             rows += [i, j]
             cols += [j, i]
     data = np.ones(len(rows))
@@ -84,7 +87,7 @@ def bridge_components(adjacency, matrix, weight=0.1):
         for b in range(a + 1, n_comp):
             ia = np.where(labels == a)[0]
             ib = np.where(labels == b)[0]
-            d = np.linalg.norm(matrix[ia][:, None, :] - matrix[ib][None, :, :], axis=-1)
+            d = pairwise_distances(matrix[ia], matrix[ib])
             i, j = np.unravel_index(int(np.argmin(d)), d.shape)
             adjacency[ia[i], ib[j]] = weight
             adjacency[ib[j], ia[i]] = weight
@@ -109,19 +112,17 @@ def spectral_basins(adjacency, n_basins, rng, matrix=None):
     # the near-singular Laplacians of disconnected graphs.
     _, vecs = np.linalg.eigh(np.asarray(lap.todense()))
     x = vecs[:, :k]
-    x = x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-12)
+    x = x / (blue_norm2_rows(x)[:, None] + 1e-12)
     # Farthest-point seeding: deterministic given the first pick, and it
     # cannot drop both centers into one embedded cloud.
     first = int(rng.integers(len(x)))
     centers = [x[first]]
     while len(centers) < k:
-        d = np.min([np.linalg.norm(x - c, axis=1) for c in centers], axis=0)
+        d = np.min([blue_norm2_rows(x - c) for c in centers], axis=0)
         centers.append(x[int(np.argmax(d))])
     centers = np.array(centers)
     for _ in range(60):
-        assign = np.argmin(
-            np.linalg.norm(x[:, None, :] - centers[None, :, :], axis=-1), axis=1
-        )
+        assign = np.argmin(pairwise_distances(x, centers), axis=1)
         new = np.array(
             [
                 x[assign == c].mean(axis=0) if (assign == c).any() else centers[c]

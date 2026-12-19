@@ -27,7 +27,9 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
+from rgsafemath import blue_norm2
 
+from chemparseplot._geometry import pairwise_distances
 from chemparseplot.plot.theme import RUHI_THEME
 
 ARM_MARKERS = ["o", "^", "s", "P", "X"]
@@ -72,7 +74,7 @@ def cn_matrix(structures, symbols, cutoff=1.5, cn_species=None):
         pos = np.asarray(x, dtype=float).reshape(-1, 3)
         if keep is not None:
             pos = pos[keep]
-        d = np.linalg.norm(pos[:, None, :] - pos[None, :, :], axis=-1)
+        d = pairwise_distances(pos, pos)
         np.fill_diagonal(d, np.inf)
         cn = (1.0 / (1.0 + np.exp((d - cutoff) / width))).sum(axis=1)
         rows.append(np.sort(cn))
@@ -111,7 +113,7 @@ def median_sigma(matrix, rng, sample=400):
     ```
     """
     sub = matrix[rng.choice(len(matrix), size=min(len(matrix), sample), replace=False)]
-    d = np.linalg.norm(sub[:, None, :] - sub[None, :, :], axis=-1)
+    d = pairwise_distances(sub, sub)
     return float(np.median(d[np.triu_indices(len(sub), 1)]))
 
 
@@ -295,7 +297,7 @@ def place_margin_insets(fig, ax, entries, zoom=0.14, renderer="xyzrender"):
             break
         best = min(
             remaining,
-            key=lambda s: np.linalg.norm(ax.transAxes.transform(slots[s]) - pt_disp),
+            key=lambda s: blue_norm2(ax.transAxes.transform(slots[s]) - pt_disp),
         )
         remaining.remove(best)
         slot_disp = ax.transAxes.transform(slots[best])

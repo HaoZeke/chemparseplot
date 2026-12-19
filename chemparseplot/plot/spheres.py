@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 from matplotlib.colors import to_rgba_array
+from rgsafemath import blue_norm2, blue_norm2_rows
 
 from chemparseplot import please_cite
 
@@ -139,9 +140,9 @@ def render_spheres(
     pixels = np.zeros((n, n, 4), dtype=np.float32)
     # A key above and to the left, a soft blue rim and a broad fill.
     key = np.array([-0.44, -0.65, 0.62])
-    key /= np.linalg.norm(key)
+    key /= blue_norm2(key)
     half = key + np.array([0, 0, 1])
-    half /= np.linalg.norm(half)
+    half /= blue_norm2(half)
     _draw_sticks(
         centers, radii_px, palette, bonds, bond_radius * scale, pixels, zbuffer, key, half
     )
@@ -166,7 +167,7 @@ def render_spheres(
         # An analytic ray/sphere intersection resolves overlaps within
         # each tile. Nearby sites shade the inward-facing hemisphere.
         delta = centers - centers[index]
-        distance = np.linalg.norm(delta, axis=1)
+        distance = blue_norm2_rows(delta)
         close = (distance > 0) & (distance < 1.65 * (radius + radii_px))
         shade = np.zeros_like(nz)
         for neighbor in np.flatnonzero(close):

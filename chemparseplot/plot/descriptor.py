@@ -24,6 +24,7 @@ import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
+from rgsafemath import blue_norm2, blue_norm2_rows, dot2
 
 from chemparseplot.parse.descriptor import BandRecord, load_band_record
 from chemparseplot.plot.benchmark import _plain_log_ticks, _sparse_log_ticks
@@ -375,9 +376,9 @@ def plot_mep_profile_grid(
         f_tan = np.zeros(n_img)
         for i in range(1, n_img - 1):
             t_vec = band.positions[i + 1] - band.positions[i - 1]
-            tn = float(np.linalg.norm(t_vec))
+            tn = float(blue_norm2(t_vec))
             if tn > 1e-12:
-                f_tan[i] = float(np.sum(band.forces[i] * (t_vec / tn)))
+                f_tan[i] = dot2(band.forces[i], t_vec / tn)
         plot_neb_profile(
             band.arc_length,
             band.energies,
@@ -438,7 +439,7 @@ def _pauling_bond_orders(
         ri = covalent_radii[atomic_numbers[symbols[i]]]
         for j in range(i + 1, n):
             rj = covalent_radii[atomic_numbers[symbols[j]]]
-            d = float(np.linalg.norm(positions[i] - positions[j]))
+            d = float(blue_norm2(positions[i] - positions[j]))
             r0 = ri + rj
             if d < r0 + 1.35:
                 val = float(np.exp(-(d - r0) / 0.30))
@@ -492,7 +493,7 @@ def plot_reaction_bonding_atlas(
             pos = atoms.get_positions()
             bond_notes = []
             for a1, a2 in changed:
-                d_val = float(np.linalg.norm(pos[a1 - 1] - pos[a2 - 1]))
+                d_val = float(blue_norm2(pos[a1 - 1] - pos[a2 - 1]))
                 key = (min(a1, a2), max(a1, a2))
                 bond_notes.append(
                     {
@@ -731,8 +732,8 @@ def plot_dual_reaction_landscape(
             scale: float = root_n,
         ) -> tuple[np.ndarray, np.ndarray]:
             pos_f = band.positions.reshape(len(band.positions), -1)
-            along_r = np.linalg.norm(pos_f - reactant[None, :], axis=1) / scale
-            along_p = np.linalg.norm(pos_f - product[None, :], axis=1) / scale
+            along_r = blue_norm2_rows(pos_f - reactant[None, :]) / scale
+            along_p = blue_norm2_rows(pos_f - product[None, :]) / scale
             return along_r, along_p
 
         soap_r, soap_p = _band_rmsd(soap_band)
