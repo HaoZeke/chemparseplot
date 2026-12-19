@@ -2,6 +2,19 @@
 
 <!-- towncrier release notes start -->
 
+## [1.18.2](https://github.com/HaoZeke/chemparseplot/tree/v1.18.2) - 2026-12-19
+
+### Fixed
+
+- Keep the requested resolution in labelled molecular panels. The [structure rendering guide](https://chemparseplot.rgoswami.me/reference/structure_render.html) checks the printed width of a PNG. Both XYZRender and Solvis support the example.
+- Preserve small displacements and large force magnitudes when reading bands, selecting Sella frames and computing ORCA distances. The coordinate map, bond annotations and interactive viewer use the same scaled lengths.
+- Compute distances in blocks with the native row norm in rgsafemath. A descriptor search can find nearest neighbours without allocating a tensor for every pair of environments.
+
+### Documentation
+
+- Follow all 390 evaluations in the [readcon database](https://chemparseplot.rgoswami.me/howto/parse_eon_neb.html). The [figure guide](https://chemparseplot.rgoswami.me/howto/create_neb_figures.html) shows the complete fitted surface, the uncertainty contours and the structures at the two endpoints and the highest image. The Diels–Alder example compares the two forming C–C distances in a common view.
+- Carry the input digest from the native Lennard-Jones cluster calculation into the [Landfold free energy plot](https://chemparseplot.rgoswami.me/howto/create_landfold_fes.html).
+
 ## [1.18.1](https://github.com/HaoZeke/chemparseplot/tree/v1.18.1) - 2026-12-19
 
 ### Fixed
