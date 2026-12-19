@@ -265,7 +265,9 @@ def get_unique_frames(traj, sloglist: list[SellaLog], nround: int = 2):
         for i, atoms in enumerate(traj):
             if i not in used_indices:
                 if i not in force_by_index:
-                    force_by_index[i] = round(np.max(row_norms(atoms.get_forces())), nround)
+                    force_by_index[i] = round(
+                        np.max(row_norms(atoms.get_forces())), nround
+                    )
                 if force_by_index[i] == target_fmax:
                     unique_frames.append((i, atoms))
                     used_indices.add(i)
