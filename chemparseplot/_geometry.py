@@ -6,18 +6,25 @@ import numpy as np
 from rgsafemath import blue_norm2_rows as row_norms
 
 
-def pairwise_distances(left: np.ndarray, right: np.ndarray) -> np.ndarray:
-    """Distances between two sets of points with one row of scratch space.
+def pairwise_distances(left: np.ndarray, right: np.ndarray | None = None) -> np.ndarray:
+    """Cartesian distances to another point cloud or within one cloud.
 
     Subtract first to retain small separations far from the origin. A
     broadcast over both point axes would also materialise the full tensor
     of pairwise differences, which can dwarf the distance matrix for SOAP.
     """
     left = np.asarray(left, dtype=float)
-    right = np.asarray(right, dtype=float)
+    right = left if right is None else np.asarray(right, dtype=float)
+    if left.ndim != 2 or right.ndim != 2 or left.shape[1] != right.shape[1]:
+        msg = "Point clouds need two axes and matching coordinate dimensions"
+        raise ValueError(msg)
     distances = np.empty((len(left), len(right)))
-    for i, point in enumerate(left):
-        distances[i] = row_norms(right - point)
+    # Batch small molecules in one call. Bound the difference tensor to
+    # one MiB or one row of neighbours, whichever is larger.
+    rows = max(1, (1 << 20) // max(1, right.nbytes))
+    for i in range(0, len(left), rows):
+        block = left[i : i + rows, None, :]
+        distances[i : i + rows] = row_norms(right - block)
     return distances
 
 

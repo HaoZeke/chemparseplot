@@ -16,6 +16,7 @@ import numpy as np
 from matplotlib.colors import to_rgb
 
 from chemparseplot import __version__, citation_bibtex, please_cite
+from chemparseplot._geometry import pairwise_distances, row_norms
 from chemparseplot.parse.eon.contacts import _identity, band_contacts
 from chemparseplot.plot.neb_map import (
     _TERRAIN,
@@ -40,8 +41,8 @@ def _atoms(data, atoms, cutoff, color_by_id):
     graph = None if cutoff is None else band_contacts(atoms, cutoff=cutoff)
     geometries = []
     for i, frame in enumerate(frames):
-        distance = frame.get_all_distances()
         if graph is None:
+            distance = pairwise_distances(frame.positions)
             pairs = np.argwhere(np.triu((distance > 0) & (distance < limits), 1)).tolist()
             note = {}
         else:
@@ -55,7 +56,10 @@ def _atoms(data, atoms, cutoff, color_by_id):
             }
             # A contact across a periodic face must not become a long stick
             # through the cell. The contact table retains the full graph.
-            pairs = [[a, b] for a, b in pairs if distance[a, b] <= cutoff]
+            if pairs:
+                a, b = np.asarray(pairs).T
+                lengths = row_norms(frame.positions[a] - frame.positions[b])
+                pairs = [p for p, d in zip(pairs, lengths, strict=True) if d <= cutoff]
         geometries.append({"positions": frame.positions.tolist(), "links": pairs, **note})
     return {
         "symbols": frames[0].get_chemical_symbols(),

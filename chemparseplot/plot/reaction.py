@@ -8,6 +8,7 @@ import numpy as np
 from rgsafemath import blue_norm2
 
 from chemparseplot import please_cite
+from chemparseplot._geometry import pairwise_distances
 
 WBO_COLUMNS = 3
 MIN_BOND_CHANGE_A = 0.25
@@ -53,7 +54,10 @@ def align_reaction(atoms_list, reference=1, *, weights=None):
             minimize_rotation_and_translation(ref, frame)
         frame.positions = frame.positions @ axes.T
         if not np.allclose(
-            atoms.get_all_distances(), frame.get_all_distances(), rtol=1e-12, atol=1e-10
+            pairwise_distances(atoms.positions),
+            pairwise_distances(frame.positions),
+            rtol=1e-12,
+            atol=1e-10,
         ):
             msg = "Molecular alignment must preserve every interatomic distance"
             raise ValueError(msg)
@@ -114,7 +118,8 @@ def changed_bonds(reactant, product, limit=3):
         raise ValueError(msg)
     from ase.data import covalent_radii  # noqa: PLC0415
 
-    dr, dp = reactant.get_all_distances(), product.get_all_distances()
+    dr = pairwise_distances(reactant.positions)
+    dp = pairwise_distances(product.positions)
     pairs = []
     for i in range(len(reactant)):
         for j in range(i + 1, len(reactant)):

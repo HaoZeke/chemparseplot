@@ -21,6 +21,7 @@ from matplotlib.colors import Normalize
 from matplotlib.offsetbox import AnnotationBbox, OffsetImage
 from matplotlib.patches import ArrowStyle
 from matplotlib.ticker import MaxNLocator
+from rgsafemath import blue_norm2
 from scipy import ndimage
 from scipy.interpolate import (
     CubicHermiteSpline,
@@ -280,7 +281,7 @@ def _apply_perspective_tilt(atoms, tilt_deg=8.0):
     theta = np.radians(tilt_deg)
     # Tilt axis: diagonal in the xy-plane (not aligned with any principal axis)
     k = np.array([1.0, 0.7, 0.0])
-    k = k / np.linalg.norm(k)
+    k = k / blue_norm2(k)
 
     # Rodrigues rotation matrix: R = I cos(t) + (1-cos(t)) k*kT + sin(t) K
     cos_t, sin_t = np.cos(theta), np.sin(theta)

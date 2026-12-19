@@ -24,6 +24,7 @@ from rgsafemath import blue_norm2_rows
 from scipy.interpolate import RegularGridInterpolator
 
 from chemparseplot import please_cite
+from chemparseplot._geometry import pairwise_distances
 from chemparseplot.parse.eon.contacts import _identity
 from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.plot.molecule import ELEMENT_COLORS, atom_radii
@@ -605,7 +606,7 @@ def _geometry_view(geom, reference):
     # Cluster sites labelled with noble gases have no covalent sticks.
     noble = np.isin(symbols, ["He", "Ne", "Ar", "Kr", "Xe", "Rn"])
     if noble.all():
-        distances = frames[reference].get_all_distances()
+        distances = pairwise_distances(frames[reference].positions)
         nonzero = distances[distances > 0]
         if nonzero.size:
             radii[:] = 0.46 * np.min(nonzero)
@@ -649,7 +650,7 @@ def _molecules(data, atoms, *, color_by_id=False):
     size = 2.12 * np.max(np.abs(extents))
     span = np.max(np.diff(np.asarray(extents), axis=1), axis=(0, 1)) * 1.09
     for frame, box in zip(frames, extents, strict=True):
-        d = frame.get_all_distances()
+        d = pairwise_distances(frame.positions)
         i, j = np.nonzero(np.triu((d > 0) & (d < limit), k=1))
         rgba = render_spheres(
             frame.positions,
