@@ -1173,7 +1173,7 @@ dependencies in a uv environment.
 
 ```bash
 JAX_ENABLE_X64=True uv run --no-project --python 3.12 \
-  --with 'chemparseplot[plot,neb,compute,rings]==1.16.0' \
+  --with 'chemparseplot[plot,neb,compute,rings]==1.18.0' \
   --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
   --with scipy --with jax python map_band.py
 ```
@@ -1181,7 +1181,9 @@ JAX_ENABLE_X64=True uv run --no-project --python 3.12 \
 Open `pentamer.pdf` to print the plate. The standalone
 `pentamer.html` embeds the grid and coordinates and works offline.
 For the original endpoint axes set `project_path=False` when
-fitting the map. Omit `show_height=True` to use the space for the
+fitting the map. The distance calculations in [rgsafemath](https://rgsafemath.rgoswami.me/) rescale Cartesian differences
+when accumulating the norm. The coordinates stay in ångströms.
+Omit `show_height=True` to use the space for the
 two-dimensional view.
 
 #### Keep the data behind the figure
@@ -2476,28 +2478,44 @@ plot_landscape_surface(
 
 #### Structure Strip (Gallery)
 
-Renders a horizontal gallery of atomic structures below the energy profile:
+Use the [five-site example](https://chemparseplot.rgoswami.me/tutorials/neb-corpus) to create `cluster/readcon.db`. Each entry in
+the last band carries both the energy and the positions. The code
+below marks the two endpoints and the highest interior image, then
+draws those three structures in the same order.
 
 ```python
-from chemparseplot.plot.neb import plot_structure_strip
+import matplotlib.pyplot as plt
+import numpy as np
+from chemparseplot.parse.eon.neb_history import read_neb_history
+from chemparseplot.plot.neb import plot_neb_profile, plot_structure_strip
 
-fig, (ax_energy, ax_struct) = plt.subplots(
-    2, 1, figsize=(7, 6), height_ratios=[3, 1]
+last = read_neb_history("cluster/readcon.db")[-1]
+image, rc, energy, force, _ = last.profile()
+peak = 1 + int(np.argmax(energy[1:-1]))
+selected = [0, peak, len(image) - 1]
+fig, (profile, strip) = plt.subplots(
+    2, 1, figsize=(7, 5), height_ratios=[3, 2], layout="constrained"
 )
-
-plot_neb_profile(rc, energy, f_para, ax=ax_energy)
+plot_neb_profile(rc, energy, force, ax=profile)
+colours = ["#16656D", "#A83B1D", "#47377E"]
+profile.scatter(rc[selected], energy[selected], color=colours, zorder=12)
 plot_structure_strip(
-    ax_struct,
-    atoms_list=[atoms_list[0], atoms_list[peak], atoms_list[-1]],
-    labels=["Reactant", f"Image {peak}", "Product"],
-    zoom=0.3,
-    rotation="0x,90y,0z",
-    theme_color="black",
-    max_cols=6,
-    renderer="spheres",
+    strip, [last.atoms[i] for i in selected],
+    labels=[f"Image {i}\n{energy[i]:.3f} eV" for i in selected],
+    label_colors=colours, sublabel_weight="normal",
+    rotation="principal", uniform_scale=True, renderer="spheres",
 )
 fig.savefig("structures.pdf")
 ```
+
+The middle panel shows image 7 at 0.623 eV. A shared projection
+(`rotation`"principal"`) keeps the camera still. A shared length scale
+(=uniform_scale=True`) means you can compare a distance across panels
+with a ruler. Leave it off to fit each structure to its own panel.
+
+![A five-site cluster changes shape along a path of fifteen images. Image 7 lies at the peak in the energy profile.](/_figures/interactive/pentamer-web.png)
+
+*Select image 7 on the interactive map to compare the geometry with its position on the full energy surface. Height shows the fitted energy. The line through the images uses the measured values.*
 
 #### Inset Structure Annotation
 
@@ -3289,6 +3307,29 @@ the model gives one), a `SearchHistory` with the standard series names, or a
 ### See also
 
 - [Create Publication-quality Figures](https://chemparseplot.rgoswami.me/howto/create_neb_figures)
+
+### Locate the forces in a ChemGP comparison
+
+A ChemGP comparison can record an energy at every step and a force
+only at selected steps. The force series and its step numbers stay
+paired. Plot them as points so that a gap in the record stays visible.
+
+```python
+import matplotlib.pyplot as plt
+from chemparseplot.parse.chemgp_jsonl import parse_comparison_jsonl
+
+comparison = parse_comparison_jsonl("comparison.jsonl")
+fig, ax = plt.subplots()
+for method, trace in comparison.traces.items():
+    if trace.forces is not None:
+        ax.scatter(trace.force_steps, trace.forces, label=method)
+ax.set(xlabel="Optimizer step", ylabel="Force norm")
+fig.savefig("force-samples.pdf")
+```
+
+For forces of 0.3 and 0.0 recorded at steps 7 and 13,
+`trace.force_steps` contains `[7, 13]`. Steps with no reported
+force leave no point. The zero at step 13 is a measurement.
 
 ## How-to: Read and Plot QMCPACK Output
 
