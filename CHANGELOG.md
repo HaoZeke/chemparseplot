@@ -2,6 +2,14 @@
 
 <!-- towncrier release notes start -->
 
+## [1.18.1](https://github.com/HaoZeke/chemparseplot/tree/v1.18.1) - 2026-12-19
+
+### Fixed
+
+- Restore the four imports used by the [OTGPD](https://github.com/TheochemUI/otgpd_repro) and [GPR and Sella](https://github.com/TheochemUI/gpr_sella_repro) calculations. The wrappers call the current rgpycrumbs routines for fragment analysis, IRA matching and spline interpolation. They preserve all five fragment results, the strict Hausdorff cutoff and the 100-point spline default.
+- Install ASE, SciPy and a version of rgpycrumbs that applies the IRA rotation to row vectors with the `compute` extra. The [installation guide](https://chemparseplot.rgoswami.me/howto/install.html) maps each archived import to its current equivalent.
+- Keep one permalink for each table and equation. The manual includes a searchable bibliography, reader controls and the five-site viewer. Citation links and tables also survive export to plain text.
+
 ## [1.18.0](https://github.com/HaoZeke/chemparseplot/tree/v1.18.0) - 2026-12-19
 
 ### Added
