@@ -24,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
+from chemparseplot._geometry import path_distance, row_norms
 from chemparseplot.parse.surrogate.gpr_optim import project_on_path, sha256_file
 from chemparseplot.parse.surrogate.model import (
     AcquisitionEvent,
@@ -66,7 +67,7 @@ def _band_length(frames) -> int:
 
 
 def _fmax(forces: np.ndarray) -> float:
-    return float(np.linalg.norm(forces, axis=1).max())
+    return float(row_norms(forces).max())
 
 
 def parse_mlneb_run(
@@ -105,9 +106,7 @@ def parse_mlneb_run(
     for k in range(len(pred) // n):
         frames = pred[k * n : (k + 1) * n]
         pos = np.array([a.positions.ravel() for a in frames])
-        coord = np.concatenate(
-            [[0.0], np.cumsum(np.linalg.norm(np.diff(pos, axis=0), axis=1))]
-        )
+        coord = path_distance(pos)
         energy = np.array([a.get_potential_energy() for a in frames])
         sigma = np.array(
             [a.info.get("results", {}).get("uncertainty", np.nan) for a in frames]

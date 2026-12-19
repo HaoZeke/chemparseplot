@@ -18,6 +18,7 @@ import polars as pl
 from ase import Atoms
 
 from chemparseplot import please_cite
+from chemparseplot._geometry import row_norms
 
 # A finite-difference gradient along the path needs two samples.
 _MIN_GRADIENT_POINTS = 2
@@ -201,7 +202,7 @@ def compute_synthetic_gradients(
     lengths = np.hypot(np.diff(rmsd_r), np.diff(rmsd_p))
     dr = _arc_derivative(rmsd_r, lengths)
     dp = _arc_derivative(rmsd_p, lengths)
-    norm_ds = np.sqrt(dr**2 + dp**2)
+    norm_ds = row_norms(np.column_stack((dr, dp)))
     norm_ds[norm_ds == 0] = 1.0
     tr = dr / norm_ds
     tp = dp / norm_ds

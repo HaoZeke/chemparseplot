@@ -21,7 +21,9 @@ import re
 from pathlib import Path
 
 import numpy as np
+from rgsafemath import blue_norm2, dot2
 
+from chemparseplot._geometry import path_distance, row_norms
 from chemparseplot.parse.surrogate.model import (
     AcquisitionEvent,
     BandHistory,
@@ -302,14 +304,21 @@ def project_on_path(
     """
     out = np.empty(len(points))
     dist = np.empty(len(points))
+    segments = np.diff(path, axis=0)
+    lengths = row_norms(segments)
+    directions = np.divide(
+        segments,
+        lengths[:, None],
+        out=np.zeros_like(segments, dtype=float),
+        where=lengths[:, None] > 0,
+    )
     for i, p in enumerate(points):
         best, bs = np.inf, 0.0
-        for j in range(len(path) - 1):
-            a, b = path[j], path[j + 1]
-            ab = b - a
-            den = float(ab @ ab)
-            t = 0.0 if den == 0 else float(np.clip((p - a) @ ab / den, 0.0, 1.0))
-            d = float(np.linalg.norm(p - (a + t * ab)))
+        for j, length in enumerate(lengths):
+            delta = p - path[j]
+            along = dot2(delta, directions[j])
+            t = 0.0 if length == 0 else min(max(along, 0.0), length) / length
+            d = blue_norm2(delta - t * segments[j])
             if d < best:
                 best, bs = d, coord[j] + t * (coord[j + 1] - coord[j])
         out[i], dist[i] = bs, best
@@ -410,8 +419,7 @@ def _band_history(band, obs, events) -> BandHistory:
     energy = np.asarray(band.energies, dtype=float)
     ci = band.summary.get("max_energy_image")
     ci = None if ci is None or not np.isfinite(ci) else int(ci)
-    step = np.linalg.norm(np.diff(pos, axis=0), axis=1)
-    coord = np.concatenate([[0.0], np.cumsum(step)])
+    coord = path_distance(pos)
     true_e = np.full(n, np.nan)
     true_f = np.full(n, np.nan)
     points = None
@@ -419,8 +427,8 @@ def _band_history(band, obs, events) -> BandHistory:
         train_pos = obs.positions.reshape(len(obs), -1)
         train_energy = obs.energies
         train_grad = obs.gradients.reshape(len(obs), -1)
-        fmax = np.linalg.norm(obs.gradients, axis=2).max(axis=1)
-        d = np.linalg.norm(train_pos[:, None, :] - pos[None], axis=2)
+        fmax = row_norms(obs.gradients).max(axis=1)
+        d = row_norms(train_pos[:, None, :] - pos[None])
         nearest = d.argmin(axis=0)
         hit = d.min(axis=0) < MATCH_TOLERANCE
         true_e[hit] = train_energy[nearest[hit]]

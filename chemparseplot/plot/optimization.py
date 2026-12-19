@@ -24,6 +24,7 @@ import numpy as np
 import polars as pl
 from matplotlib.gridspec import GridSpec
 from matplotlib.layout_engine import ConstrainedLayoutEngine
+from rgsafemath import blue_norm2, dot2
 
 from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.plot.journal import (
@@ -944,7 +945,7 @@ def plot_dimer_mode_evolution(
         return
 
     ref = mode_vectors[-1].ravel()
-    ref_norm = np.linalg.norm(ref)
+    ref_norm = blue_norm2(ref)
     if ref_norm < 1e-12:  # noqa: PLR2004
         return
 
@@ -952,9 +953,9 @@ def plot_dimer_mode_evolution(
     dots = []
     for mv in mode_vectors:
         v = mv.ravel()
-        vnorm = np.linalg.norm(v)
+        vnorm = blue_norm2(v)
         if vnorm > 1e-12:  # noqa: PLR2004
-            dots.append(abs(np.dot(v / vnorm, ref)))
+            dots.append(abs(dot2(v / vnorm, ref)))
         else:
             dots.append(0.0)
 

@@ -38,7 +38,9 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter, LogLocator
+from rgsafemath import blue_norm2
 
+from chemparseplot._geometry import row_norms
 from chemparseplot.parse.surrogate.cases import CaseBoard
 from chemparseplot.parse.surrogate.model import (
     BandHistory,
@@ -762,7 +764,7 @@ def _strip_entries(band, structures, n_structures, locate):
     out = []
     saddle_is_ci = (
         band.saddle is not None
-        and np.linalg.norm(band.saddle - final.positions[ci]) < _SAME_GEOMETRY
+        and blue_norm2(band.saddle - final.positions[ci]) < _SAME_GEOMETRY
     )
     for i in idx:
         if i == 0:
@@ -787,7 +789,7 @@ def _critical_labels(band, snap):
     saddle_is_ci = (
         band.saddle is None
         or snap.positions is None
-        or np.linalg.norm(band.saddle - snap.positions[ci]) < _SAME_GEOMETRY
+        or blue_norm2(band.saddle - snap.positions[ci]) < _SAME_GEOMETRY
     )
     out = [("R", snap.coordinate[0], snap.energy[0])]
     out.append(
@@ -863,7 +865,7 @@ def reduced_coordinates(band: BandHistory):
     n_atoms = final.positions.shape[1] // 3
 
     def rmsd(x, ref):
-        return np.linalg.norm(x - ref, axis=-1) / np.sqrt(n_atoms)
+        return row_norms(x - ref) / np.sqrt(n_atoms)
 
     ra = rmsd(final.positions, final.positions[0])
     rb = rmsd(final.positions, final.positions[-1])
@@ -893,8 +895,8 @@ def rmsd_gradients(positions, grads, ref_a, ref_b):
         cols = []
         for ref in (ref_a, ref_b):
             d = x - ref
-            norm = np.linalg.norm(d)
-            cols.append(d / (root_n * norm) if norm > 0 else np.zeros_like(d))
+            norm = blue_norm2(d)
+            cols.append((d / norm) / root_n if norm > 0 else np.zeros_like(d))
         out[i] = np.linalg.lstsq(np.column_stack(cols), g, rcond=1e-6)[0]
     return out[:, 0], out[:, 1]
 
@@ -1009,7 +1011,7 @@ def plot_reduced_landscape(
     root_n = np.sqrt(n_atoms)
 
     def rmsd(x, ref):
-        return np.linalg.norm(x - ref, axis=-1) / root_n
+        return row_norms(x - ref) / root_n
 
     pts = band.points
     z_obs = convert_energy(pts.energy - final.energy[0], energy_unit)
