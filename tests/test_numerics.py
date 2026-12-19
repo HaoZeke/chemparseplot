@@ -145,3 +145,34 @@ def test_sella_matches_the_requested_force_and_uses_each_frame_once():
     ]
     selected = get_unique_frames(trajectory, logs)
     assert [index for index, _ in selected] == [1, 0, 2]
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1e200])
+def test_orca_rmsd_uses_the_number_of_atoms(scale):
+    from chemparseplot.parse.orca.neb.opi_parser import _calculate_rmsd
+
+    reference = Atoms("H2", positions=np.zeros((2, 3)))
+    other = Atoms("H2", positions=np.array([[3, 0, 0], [0, 4, 0]]) * scale)
+    with np.errstate(over="raise", under="raise"):
+        rmsd = _calculate_rmsd(reference, other)
+    assert rmsd / scale == pytest.approx(5 / math.sqrt(2), rel=1e-15)
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1e200])
+def test_descriptor_separations_and_neighbours(scale):
+    from chemparseplot._geometry import pairwise_distances
+    from chemparseplot.plot.disconnectivity import dedup, knn_graph
+    from chemparseplot.plot.landscape import median_sigma
+
+    matrix = np.array([[0, 0], [0, 3], [4, 0]], dtype=float) * scale
+    with np.errstate(over="raise", under="raise"):
+        distances = pairwise_distances(matrix[:, ::-1], matrix[1:, ::-1])
+        sigma = median_sigma(matrix, np.random.default_rng(123))
+        graph = knn_graph(matrix, k=1)
+        keep = dedup(matrix, [1, 2, 0], 3.5 * scale)
+    np.testing.assert_allclose(distances / scale, [[3, 4], [0, 5], [5, 0]], rtol=1e-15)
+    assert sigma / scale == pytest.approx(4, rel=1e-15)
+    np.testing.assert_array_equal(graph.toarray() > 0, [[0, 1, 1], [1, 0, 0], [1, 0, 0]])
+    np.testing.assert_array_equal(keep, [2, 0])
+    np.testing.assert_array_equal(knn_graph(matrix).diagonal(), [0, 0, 0])
+    assert pairwise_distances(matrix[:0], matrix).shape == (0, 3)
