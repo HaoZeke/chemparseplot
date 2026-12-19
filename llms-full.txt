@@ -1874,11 +1874,121 @@ The result is an `OrcaNebResult`. Both `band.energies` and
 
 Source: https://chemparseplot.rgoswami.me/howto/parse_eon_neb
 
-### Problem
+### Which geometry goes with the peak?
 
-You have eOn NEB output (CON/DAT file pairs) and want to extract energies, RMSD coordinates, and gradients for plotting.
+A nudged elastic band (NEB) stores a sequence of structures for each
+optimisation step. Use the bead number within a band to connect an
+energy to its geometry. The bead at the top can change as the band
+relaxes.
 
-### Solution
+![The maximum at image 7, marked in orange, matches the central geometry below the curve. The two endpoints have the same energy.](/_figures/chemparseplot/structures-web.png)
+
+*The three markers select frames from the final band of a five-site rearrangement. Each frame carries its own energy and atom positions.*
+
+#### Read complete bands
+
+Use `chemparseplot[plot,neb,compute]`. The [five-site tutorial](https://chemparseplot.rgoswami.me/tutorials/neb-corpus)
+produces `cluster/readcon.db`. A job corpus can also contain other
+trajectories. The history reader selects the stamped NEB frames and
+orders them by band and bead number.
+
+```python
+import numpy as np
+from chemparseplot.parse.eon.neb_history import read_neb_history, history_to_landscape_df
+
+source = "cluster/readcon.db"
+bands = read_neb_history(source)
+last = bands[-1]
+image, distance, energy, force, curvature = last.profile()
+peak = 1 + int(np.argmax(energy[1:-1]))
+geometry = last.atoms[peak]
+print(len(bands), len(image), peak, len(geometry), round(float(energy[peak]), 6))
+```
+
+```text
+26 15 7 5 0.623232
+```
+
+That is 26 bands of 15 images. Image 7 has five atoms and lies
+0.623232 eV above the reactant. The rows give bead number, path
+length in Å, relative energy in eV, parallel force in eV/Å and the
+lowest eigenvalue when recorded. Missing interior force values
+remain NaN. A missing energy raises an error.
+
+Use the same reader for stamped CON frames or the sequence returned
+by `neb.path_frames()` in pyeonclient. If two runs share band numbers,
+pass the trajectory IDs for one run in `trajectory_ids`.
+
+#### Map all bands to the same endpoints
+
+```python
+df = history_to_landscape_df(bands)
+print(df.height, df["step"].n_unique())
+```
+
+```text
+390 26
+```
+
+The energy zero is the final reactant. Keep atom IDs fixed for
+this rearrangement. Permuting the sites would make the two
+endpoints almost indistinguishable. The [figure guide](https://chemparseplot.rgoswami.me/howto/create_neb_figures) shows how
+to overlay the last band on the fitted surface.
+
+#### Select individual frames
+
+The example stores one trajectory per band. Use `last.trajectory`
+to select the frames by their corpus key. The iterator opens the
+database read-only and decodes selected frames in index order.
+For a trajectory containing several bands, `last.frames` selects
+just the frames for that band.
+
+```python
+from chemparseplot.parse.eon.con_io import iter_corpus_frames
+from chemparseplot.parse.eon.frame_series import energies_from_frames
+
+frames = list(iter_corpus_frames(source, trajectory=last.trajectory, require_energy=True))
+energies = energies_from_frames(frames)
+np.testing.assert_allclose(energies, last.energy)
+```
+
+The frame reader converts the energy to eV using the declared
+units. Compare it with `last.energy`, which retains the absolute
+scale. Use `last.relative` for a profile.
+
+#### Plot a sequence in memory
+
+When frames already exist as `readcon.ConFrame` (for example
+`neb.path_frames()` from pyeonclient, or a multi-frame CON read with
+`readcon`), build plot series without re-reading job directories:
+
+```python
+from chemparseplot.parse.eon.frame_series import (
+    energies_from_frames,
+    neb_path_arrays,
+    min_trajectory_from_frames,
+    dimer_trajectory_from_frames,
+)
+
+energies = energies_from_frames(frames)
+path = neb_path_arrays(frames)  # atoms_list, energies, optional NEB stamps
+# min_traj = min_trajectory_from_frames(frames)
+# dimer_traj = dimer_trajectory_from_frames(frames)
+```
+
+Send the frames to rgpycrumbs for a profile in `1d.pdf`.
+
+```python
+from rgpycrumbs.eon import plot
+
+plot(frames, kind="neb", plot_type="profile", output_file="1d.pdf")
+```
+
+### Legacy paired CON and DAT files
+
+When the CON frames lack the NEB stamps, use the paired DAT tables
+to supply the profile. Keep each trajectory with the table for the
+same step.
 
 #### Load Structures and Compute RMSD
 
@@ -1970,10 +2080,10 @@ On subsequent runs, the function loads from `landscape_cache.parquet` and valida
 Add data from other NEB runs to improve landscape surface fits:
 
 ```python
-from ase.io import read as ase_read
+from chemparseplot.parse.eon.con_io import read_con_as_ase
 
-ref_atoms = ase_read("reactant.con")
-prod_atoms = ase_read("product.con")
+ref_atoms = read_con_as_ase("reactant.con")[0]
+prod_atoms = read_con_as_ase("product.con")[0]
 
 df = aggregate_neb_landscape_data(
     all_dat_paths=dat_paths,
@@ -1988,7 +2098,7 @@ df = aggregate_neb_landscape_data(
 )
 ```
 
-Augmented paths get `step`-1= in the DataFrame, distinguishing them from the primary path.
+Augmented paths get `step=-1` in the DataFrame, distinguishing them from the primary path.
 
 #### Compute 1D Profile RMSD
 
@@ -1997,7 +2107,7 @@ For simple energy profiles (no landscape), compute RMSD from reactant only:
 ```python
 from chemparseplot.parse.eon.neb import compute_profile_rmsd
 
-atoms_list = ase_read("neb.con", index=":")
+atoms_list = read_con_as_ase("neb.con")
 df_profile = compute_profile_rmsd(
     atoms_list,
     cache_file=Path("profile_cache.parquet"),
@@ -2039,53 +2149,6 @@ The aggregated DataFrame uses this schema:
 - [eOn NEB API Reference](https://chemparseplot.rgoswami.me/reference/eon_neb_api)
 - [How-to: Create Publication NEB Figures](https://chemparseplot.rgoswami.me/howto/create_neb_figures)
 - [How-to: Parse ORCA NEB Calculations](https://chemparseplot.rgoswami.me/howto/parse_orca_neb)
-
-#### In-memory ConFrame sequences (object plot)
-
-When frames already exist as `readcon.ConFrame` (for example
-`neb.path_frames()` from pyeonclient, or a multi-frame CON read with
-`readcon`), build plot series without re-reading job directories:
-
-```python
-from chemparseplot.parse.eon.frame_series import (
-    energies_from_frames,
-    neb_path_arrays,
-    min_trajectory_from_frames,
-    dimer_trajectory_from_frames,
-)
-
-energies = energies_from_frames(frames)
-path = neb_path_arrays(frames)  # atoms_list, energies, optional NEB stamps
-# min_traj = min_trajectory_from_frames(frames)
-# dimer_traj = dimer_trajectory_from_frames(frames)
-```
-
-Wire into rgpycrumbs with:
-
-```python
-from rgpycrumbs.eon import plot
-
-plot(frames, kind="neb", plot_type="profile", output_file="1d.pdf")
-```
-
-#### Frames from a stored corpus
-
-A `readcon-db` corpus stores frames under trajectory and frame indices.
-`iter_corpus_frames` opens that corpus read-only and decodes selected frames
-as they are consumed. This example selects trajectory 9 and requires an
-energy for each frame:
-
-```python
-from chemparseplot.parse.eon.con_io import iter_corpus_frames
-from chemparseplot.parse.eon.frame_series import energies_from_frames
-
-frames = list(iter_corpus_frames("observations.lmdb", trajectory=9, require_energy=True))
-energies = energies_from_frames(frames)
-```
-
-The frames follow increasing frame index within the selected trajectory.
-`energies` contains one value in eV per frame, converted from its declared
-energy unit. Ordinary CON file helpers read files without opening a corpus.
 
 ## How-to: Read gpridge NEB Bands and HDF5 Band Files
 
@@ -2280,20 +2343,271 @@ rgpycrumbs eon plt-con traj.xyz -o xyz_profile.pdf
 
 Source: https://chemparseplot.rgoswami.me/howto/create_neb_figures
 
-### Problem
+### Which atoms move at the barrier?
 
-In a Diels–Alder reaction the two new bonds can change length at
-different rates. Pick the image with the highest energy and compare
-its structure to the endpoints. Start with one band, then decide
-whether you need a landscape as well.
+The two ends of this band have the same energy. Follow the red and
+yellow sites along the strip. At image 3 they lose contact. By
+image 12 the two blue sites have become neighbours. Where does
+the energy reach its maximum?
 
-![Four Diels–Alder energy profiles accompany the structure of the cycloaddition and its two forming bonds.](/_figures/atlas/reaction-web.png)
+![Fifteen images cross a red ridge between two blue minima. The diamond at image 7 lines up with the middle of three views of the cluster.](/_figures/rgpycrumbs/cluster-rotation/plan-web.png)
 
-*Match the forming bonds to their positions on the last energy profile.*
+*The diamond sits 0.623 eV above the reactant. The line connects the final band. The Gaussian process fits all 390 observations. The three broken contours mark relative variance at 0.05, 0.50 and 0.95.*
+
+[Turn the cluster at image 7](https://chemparseplot.rgoswami.me/pentamer.html) or
+[open the height view](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/fdbe161d8b71d537e093465251c7ced1abb15a3e/rgpycrumbs/cluster-rotation/height.pdf). With a contact cutoff of 1.32 Å the two
+exchanges fall on opposite sides of the highest image. The colour
+extends over the entire plane, including the region where the model
+extrapolates. Read the energy at an image from the band itself.
+
+#### Draw the map from readcon-db
+
+Use the [rgpycrumbs source release](https://github.com/HaoZeke/rgpycrumbs/tree/v1.18.1) and [uv](https://docs.astral.sh/uv/). Run these commands from the
+root of the checkout, choosing fresh directories for `cluster` and
+`atlas`. The first command computes 26 bands and records the atom IDs,
+positions, energies and parallel forces in `cluster/readcon.db`.
+The second reads that database and writes both views from one fit.
+
+```bash
+uv run --script examples/neb/cluster_rotation.py cluster
+uvx --from 'rgpycrumbs==1.18.1' rgpycrumbs eon plt-neb \
+  --corpus cluster/readcon.db --surface-type grad_imq \
+  --field-noise 0.00001 --fixed-scale --rbf-smoothing .075 \
+  --color-by-id --title 'Five sites exchange places' \
+  --contact-cutoff 1.32 --atlas-dir atlas
+```
+
+Open `atlas/index.html` offline. The print files are `atlas/plan.pdf`
+and `atlas/height.pdf`. For the numbers behind the figure, compare
+`atlas/path.csv` with the field and variance in `atlas/field.npz`.
+The [five-site tutorial](https://chemparseplot.rgoswami.me/tutorials/neb-corpus) shows how to fit the same map in Python.
+
+### Structure Rendering
+
+#### Structure Strip (Gallery)
+
+To place three structures below the energy profile, use
+`chemparseplot[plot,neb,compute]` and the same `cluster/readcon.db`.
+Each entry in the last band carries both energy and coordinates.
+Select the two endpoints and the highest interior image.
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+from chemparseplot.parse.eon.neb_history import read_neb_history
+from chemparseplot.plot.neb import plot_neb_profile, plot_structure_strip
+
+last = read_neb_history("cluster/readcon.db")[-1]
+image, rc, energy, force, _ = last.profile()
+peak = 1 + int(np.argmax(energy[1:-1]))
+selected = [0, peak, len(image) - 1]
+fig, (profile, strip) = plt.subplots(
+    2, 1, figsize=(7, 5), dpi=240, height_ratios=[3, 2], layout="constrained"
+)
+plot_neb_profile(rc, energy, force, ax=profile)
+colours = ["#16656D", "#A83B1D", "#47377E"]
+profile.scatter(
+    rc[selected], energy[selected], color=colours, s=70,
+    edgecolors="white", linewidths=0.9, zorder=22,
+)
+plot_structure_strip(
+    strip, [last.atoms[i] for i in selected],
+    labels=[f"Image {i}\n{energy[i]:.3f} eV" for i in selected],
+    label_colors=colours, sublabel_weight="normal",
+    rotation="principal", uniform_scale=True, renderer="spheres",
+)
+fig.savefig("structures.pdf")
+```
+
+The middle panel shows image 7 at 0.623 eV. A shared projection
+(`rotation`"principal"`) keeps the camera still. A shared length scale
+(=uniform_scale=True`) means you can compare a distance across panels
+with a ruler. Leave it off to fit each structure to its own panel.
+
+![A profile of fifteen measured energies. The teal and purple endpoints and the orange peak at image 7 match the three structures below the curve.](/_figures/chemparseplot/structures-web.png)
+
+*The peak lies 0.623 eV above the two equal-energy endpoints. Open the figure for the printable PDF.*
+
+#### Inset Structure Annotation
+
+To label a fourth image, add this block immediately before the
+`fig.savefig` call. The arrow and the inset use the same frame index.
+
+```python
+from chemparseplot.plot.neb import plot_structure_inset
+
+i = 3
+plot_structure_inset(
+    profile, last.atoms[i], x=rc[i], y=energy[i],
+    xybox=(40, 40), rad=0.3, zoom=0.4,
+    rotation="0x,90y,0z", renderer="spheres",
+)
+```
+
+#### xyzrender Backend
+
+For a molecular band install the `xyzrender` extra. To draw bonds,
+replace the strip call with the following. For a standalone labelled
+PNG see [Structure render](https://chemparseplot.rgoswami.me/reference/structure_render).
+
+```python
+plot_structure_strip(
+    strip, [last.atoms[i] for i in selected],
+    labels=["Reactant", f"Image {peak}", "Product"],
+    rotation="principal", renderer="xyzrender",
+)
+```
+
+### 2D Landscape Surfaces
+
+```mermaid
+flowchart LR
+  RMSD[RMSD-A / RMSD-B] --> PROJ{project_path?}
+  PROJ -->|true| SD["(s, d) valley"]
+  PROJ -->|false| RAW["raw RMSD axes"]
+  SD --> FIT[Surface fit]
+  RAW --> FIT
+  CFG[SurfaceFitConfig] --> FIT
+  FIT --> CONT[contourf + variance]
+  CONT --> STRIP[optional structure strip]
+```
+
+> **Tip:** Prefer `SurfaceFitConfig` / TOML keys over ad-hoc kwargs when wiring
+> suite plots. `auto_thin` stays **off** unless dense movies force it.
+
+#### Gradient-Enhanced Matern (Default)
+
+To customise the axes, read the same database and transform all
+bands to a common pair of endpoints. The final band supplies the
+path drawn over the surface. Its colours use the same normalisation.
+This example uses a Matérn kernel. The map above uses an inverse
+multiquadric kernel. Both use the JAX backend in double precision.
+
+```python
+import matplotlib.pyplot as plt
+from chemparseplot.parse.eon.neb_history import history_to_landscape_df, read_neb_history
+from chemparseplot.plot.neb import plot_landscape_surface, plot_landscape_path_overlay
+
+df = history_to_landscape_df(read_neb_history("cluster/readcon.db"))
+fig, ax = plt.subplots(figsize=(5.37, 5.37), dpi=200)
+
+surface = plot_landscape_surface(
+    ax,
+    rmsd_r=df["r"].to_numpy(),
+    rmsd_p=df["p"].to_numpy(),
+    grad_r=df["grad_r"].to_numpy(),
+    grad_p=df["grad_p"].to_numpy(),
+    z_data=df["z"].to_numpy(),
+    step_data=df["step"].to_numpy(),
+    method="grad_matern",
+    show_pts=True,
+    variance_threshold=0.50,
+    project_path=True,       # reaction valley projection
+)
+
+latest = df.filter(df["step"] == df["step"].max())
+plot_landscape_path_overlay(
+    ax,
+    r=latest["r"].to_numpy(), p=latest["p"].to_numpy(), z=latest["z"].to_numpy(),
+    norm=surface.norm,
+    cmap="ruhi_diverging",   # the surface's default map
+    z_label="Energy (eV)",
+    project_path=True,
+)
+fig.savefig("landscape.pdf")
+```
+
+#### Gradient-Enhanced IMQ
+
+For very large NEB histories, `grad_imq` can switch to Nystrom approximation
+above the suite threshold. Dense **single-ended** force-eval movies are a
+different problem: prefer opt-in thinning (below) rather than always thinning.
+
+```python
+plot_landscape_surface(
+    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
+    method="grad_imq",
+    n_inducing=200,          # number of inducing points for Nystrom
+)
+```
+
+#### Dense clouds: `SurfaceFitConfig` / `auto_thin` (default off)
+
+eOn `write_movies` can dump every force evaluation. On `100+` nearly collinear
+points, GradientIMQ may raise
+`ValueError: Surface prediction produced no finite values for contourf`.
+Thinning is **opt-in** so historical calls stay unchanged.
+
+```python
+from chemparseplot.plot.neb import SurfaceFitConfig, plot_landscape_surface
+
+# TOML-friendly mapping (same keys as rgpycrumbs plot.toml)
+cfg = SurfaceFitConfig.from_mapping({
+    "auto_thin": True,
+    "max_surface_points": 64,
+})
+
+plot_landscape_surface(
+    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
+    method="grad_imq",
+    surface_fit=cfg,
+)
+# Equivalent kwargs: auto_thin=True, max_surface_points=64
+```
+
+When enabled, only the GP **training** set is subsampled (first/last + evenly
+spaced intermediates). Path scatter and viewport still use the full cloud.
+
+From the CLI suite, set the same keys in plot TOML (not CLI flags):
+
+```toml
+[shared]
+auto_thin = true
+max_surface_points = 64
+```
+
+#### Standard RMSD Axes (No Projection)
+
+Set `project_path=False` to plot in raw (RMSD-R, RMSD-P) coordinates:
+
+```python
+plot_landscape_surface(
+    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
+    project_path=False,
+)
+ax.set_xlabel(r"RMSD from Reactant ($\AA$)")
+ax.set_ylabel(r"RMSD from Product ($\AA$)")
+```
+
+#### Extra Points on the Surface
+
+Plot additional structures (saddle points, local minima) on the landscape:
+
+```python
+import numpy as np
+
+extra = np.array([
+    [sp_rmsd_r, sp_rmsd_p],
+    [min_rmsd_r, min_rmsd_p],
+])
+
+plot_landscape_surface(
+    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
+    extra_points=extra,
+)
+```
 
 ### 1D Energy Profiles
 
 #### Journal Profile
+
+For a legacy eOn calculation, the Diels–Alder example pairs a
+CON trajectory with a separate table of energies and forces.
+Compare the two forming bonds at the highest image.
+
+![Four Diels–Alder energy profiles accompany the structure of the cycloaddition and its two forming bonds.](/_figures/atlas/reaction-web.png)
+
+*Match the forming bonds to their positions on the last energy profile.*
 
 Run the example in a checkout of [the rgpycrumbs Diels–Alder data](https://github.com/HaoZeke/rgpycrumbs/tree/de87b87a6d6781fd59cb842ef33adf2fa7c98a9e/docs/orgmode/tutorials/data/diels_alder).
 The table gives the image number, cumulative path length in angstrom,
@@ -2388,219 +2702,6 @@ plot_eigenvalue_path(
     alpha=0.8,
     zorder=10,
     grid_color="white",    # horizontal zero-line color
-)
-```
-
-### 2D Landscape Surfaces
-
-```mermaid
-flowchart LR
-  RMSD[RMSD-A / RMSD-B] --> PROJ{project_path?}
-  PROJ -->|true| SD["(s, d) valley"]
-  PROJ -->|false| RAW["raw RMSD axes"]
-  SD --> FIT[Surface fit]
-  RAW --> FIT
-  CFG[SurfaceFitConfig] --> FIT
-  FIT --> CONT[contourf + variance]
-  CONT --> STRIP[optional structure strip]
-```
-
-> **Tip:** Prefer `SurfaceFitConfig` / TOML keys over ad-hoc kwargs when wiring
-> suite plots. `auto_thin` stays **off** unless dense movies force it.
-
-#### Gradient-Enhanced Matern (Default)
-
-For several iterations, take `df` from [the eOn reader](https://chemparseplot.rgoswami.me/howto/parse_eon_neb).
-The last iteration supplies the path over the surface. Both layers
-use the same colour scale and the same projection.
-
-```python
-import matplotlib.pyplot as plt
-from chemparseplot.plot.neb import plot_landscape_surface, plot_landscape_path_overlay
-
-fig, ax = plt.subplots(figsize=(5.37, 5.37), dpi=200)
-
-surface = plot_landscape_surface(
-    ax,
-    rmsd_r=df["r"].to_numpy(),
-    rmsd_p=df["p"].to_numpy(),
-    grad_r=df["grad_r"].to_numpy(),
-    grad_p=df["grad_p"].to_numpy(),
-    z_data=df["z"].to_numpy(),
-    step_data=df["step"].to_numpy(),
-    method="grad_matern",
-    show_pts=True,
-    variance_threshold=0.05,
-    project_path=True,       # reaction valley projection
-)
-
-latest = df.filter(df["step"] == df["step"].max())
-plot_landscape_path_overlay(
-    ax,
-    r=latest["r"].to_numpy(), p=latest["p"].to_numpy(), z=latest["z"].to_numpy(),
-    norm=surface.norm,
-    cmap="ruhi_diverging",   # the surface's default map
-    z_label="Energy (eV)",
-    project_path=True,
-)
-```
-
-#### Gradient-Enhanced IMQ
-
-For very large NEB histories, `grad_imq` can switch to Nystrom approximation
-above the suite threshold. Dense **single-ended** force-eval movies are a
-different problem: prefer opt-in thinning (below) rather than always thinning.
-
-```python
-plot_landscape_surface(
-    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
-    method="grad_imq",
-    n_inducing=200,          # number of inducing points for Nystrom
-)
-```
-
-#### Dense clouds: `SurfaceFitConfig` / `auto_thin` (default off)
-
-eOn `write_movies` can dump every force evaluation. On `100+` nearly collinear
-points, GradientIMQ may raise
-`ValueError: Surface prediction produced no finite values for contourf`.
-Thinning is **opt-in** so historical calls stay unchanged.
-
-```python
-from chemparseplot.plot.neb import SurfaceFitConfig, plot_landscape_surface
-
-# TOML-friendly mapping (same keys as rgpycrumbs plot.toml)
-cfg = SurfaceFitConfig.from_mapping({
-    "auto_thin": True,
-    "max_surface_points": 64,
-})
-
-plot_landscape_surface(
-    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
-    method="grad_imq",
-    surface_fit=cfg,
-)
-# Equivalent kwargs: auto_thin=True, max_surface_points=64
-```
-
-When enabled, only the GP **training** set is subsampled (first/last + evenly
-spaced intermediates). Path scatter and viewport still use the full cloud.
-
-From the CLI suite, set the same keys in plot TOML (not CLI flags):
-
-```toml
-[shared]
-auto_thin = true
-max_surface_points = 64
-```
-
-#### Standard RMSD Axes (No Projection)
-
-Set `project_path=False` to plot in raw (RMSD-R, RMSD-P) coordinates:
-
-```python
-plot_landscape_surface(
-    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
-    project_path=False,
-)
-ax.set_xlabel(r"RMSD from Reactant ($\AA$)")
-ax.set_ylabel(r"RMSD from Product ($\AA$)")
-```
-
-#### Extra Points on the Surface
-
-Plot additional structures (saddle points, local minima) on the landscape:
-
-```python
-import numpy as np
-
-extra = np.array([
-    [sp_rmsd_r, sp_rmsd_p],
-    [min_rmsd_r, min_rmsd_p],
-])
-
-plot_landscape_surface(
-    ax, rmsd_r, rmsd_p, grad_r, grad_p, z_data,
-    extra_points=extra,
-)
-```
-
-### Structure Rendering
-
-#### Structure Strip (Gallery)
-
-Use the [five-site example](https://chemparseplot.rgoswami.me/tutorials/neb-corpus) to create `cluster/readcon.db`. Each entry in
-the last band carries both the energy and the positions. The code
-below marks the two endpoints and the highest interior image, then
-draws those three structures in the same order.
-
-```python
-import matplotlib.pyplot as plt
-import numpy as np
-from chemparseplot.parse.eon.neb_history import read_neb_history
-from chemparseplot.plot.neb import plot_neb_profile, plot_structure_strip
-
-last = read_neb_history("cluster/readcon.db")[-1]
-image, rc, energy, force, _ = last.profile()
-peak = 1 + int(np.argmax(energy[1:-1]))
-selected = [0, peak, len(image) - 1]
-fig, (profile, strip) = plt.subplots(
-    2, 1, figsize=(7, 5), dpi=240, height_ratios=[3, 2], layout="constrained"
-)
-plot_neb_profile(rc, energy, force, ax=profile)
-colours = ["#16656D", "#A83B1D", "#47377E"]
-profile.scatter(
-    rc[selected], energy[selected], color=colours, s=70,
-    edgecolors="white", linewidths=0.9, zorder=22,
-)
-plot_structure_strip(
-    strip, [last.atoms[i] for i in selected],
-    labels=[f"Image {i}\n{energy[i]:.3f} eV" for i in selected],
-    label_colors=colours, sublabel_weight="normal",
-    rotation="principal", uniform_scale=True, renderer="spheres",
-)
-fig.savefig("structures.pdf")
-```
-
-The middle panel shows image 7 at 0.623 eV. A shared projection
-(`rotation`"principal"`) keeps the camera still. A shared length scale
-(=uniform_scale=True`) means you can compare a distance across panels
-with a ruler. Leave it off to fit each structure to its own panel.
-
-![A profile of fifteen measured energies. The teal and purple endpoints and the orange peak at image 7 match the three structures below the curve.](/_figures/chemparseplot/structures-web.png)
-
-*The peak lies 0.623 eV above the two equal-energy endpoints. Open the figure for the printable PDF.*
-
-#### Inset Structure Annotation
-
-Place a structure image as an annotation on an energy profile:
-
-```python
-from chemparseplot.plot.neb import plot_structure_inset
-
-plot_structure_inset(
-    ax,
-    atoms=atoms_list[3],
-    x=rc[3],             # data x coordinate
-    y=energy[3],           # data y coordinate
-    xybox=(40, 40),          # offset in points
-    rad=0.3,                 # arrow curvature
-    zoom=0.4,
-    rotation="0x,90y,0z",
-    renderer="spheres",
-)
-```
-
-#### xyzrender Backend
-
-Install `chemparseplot[xyzrender]` for the xyzrender Python renderer.
-To select it explicitly, replace the strip call above with this one.
-
-```python
-plot_structure_strip(
-    ax_struct, [atoms_list[0], atoms_list[peak], atoms_list[-1]],
-    ["Reactant", f"Image {peak}", "Product"],
-    renderer="xyzrender",
 )
 ```
 
@@ -2814,7 +2915,7 @@ fitting a surface makes it easier to see the gaps in the sampling.
 
 #### Make the native grid
 
-Follow the [Landfold LJ38 example](https://github.com/lode-org/landfold/tree/main/examples/cosmo-lj38). Running `bash run.sh` in
+Follow the [Landfold LJ38 example](https://github.com/lode-org/landfold/tree/v0.4.0/examples/cosmo-lj38). Running `bash run.sh` in
 `examples/cosmo-lj38` projects the structures into `out/ts.proj` and
 writes `out/fes.csv`. To change the resolution, repeat just the
 histogram step from that directory.
@@ -2874,6 +2975,54 @@ sites, pass `surface_fit={"auto_thin": False}`. This sample consists
 of transition states. Inferring equilibrium populations or a barrier
 from their frequency would require additional information about the
 sampling weights.
+
+#### Use the Python result directly
+
+The [Landfold Python binding](https://landfold.rgoswami.me/downloads/v0.4.0/) can compute the grid in memory. Keep
+the provenance of the projected coordinates with the result. In this
+example the input is the two-column projection `out/ts.proj`. The run
+identifier comes from the SHA-256 digest of that file. Supply the
+producer's own protocol and run identifier for other inputs.
+
+```python
+import hashlib
+from pathlib import Path
+
+import landfold
+import numpy as np
+from chemparseplot.parse.landfold import load_fes_result
+
+source = Path("out/ts.proj")
+xy = np.loadtxt(source)
+digest = hashlib.sha256(source.read_bytes()).hexdigest()
+provenance = {
+    "schema": "landfold.provenance.v1",
+    "run_id": f"lj38:{digest[:16]}",
+    "input_digest": f"sha256:{digest}",
+    "engine_id": "landfold",
+    "protocol_family": "landfold.xy",
+    "protocol_major": 1,
+    "protocol_minor": 0,
+    "abi_layout_revision": 1,
+    "dlpack_major": 1,
+    "dlpack_minor": 0,
+}
+result = landfold.fes_xy_result(
+    xy, nx=80, ny=80, kt=0.168, metadata={"provenance": provenance},
+)
+native = load_fes_result(result)
+print(len(xy), native.density.shape, np.count_nonzero(native.density))
+print(native.metadata["provenance"]["input_digest"] == f"sha256:{digest}")
+```
+
+```text
+3451 (80, 80) 1208
+True
+```
+
+Pass `native` to either plot in place of `grid`. The four arrays
+agree with the CSV at its printed precision. The in-memory result
+retains the full precision of the bin centres, cost and density.
 
 #### Choose the field
 
@@ -6689,17 +6838,21 @@ The four channels are red green blue alpha (RGBA).
 | `kind` | `cluster`, `cell`, `instanton`, `neb`, or `snapshot`. |
 | `energies` | One energy per frame. The highest frame is the summit. |
 | `highlight` | Zero-based indices painted in Ruhi coral. |
-| `output` | Optional portable network graphics (PNG) path. |
-| `canvas` | Figure width in pixels. Panels share that width. |
+| `output` | Optional PNG path. The file stores the print resolution used for the caption. |
+| `canvas` | Width at 300 dpi, shared equally across panels. |
 | `element_colors` | Symbol to hex, `ELEMENT_COLORS` by default. |
 | `theme` | Caption face, ground, and ink. The default is ruhi. |
 
 The figure width is a Nature single column.
 The column is 89 mm at 300 dpi.
 Each panel takes the figure width divided by the panel count.
-xyzrender writes an SVG at that panel size.
-The PNG file is larger than the panel.
-xyzrender 0.3.8 pads each side by 20 px and scales the drawing into the rest.
+For xyzrender we draw the SVG at the panel size and request three
+raster pixels per layout pixel. A five-image strip fits five panels of
+210 pixels across the column. The saved PNG is 3,150 pixels wide at
+900 dpi, or 88.9 mm. A solvis panel drawn at the layout size carries
+300 dpi.
+
+The paton preset pads each side by 20 px and scales the drawing into the rest.
 A panel of 40 px or less would be blank, so it raises a `ValueError`.
 At the default width, a strip of 26 panels or more raises it.
 
@@ -6712,10 +6865,10 @@ The caption sits under each panel.
 Nature's final-submission guide sets figure text from 5 pt to 7 pt.
 Panel letters are the exception, at 8 pt.
 A caption is figure text, so its size stays inside that range.
-The caption reads the PNG pixel size.
-It also reads the dpi of that PNG.
-xyzrender 0.3.8 writes no dpi chunk.
-The dpi is then the print resolution times the measured scale.
+The caption uses the resolution recorded by the renderer. When the
+renderer supplies only pixels, we divide the raster width by the
+layout width and multiply by 300 dpi. At 900 dpi a seven-point em
+takes 87.5 pixels. Rounding down to 87 gives 6.96 pt.
 The largest size is 7 pt, rounded down to whole pixels.
 The smallest is 5 pt, rounded up to whole pixels.
 A caption takes the largest size at which it fits its panel.
@@ -6851,23 +7004,33 @@ These rules are the same for every system.
   The farther shell is the minimum times `sqrt(2)`.
   The cutoff is the midpoint of those shells.
 
-#### Example
+#### Check the printed width
+
+Use the `neb`, `plot` and `xyzrender` extras for this example.
+Set `output` to save the caption and resolution together. The returned
+array contains only the RGBA pixels.
 
 ```python
 from ase.build import molecule
-
+from PIL import Image
 from chemparseplot.plot.render import render_structure
 
 water = molecule("H2O")
-image = render_structure(water, kind="snapshot", canvas=200)
+water.info["label"] = "Water"
+image = render_structure(water, kind="snapshot", canvas=200, output="water.png")
+with Image.open("water.png") as panel:
+    dpi = panel.info["dpi"][0]
+    print(panel.width, round(dpi), round(25.4 * panel.width / dpi, 2))
 ```
 
-`image` has shape `(height, width, 4)` and dtype `uint8`.
-A cluster needs `solvis` (`pip install solvis-tools`).
-The VTK wheel draws through GLX.
-When the process has no display, the render starts Xvfb.
-Without a display, EGL, or OSMesa, the screenshot segfaults.
-A molecule, a cell, or a path needs `xyzrender>=0.3.8`.
+```text
+600 900 16.93
+```
+
+The last number is the width in millimetres. PNG stores an integer
+number of pixels per metre, so the resolution can differ slightly
+from 900 dpi. For a cluster use the `solvis` extra. On a machine
+without an X display, install Xvfb for the offscreen renderer.
 
 ### Equilibrium structure with a tunneling path
 
