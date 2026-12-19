@@ -96,10 +96,10 @@ def plot_energy_profile(
 
 ** Pull Request Process
 
-*** 1. Create Branch
+*** 1. Start from develop in your fork
 
 #+begin_src bash
-git checkout -b feature/your-feature-name
+git switch develop
 #+end_src
 
 *** 2. Make Changes
@@ -118,14 +118,23 @@ uv run pytest
 uv run ruff format --check .
 uv run ruff check .
 
-# Test tutorials
-uv run python3 /tmp/test_tutorial.py
+#+end_src
+
+Run the first shell block in the [[file:../tutorials/neb-corpus.org][five-site tutorial]] from the repository
+root. It writes the band to =cluster/readcon.db=. The tutorial runner
+executes the Python examples from the Org sources with that band.
+
+#+begin_src bash
+export JAX_ENABLE_X64=True MPLBACKEND=Agg
+uv run --locked --extra plot --extra neb --extra compute --extra rings \
+  --with scipy --with jax --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
+  python scripts/run_org_doctests.py docs/orgmode/tutorials/*.org
 #+end_src
 
 *** 4. Submit PR
 
 1. Push to your fork
-2. Create PR on GitHub
+2. Open a pull request against =develop=
 3. Fill out PR template
 4. Wait for CI checks
 5. Address reviewer comments
