@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
+from importlib import import_module
+
 
 def _ira():
-    from rgpycrumbs.api import ensure_import
-
     # A uv script can inherit the native bindings from its Pixi environment.
-    ensure_import("ira_mod")
-    from rgpycrumbs.geom import ira
-
-    return ira
+    import_module("rgpycrumbs.api").ensure_import("ira_mod")
+    return import_module("rgpycrumbs.geom.ira")
 
 
 def calculate_rmsd(atm1, atm2, k_factor: float = 2.8) -> float:
