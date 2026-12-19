@@ -19,7 +19,7 @@ fitting a surface makes it easier to see the gaps in the sampling.
 
 ** Make the native grid
 
-Follow the [[https://github.com/lode-org/landfold/tree/main/examples/cosmo-lj38][Landfold LJ38 example]]. Running =bash run.sh= in
+Follow the [[https://github.com/lode-org/landfold/tree/v0.4.0/examples/cosmo-lj38][Landfold LJ38 example]]. Running =bash run.sh= in
 =examples/cosmo-lj38= projects the structures into =out/ts.proj= and
 writes =out/fes.csv=. To change the resolution, repeat just the
 histogram step from that directory.
@@ -85,6 +85,54 @@ sites, pass ~surface_fit={"auto_thin": False}~. This sample consists
 of transition states. Inferring equilibrium populations or a barrier
 from their frequency would require additional information about the
 sampling weights.
+
+** Use the Python result directly
+
+The [[https://landfold.rgoswami.me/downloads/v0.4.0/][Landfold Python binding]] can compute the grid in memory. Keep
+the provenance of the projected coordinates with the result. In this
+example the input is the two-column projection =out/ts.proj=. The run
+identifier comes from the SHA-256 digest of that file. Supply the
+producer's own protocol and run identifier for other inputs.
+
+#+begin_src python
+import hashlib
+from pathlib import Path
+
+import landfold
+import numpy as np
+from chemparseplot.parse.landfold import load_fes_result
+
+source = Path("out/ts.proj")
+xy = np.loadtxt(source)
+digest = hashlib.sha256(source.read_bytes()).hexdigest()
+provenance = {
+    "schema": "landfold.provenance.v1",
+    "run_id": f"lj38:{digest[:16]}",
+    "input_digest": f"sha256:{digest}",
+    "engine_id": "landfold",
+    "protocol_family": "landfold.xy",
+    "protocol_major": 1,
+    "protocol_minor": 0,
+    "abi_layout_revision": 1,
+    "dlpack_major": 1,
+    "dlpack_minor": 0,
+}
+result = landfold.fes_xy_result(
+    xy, nx=80, ny=80, kt=0.168, metadata={"provenance": provenance},
+)
+native = load_fes_result(result)
+print(len(xy), native.density.shape, np.count_nonzero(native.density))
+print(native.metadata["provenance"]["input_digest"] == f"sha256:{digest}")
+#+end_src
+
+#+begin_example
+3451 (80, 80) 1208
+True
+#+end_example
+
+Pass =native= to either plot in place of =grid=. The four arrays
+agree with the CSV at its printed precision. The in-memory result
+retains the full precision of the bin centres, cost and density.
 
 ** Choose the field
 
