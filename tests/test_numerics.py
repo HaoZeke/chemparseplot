@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: MIT
+"""Scale, atom-count and cell-angle conventions across trajectory readers."""
+
+import math
+
+import numpy as np
+import pytest
+from ase import Atoms
+from ase.calculators.singlepoint import SinglePointCalculator
+
+from chemparseplot._geometry import path_distance, row_norms
+from chemparseplot.parse.representation import basin_coordinate
+from chemparseplot.parse.surrogate.gpr_optim import project_on_path
+from chemparseplot.parse.trajectory.band_h5 import _lengths_angles
+from chemparseplot.parse.trajectory.neb import (
+    compute_cumulative_distance,
+    compute_tangent_force,
+)
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1.0, 1e200])
+def test_two_atom_band_keeps_length_and_force_conventions(scale):
+    step = np.array([[3.0, 4.0, 0.0], [0.0, 0.0, 0.0]]) * scale
+    positions = np.stack([0 * step, step, 2 * step])
+    band = [Atoms("HH", positions=xyz) for xyz in positions]
+    band[1].calc = SinglePointCalculator(
+        band[1], forces=np.array([[2.0, -4.0, 3.0], [0.0, 0.0, 6.0]])
+    )
+    np.testing.assert_allclose(
+        compute_cumulative_distance(band) / scale, [0, 5, 10], rtol=1e-15
+    )
+    np.testing.assert_allclose(
+        path_distance(positions, rmsd=True) / scale,
+        np.array([0, 5, 10]) / math.sqrt(2),
+        rtol=1e-15,
+    )
+    np.testing.assert_allclose(
+        compute_tangent_force(band, [0.0, 2.0, 1.0]), [0.0, -2.0, 0.0], rtol=1e-15
+    )
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1.0, 1e200])
+def test_projection_onto_a_path_with_repeated_images(scale):
+    path = np.array([[0.0, 0.0], [0.0, 0.0], [4.0, 0.0], [4.0, 2.0]]) * scale
+    points = np.array([[2.0, 1.0], [5.0, 1.0], [-1.0, 0.0]]) * scale
+    feet, distances = project_on_path(points, path, np.array([0.0, 0.0, 1.0, 3.0]))
+    np.testing.assert_allclose(feet, [0.5, 2.0, 0.0], rtol=1e-15)
+    np.testing.assert_allclose(distances / scale, [1.0, 1.0, 1.0], rtol=1e-15)
+
+
+def test_basin_coordinate_with_finite_opposite_endpoints():
+    limit = np.finfo(float).max
+    cloud = np.array([-1.0, -0.5, 0.0, 0.5, 1.0])[:, None] * limit
+    np.testing.assert_allclose(
+        basin_coordinate(cloud, cloud[0], cloud[-1]),
+        [0.0, 0.25, 0.5, 0.75, 1.0],
+        rtol=1e-15,
+    )
+
+
+def test_cell_preserves_a_narrow_angle():
+    lengths, angles = _lengths_angles(
+        [[1.0, 0.0, 0.0], [1.0, 1e-13, 0.0], [0.0, 0.0, 2.0]]
+    )
+    np.testing.assert_allclose(lengths, [1.0, 1.0, 2.0], rtol=1e-15)
+    np.testing.assert_allclose(
+        angles, [90.0, 90.0, math.degrees(math.atan(1e-13))], rtol=2e-15
+    )
+    with pytest.raises(ValueError, match="nonzero"):
+        _lengths_angles(np.zeros((3, 3)))
+
+
+def test_strided_and_empty_displacements():
+    rows = np.array([[3e200, 1.0, 4e200], [3e-200, 1.0, 4e-200]])
+    np.testing.assert_allclose(row_norms(rows[:, ::2]), [5e200, 5e-200], rtol=1e-15)
+    np.testing.assert_array_equal(row_norms(rows[:, :0]), [0.0, 0.0])
+    np.testing.assert_array_equal(path_distance([]), [])
+    with pytest.raises(ValueError, match="three coordinates"):
+        path_distance(rows[:, ::2], rmsd=True)
