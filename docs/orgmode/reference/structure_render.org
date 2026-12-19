@@ -21,17 +21,21 @@ The four channels are red green blue alpha (RGBA).
 | =kind= | =cluster=, =cell=, =instanton=, =neb=, or =snapshot=. |
 | =energies= | One energy per frame. The highest frame is the summit. |
 | =highlight= | Zero-based indices painted in Ruhi coral. |
-| =output= | Optional portable network graphics (PNG) path. |
-| =canvas= | Figure width in pixels. Panels share that width. |
+| =output= | Optional PNG path. The file stores the print resolution used for the caption. |
+| =canvas= | Width at 300 dpi, shared equally across panels. |
 | =element_colors= | Symbol to hex, =ELEMENT_COLORS= by default. |
 | =theme= | Caption face, ground, and ink. The default is ruhi. |
 
 The figure width is a Nature single column.
 The column is 89 mm at 300 dpi.
 Each panel takes the figure width divided by the panel count.
-xyzrender writes an SVG at that panel size.
-The PNG file is larger than the panel.
-xyzrender 0.3.8 pads each side by 20 px and scales the drawing into the rest.
+For xyzrender we draw the SVG at the panel size and request three
+raster pixels per layout pixel. A five-image strip fits five panels of
+210 pixels across the column. The saved PNG is 3,150 pixels wide at
+900 dpi, or 88.9 mm. A solvis panel drawn at the layout size carries
+300 dpi.
+
+The paton preset pads each side by 20 px and scales the drawing into the rest.
 A panel of 40 px or less would be blank, so it raises a =ValueError=.
 At the default width, a strip of 26 panels or more raises it.
 
@@ -44,10 +48,10 @@ The caption sits under each panel.
 Nature's final-submission guide sets figure text from 5 pt to 7 pt.
 Panel letters are the exception, at 8 pt.
 A caption is figure text, so its size stays inside that range.
-The caption reads the PNG pixel size.
-It also reads the dpi of that PNG.
-xyzrender 0.3.8 writes no dpi chunk.
-The dpi is then the print resolution times the measured scale.
+The caption uses the resolution recorded by the renderer. When the
+renderer supplies only pixels, we divide the raster width by the
+layout width and multiply by 300 dpi. At 900 dpi a seven-point em
+takes 87.5 pixels. Rounding down to 87 gives 6.96 pt.
 The largest size is 7 pt, rounded down to whole pixels.
 The smallest is 5 pt, rounded up to whole pixels.
 A caption takes the largest size at which it fits its panel.
@@ -183,23 +187,33 @@ These rules are the same for every system.
   The farther shell is the minimum times =sqrt(2)=.
   The cutoff is the midpoint of those shells.
 
-** Example
+** Check the printed width
+
+Use the =neb=, =plot= and =xyzrender= extras for this example.
+Set =output= to save the caption and resolution together. The returned
+array contains only the RGBA pixels.
 
 #+begin_src python
 from ase.build import molecule
-
+from PIL import Image
 from chemparseplot.plot.render import render_structure
 
 water = molecule("H2O")
-image = render_structure(water, kind="snapshot", canvas=200)
+water.info["label"] = "Water"
+image = render_structure(water, kind="snapshot", canvas=200, output="water.png")
+with Image.open("water.png") as panel:
+    dpi = panel.info["dpi"][0]
+    print(panel.width, round(dpi), round(25.4 * panel.width / dpi, 2))
 #+end_src
 
-=image= has shape =(height, width, 4)= and dtype =uint8=.
-A cluster needs =solvis= (=pip install solvis-tools=).
-The VTK wheel draws through GLX.
-When the process has no display, the render starts Xvfb.
-Without a display, EGL, or OSMesa, the screenshot segfaults.
-A molecule, a cell, or a path needs =xyzrender>=0.3.8=.
+#+begin_example
+600 900 16.93
+#+end_example
+
+The last number is the width in millimetres. PNG stores an integer
+number of pixels per metre, so the resolution can differ slightly
+from 900 dpi. For a cluster use the =solvis= extra. On a machine
+without an X display, install Xvfb for the offscreen renderer.
 
 * Equilibrium structure with a tunneling path
 
