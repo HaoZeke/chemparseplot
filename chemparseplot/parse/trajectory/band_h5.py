@@ -277,7 +277,9 @@ def _structure_from_frame(frame) -> tuple[np.ndarray, np.ndarray | None]:
     return z, _cell_from_lengths_angles(frame.cell, frame.angles)
 
 
-def discover_structure(h5_file: str | Path) -> tuple[np.ndarray, np.ndarray | None] | None:
+def discover_structure(
+    h5_file: str | Path,
+) -> tuple[np.ndarray, np.ndarray | None] | None:
     """Atomic numbers and cell for a band file from the files beside it.
 
     Looks for the observation archive gpridge writes next to the band
