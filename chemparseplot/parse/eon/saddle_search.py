@@ -152,6 +152,26 @@ def _read_results_dat(eresp: Path) -> EonSaddleResults | None:
         raise ValueError(msg) from exc
 
 
+def _tail_lines(path: Path, n: int) -> list[str] | None:
+    """Last ``n`` lines, or None when the file cannot be read.
+
+    Uses ``rgpycrumbs`` ``tail`` when that package is installed. Otherwise
+    reads the gzip or plain file with the standard library so a missing
+    optional dependency does not crash the log search.
+    """
+    try:
+        if tail is not None:
+            return tail(path, n)
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "rt", encoding="utf-8") as handle:
+            lines = handle.readlines()
+        if n <= 0:
+            return []
+        return [line.rstrip("\r\n") for line in lines[-n:]]
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
 def _find_log_file(eresp: Path) -> Path | None:
     """Finds the most recent, valid log file within the eOn results directory.
 
@@ -170,7 +190,7 @@ def _find_log_file(eresp: Path) -> Path | None:
     log_files.sort(key=os.path.getmtime, reverse=True)
 
     for f in log_files:
-        last_lines = tail(f, 5)  # Get the last 5 lines
+        last_lines = _tail_lines(f, 5)  # Get the last 5 lines
         if not last_lines:  # if tail fails, move onto next file.
             continue
         fcheck = [x for x in last_lines if "Fail" in x]
@@ -251,7 +271,13 @@ def _extract_saddle_info(
         None,
     )
 
-    if is_gprd and start_line is not None and end_line is not None:
+    if (
+        is_gprd
+        and start_line is not None
+        and end_line is not None
+        and BLESS_LOG is not None
+        and _NUM is not None
+    ):
         saddle = extract_saddle_gprd(log_data[start_line:end_line])
         saddle_fmax = np.abs(np.max(saddle.forces))
     elif not is_gprd:
@@ -387,8 +413,12 @@ def _get_methods(eresp: Path) -> DimerOpt:
             ),
             trans=_optimizer_label(fields.get("optimizer.method"), "n/a"),
         )
-    errmsg = f"Unrecognized saddle min_mode_method: {_SADDLE_DISPLAY[canonical]}"
-    raise ValueError(errmsg)
+    # lanczos, davidson, artn, sella, and exactHessian have no dimer axes.
+    return DimerOpt(
+        saddle=_SADDLE_DISPLAY[canonical],
+        rot="n/a",
+        trans="n/a",
+    )
 
 
 def parse_eon_saddle(eresp: Path, rloc: "SpinID") -> "SaddleMeasure":
