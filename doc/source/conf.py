@@ -3,6 +3,9 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+import json
+from pathlib import Path
+
 from docutils import nodes
 
 # -- Project information -----------------------------------------------------
@@ -91,7 +94,12 @@ html_css_files = ["figures.css"]
 html_js_files = ["reading.js"]
 html_logo = "../../branding/logo/chemparseplot_logo.png"
 
+_metadata = json.loads(
+    (Path(__file__).resolve().parents[2] / "codemeta.json").read_text(encoding="utf-8")
+)
 html_context = {
+    "software_version": _metadata["version"],
+    "software_date": _metadata["datePublished"],
     "source_type": "github",
     "source_user": "HaoZeke",
     "source_repo": "chemparseplot",
