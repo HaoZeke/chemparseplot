@@ -35,8 +35,7 @@ wheel and source distribution builds.
 
 ** Steps
 
-Inspect the generated changes between the two blocks. Run both in the
-same shell to keep the value of =NEXT=.
+Use the same shell for each block to keep the value of =NEXT=.
 
 #+begin_src bash
 set -euo pipefail
@@ -64,11 +63,21 @@ if [[ ! "$NEXT" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 NEXT="${NEXT#v}"
 
-# 3. Aggregate towncrier fragments into CHANGELOG.md
-uvx towncrier build --version "$NEXT"
+# 3. Preview the fragments without consuming them
+uvx towncrier build --draft --version "$NEXT"
+#+end_src
+
+Compare the draft with =CHANGELOG.md=. A fragment can describe a change
+that has a published entry. Keep that entry under its release. Insert the
+new dated heading below the Towncrier marker and include each unpublished
+change once. Check the resulting citations against that heading.
+
+#+begin_src bash
 uv run --no-project --python 3.12 scripts/sync_release_metadata.py --write
 uv run --no-project --python 3.12 scripts/sync_release_metadata.py
 #+end_src
+
+Review the changes in =CHANGELOG.md= and the three citation files.
 
 ** Publish the release
 

@@ -1,6 +1,6 @@
 from_latest_tag = true
 ignore_merge_commits = true
 tag_prefix = "v"
-branch_whitelist = ["main", "release/**"]
+branch_whitelist = ["main", "develop"]
 disable_changelog = true
 disable_bump_commit = true
