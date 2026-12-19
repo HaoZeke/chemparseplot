@@ -266,11 +266,71 @@ plot_landscape_surface(
 
 * 1D Energy Profiles
 
-** Journal Profile
+** Which pair is closer at the barrier?
 
-For a legacy eOn calculation, the Diels–Alder example pairs a
-CON trajectory with a separate table of energies and forces.
-Compare the two forming bonds at the highest image.
+In the Diels–Alder example one pair of carbon atoms is about
+0.60 Å closer than the other at the highest image. The two
+distances agree to within 0.001 Å in the product.
+
+#+begin_export rst
+.. figure:: /_figures/chemparseplot/diels-alder/height-web.png
+   :alt: The 22 images of the Diels–Alder path cross a ridge. The peak at image 14 lies to the right of the highest point of the fit. Three panels show the reactant, image 14 and the product.
+   :target: https://chemparseplot.rgoswami.me/diels-alder.html
+
+   The diamond marks a measurement, 0.788 eV above the reactant.
+   The darker red patch to its left is a prediction off the final
+   path. Dashed contours show the relative variance of the fit.
+   Select the figure to turn the molecule or step through the path.
+#+end_export
+
+[[https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/plan.pdf][Print the plan]] · [[https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/height.pdf][Print the height view]] · [[https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/path.csv][Inspect the path]] · [[https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/field.npz][Download the grid]]
+
+Run both commands from the root of [[https://github.com/HaoZeke/rgpycrumbs/tree/c560e53a1b591058969cfce05354862e1c4ddb6f][the example checkout]].
+The [[https://github.com/HaoZeke/rgpycrumbs/blob/c560e53a1b591058969cfce05354862e1c4ddb6f/examples/neb/diels_alder.py][first script]] checks all four archived bands against the new
+readcon-db corpus. It measures both C–C distances in each
+geometry of the last band. The second command fits the surface
+to all 88 observations and writes =diels/atlas/index.html=.
+Use a new output directory for each run.
+
+#+begin_src bash
+uv run --script examples/neb/diels_alder.py diels
+uvx --from 'rgpycrumbs==1.18.2' rgpycrumbs eon plt-neb \
+  --corpus diels/readcon.db --surface-type grad_imq \
+  --field-noise 0.001 --fixed-scale --title 'Diels–Alder cycloaddition' \
+  --atlas-dir diels/atlas
+#+end_src
+
+Open =diels/forming-bonds.pdf= alongside the energy map. Select
+image 14 in the viewer and compare the two gaps. The projected
+positions can be deceptive when one carbon sits behind another.
+
+** Read the stored band in Python
+
+The input consists of four CON trajectories and the corresponding
+tables of relative energies and parallel forces. The example above
+keeps the numbered bands together. See [[file:parse_eon_neb.org][the eOn reader guide]] for
+the conversion. With =chemparseplot[plot,neb,compute]= and SciPy
+installed, start from the corpus.
+
+#+begin_src python
+import matplotlib.pyplot as plt
+import numpy as np
+from chemparseplot.parse.eon.neb_history import read_neb_history
+
+last = read_neb_history("diels/readcon.db")[-1]
+atoms_list = last.atoms
+image, rc, energy, f_para, _ = last.profile()
+peak = 1 + int(np.argmax(energy[1:-1]))
+print(f"Band {last.band}, image {peak}, {rc[peak]:.3f} Å, {energy[peak]:.3f} eV")
+#+end_src
+
+#+begin_example
+Band 14, image 14, 3.720 Å, 0.788 eV
+#+end_example
+
+Band 14 is the optimisation step. Image 14 is the position along that
+band. The two indices happen to coincide here. For a one-column
+profile use the journal preset.
 
 #+begin_export rst
 .. figure:: /_figures/atlas/reaction-web.png
@@ -279,29 +339,6 @@ Compare the two forming bonds at the highest image.
 
    Match the forming bonds to their positions on the last energy profile.
 #+end_export
-
-Run the example in a checkout of [[https://github.com/HaoZeke/rgpycrumbs/tree/de87b87a6d6781fd59cb842ef33adf2fa7c98a9e/docs/orgmode/tutorials/data/diels_alder][the rgpycrumbs Diels–Alder data]].
-The table gives the image number, cumulative path length in angstrom,
-relative energy in eV and parallel force in eV per angstrom. The CON
-movie supplies one structure per row. Install
-=chemparseplot[plot,neb,compute]= and SciPy.
-
-#+begin_src python
-from pathlib import Path
-import matplotlib.pyplot as plt
-import numpy as np
-from chemparseplot.parse.eon.con_io import read_con_as_ase
-
-data = Path("docs/orgmode/tutorials/data/diels_alder")
-atoms_list = read_con_as_ase(data / "neb_path_014.con")
-image, rc, energy, f_para = np.loadtxt(data / "neb_014.dat", skiprows=1, unpack=True)
-peak = int(energy.argmax())
-print(f"Image {image[peak]:.0f} at {rc[peak]:.3f} Å is {energy[peak]:.3f} eV up")
-#+end_src
-
-The result is image 14 at 3.720 Å and 0.788 eV. For a one-column
-profile use the journal preset. The figure can also include a
-reference energy and a sequence of bands.
 
 #+begin_src python
 from chemparseplot.plot.journal import save_figure
@@ -315,22 +352,64 @@ save_figure(fig, "profile.pdf")
 
 ** A shared view of the forming bonds
 
-Use the Diels–Alder coordinates and peak index from the example
-above. Install the =xyzrender= extra to draw bonds. The renderer
-infers connectivity from the coordinates. Compare the two gaps
-between the fragments in the first and middle panels. Use the
-coordinates for bond lengths, since a projection can shorten them.
+Use the same band and peak index. The =xyzrender= extra draws
+the molecules. =changed_bonds= finds close pairs whose separation
+changes most between the endpoints. Its atom numbers start at one.
+Subtract one to index the coordinates in NumPy.
+
+#+begin_export rst
+.. figure:: /_figures/chemparseplot/diels-alder/forming-bonds-web.png
+   :alt: Carbon pairs C1 to C5 and C2 to C6 close to 2.63 and 2.03 angstrom at image 14. Both reach 1.53 angstrom in the product.
+   :target: https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/forming-bonds.pdf
+
+   Read the C1–C5 distance first in each caption, then C2–C6.
+   The lines join measured distances in three dimensions.
+   The pictures share one viewing direction and one length scale.
+#+end_export
+
+[[https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/forming-bonds.csv][Download the measured distances]] or reproduce the figure with the
+following code. The numbers do not depend on how the renderer
+infers connectivity.
 
 #+begin_src python
+import matplotlib.pyplot as plt
 from chemparseplot.plot.neb import plot_structure_strip
+from chemparseplot.plot.reaction import changed_bonds
+from rgsafemath import blue_norm2_rows
 
-fig, strip = plt.subplots(figsize=(7, 2.7), dpi=240, layout="constrained")
+pairs = sorted(changed_bonds(atoms_list[0], atoms_list[-1], limit=2))
+a, b = np.asarray(pairs).T - 1
+xyz = np.array([atoms.positions for atoms in atoms_list])
+length = blue_norm2_rows(xyz[:, a] - xyz[:, b])
+
+fig, (ax, strip) = plt.subplots(
+    2, 1, figsize=(7, 5.4), dpi=240, layout="constrained",
+    height_ratios=[1, 1.25],
+)
+ax.axvline(rc[peak], color="#58636B", ls=":", lw=1.3)
+ax.text(rc[peak] + 0.1, 3.8, f"Image {peak}   ·   {energy[peak]:.3f} eV",
+        color="#374954", va="top", fontsize=9)
+for (i, j), y, style, colour in zip(
+    pairs, length.T, ["o-", "s--"], ["#005A70", "#AB421D"], strict=True
+):
+    ax.plot(rc, y, style, color=colour, ms=4, label=f"C{i}–C{j}")
+    ax.scatter(rc[peak], y[peak], marker=style[0], color=colour,
+               edgecolor="white", s=65, zorder=5)
+ax.set(xlabel="Path length (Å)", ylabel="C–C distance (Å)")
+ax.spines[["top", "right"]].set_visible(False)
+ax.legend(loc="lower left", frameon=False)
+
+indices = [0, peak, len(image) - 1]
+names = ["Reactant", f"Image {peak}", "Product"]
 plot_structure_strip(
-    strip, [atoms_list[i] for i in (0, peak, -1)],
-    labels=["Reactant", f"Image {image[peak]:.0f}", "Product"],
+    strip, [atoms_list[k] for k in indices],
+    labels=[f"{name}\n{length[k, 0]:.2f} Å  /  {length[k, 1]:.2f} Å"
+            for name, k in zip(names, indices, strict=True)],
+    sublabel_weight="normal", label_fontsize=10,
     rotation="principal", uniform_scale=True, renderer="xyzrender",
 )
 fig.savefig("forming-bonds.pdf")
+fig.savefig("forming-bonds-web.png", dpi=180)
 #+end_src
 
 For a standalone labelled PNG see

@@ -124,6 +124,47 @@ When the CON frames lack the NEB stamps, use the paired DAT tables
 to supply the profile. Keep each trajectory with the table for the
 same step.
 
+** Store the numbered bands in readcon-db
+
+Use the [[https://github.com/HaoZeke/rgpycrumbs/tree/c560e53a1b591058969cfce05354862e1c4ddb6f/docs/orgmode/tutorials/data/diels_alder][Diels–Alder input files]] from the root of the rgpycrumbs
+checkout. If you ran the [[file:create_neb_figures.org][figure example]], open its corpus with
+=read_neb_history= directly. To make a separate copy, choose a new
+directory. The reader matches the step numbers in the filenames
+and checks the bead numbers against the frames. The padded cell
+contains an isolated molecule, so set =pbc=False=.
+
+#+begin_src python
+from pathlib import Path
+import numpy as np
+from chemparseplot.parse.eon.legacy_band import read_legacy_neb_history
+from chemparseplot.parse.eon.neb_history import read_neb_history, write_neb_corpus
+
+data = Path("docs/orgmode/tutorials/data/diels_alder")
+steps = read_legacy_neb_history(data, pbc=False)
+corpus = write_neb_corpus("diels-copy/readcon.db", steps)
+bands = read_neb_history(corpus)
+last = bands[-1]
+atoms_list = last.atoms
+image, rc, energy, f_para, _ = last.profile()
+peak = 1 + int(np.argmax(energy[1:-1]))
+print(f"Band {last.band}, image {peak}, {rc[peak]:.3f} Å, {energy[peak]:.3f} eV")
+print([(step.band, len(step.atoms)) for step in bands])
+print(f"{last.energy[peak]:.6f} eV")
+#+end_src
+
+#+begin_example
+Band 14, image 14, 3.720 Å, 0.788 eV
+[(0, 22), (5, 22), (10, 22), (14, 22)]
+-93.002456 eV
+#+end_example
+
+The table gives 0.787659 eV relative to the energy reference
+of −93.790115 eV in =results.dat=. The absolute energy is their
+sum. Only the reference is needed from =results.dat=. The reader
+also accepts =energy_reference= in eV if you have it separately.
+The final =neb.con= is a separate record. For an eOn job with
+stamped frames, read its corpus directly.
+
 ** Load Structures and Compute RMSD
 
 #+begin_src python
