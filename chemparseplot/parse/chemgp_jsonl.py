@@ -120,9 +120,13 @@ class OptimizerTrace:
     oracle_calls : list[int]
         Cumulative oracle call counts.
     energies : list[float] | None
-        Energy at each step (minimize, dimer).
+        Energy at each step, with NaN gaps when only some steps report energy.
     forces : list[float] | None
-        Force norm at each step (dimer: ``force``, NEB: ``max_force``).
+        Reported force norms (dimer: ``force``, NEB: ``max_force``), or None
+        if the optimizer reports no forces.
+    force_steps : list[int]
+        Step indices corresponding to the measured forces. For a convergence
+        plot use ``ax.plot(trace.force_steps, trace.forces)`` when forces exist.
     """
 
     method: str
@@ -130,6 +134,7 @@ class OptimizerTrace:
     oracle_calls: list[int] = field(default_factory=list)
     energies: list[float] | None = None
     forces: list[float] | None = None
+    force_steps: list[int] = field(default_factory=list)
 
     def add_record(self, rec: ComparisonRecord) -> None:
         """Accumulate one typed optimizer record into the trace."""
@@ -138,7 +143,11 @@ class OptimizerTrace:
         self.oracle_calls.append(rec.oracle_calls)
         self.energies = _aligned(self.energies, rec.energy, len(self.steps))
         force_value = rec.force if rec.force is not None else rec.max_force
-        self.forces = _aligned(self.forces, force_value, len(self.steps))
+        if force_value is not None:
+            if self.forces is None:
+                self.forces = []
+            self.forces.append(force_value)
+            self.force_steps.append(self.steps[-1])
 
 
 @dataclass(slots=True)

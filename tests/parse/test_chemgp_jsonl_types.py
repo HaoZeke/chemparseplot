@@ -34,6 +34,30 @@ def test_parse_comparison_jsonl_returns_typed_summary(tmp_path):
     assert data.summary["total"] == 10
 
 
+def test_force_samples_keep_their_recorded_steps(tmp_path):
+    from chemparseplot.parse.chemgp_jsonl import parse_comparison_jsonl
+
+    records = [
+        {"method": "neb", "oracle_calls": 3, "step": 0},
+        {"method": "neb", "oracle_calls": 4, "step": 7, "max_force": 0.3},
+        {"method": "dimer", "oracle_calls": 1},
+        {"method": "neb", "oracle_calls": 5, "step": 9},
+        {"method": "neb", "oracle_calls": 6, "step": 13, "max_force": 0.0},
+        {"method": "dimer", "oracle_calls": 2, "force": 0.125},
+        {"method": "min", "oracle_calls": 1, "energy": -1.0},
+    ]
+    path = tmp_path / "comparison.jsonl"
+    path.write_text("\n".join(map(json.dumps, records)))
+    traces = parse_comparison_jsonl(path).traces
+    assert traces["neb"].steps == [0, 7, 9, 13]
+    assert traces["neb"].forces == [0.3, 0.0]
+    assert traces["neb"].force_steps == [7, 13]
+    assert traces["dimer"].forces == [0.125]
+    assert traces["dimer"].force_steps == [1]
+    assert traces["min"].forces is None
+    assert traces["min"].force_steps == []
+
+
 def test_parse_gp_quality_jsonl_returns_typed_meta(tmp_path):
     from collections.abc import Mapping
 
