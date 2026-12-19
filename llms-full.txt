@@ -446,6 +446,12 @@ The [five-site projection](https://chemparseplot.rgoswami.me/tutorials/neb-corpu
 RMSD construction. Search for **RMSD** in the collection to find the
 paper and export its BibTeX alongside the software record.
 
+[Software citation](https://raw.githubusercontent.com/HaoZeke/chemparseplot/main/CITATION.cff)
+
+[Search eOn and the analysis of reaction paths](https://chemparseplot.rgoswami.me/features)
+
+[Download the eon bibliography (BibTeX)](https://chemparseplot.rgoswami.me/_static/ookcite/eon.bib)
+
 ## Choose a calculation
 
 Source: https://chemparseplot.rgoswami.me/tutorials/
@@ -4848,6 +4854,19 @@ Keep the number of force evaluations separate from the number of iterations.
 - For atomistic models or tensors exchanged through Metatomic and Metatensor,
   see F. Bigi and coauthors, [Metatensor and Metatomic: Foundational Libraries for Interoperable Atomistic Machine Learning](https://doi.org/10.1063/5.0304911) (*The Journal of Chemical Physics*, 2026).
 
+#### Export the references for a figure
+
+For the [two-dimensional path](https://chemparseplot.rgoswami.me/howto/create_neb_figures), search for `RMSD` to find the projection
+paper. Search for `climbing` to find the band method. Select the papers
+that apply to the calculation and export their BibTeX alongside the
+software record. The [eOn collection](https://ookcite.turtletech.us/shared/vHUlEf95XzN2) also opens separately.
+
+[Software citation](https://raw.githubusercontent.com/HaoZeke/chemparseplot/main/CITATION.cff)
+
+[Search eOn and the analysis of reaction paths](https://chemparseplot.rgoswami.me/explanation/citation)
+
+[Download the eon bibliography (BibTeX)](https://chemparseplot.rgoswami.me/_static/ookcite/eon.bib)
+
 #### See Also
 
 - [Reference Documentation](https://chemparseplot.rgoswami.me/reference/)
@@ -6942,27 +6961,14 @@ Machine-readable snapshot (including longitudinal history): [stats.json](https:/
 
 > **Note:** **Privacy guarantee**: `chemparseplot` contains **zero** runtime telemetry and never phones home. All figures below come exclusively from public package registries (PyPI, conda-forge), GitHub, Zenodo, and cookieless Antics documentation aggregates.
 
-```rst
-.. list-table:: Adoption Summary
-   :header-rows: 1
-   :widths: auto
+**Adoption Summary**
 
-   * - Metric
-     - Value
-     - Scope
-   * - **Total Downloads**
-     - **10,425**
-     - PyPI + conda-forge + GitHub + Zenodo
-   * - **GitHub Community**
-     - **3 stars | 0 forks**
-     - 27 releases (v1.17.0)
-   * - **Scholarly Citations**
-     - **7**
-     - 2 tracked DOI(s)
-   * - **Docs Traffic (30d)**
-     - **533,589 views**
-     - 102,163 visitor-days (Antics)
-```
+| Metric | Value | Scope |
+|---|---|---|
+| **Total Downloads** | **10,425** | PyPI + conda-forge + GitHub + Zenodo |
+| **GitHub Community** | **3 stars \| 0 forks** | 27 releases (v1.17.0) |
+| **Scholarly Citations** | **7** | 2 tracked DOI(s) |
+| **Docs Traffic (30d)** | **533,589 views** | 102,163 visitor-days (Antics) |
 
 ![Bar chart of chemparseplot cumulative downloads by distribution channel](/_static/adoption_summary.svg)
 
