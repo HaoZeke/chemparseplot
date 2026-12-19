@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from ase.calculators.singlepoint import SinglePointCalculator
+from rgsafemath import blue_norm2
 
 from chemparseplot import please_cite
 from chemparseplot.parse.eon import con_io
@@ -314,7 +315,7 @@ def _aligned_delta(frame, reference):
         else:
             aligned = internal_motion(_ops_frame(frame), _ops_frame(reference))
             delta = frame.positions - aligned.r
-    rmsd = np.linalg.norm(delta) / np.sqrt(len(frame))
+    rmsd = blue_norm2(delta) / np.sqrt(len(frame))
     return float(rmsd), delta
 
 

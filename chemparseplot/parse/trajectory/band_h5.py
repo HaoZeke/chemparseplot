@@ -58,8 +58,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
+from rgsafemath import angle_rad
 
 from chemparseplot import please_cite
+from chemparseplot._geometry import path_distance, row_norms
 
 log = logging.getLogger(__name__)
 
@@ -241,11 +243,13 @@ def _cell_from_lengths_angles(lengths, angles) -> np.ndarray:
 
 def _lengths_angles(cell: np.ndarray) -> tuple[list[float], list[float]]:
     cell = np.asarray(cell, dtype=float).reshape(3, 3)
-    lengths = np.linalg.norm(cell, axis=1)
+    lengths = row_norms(cell)
+    if not np.all(np.isfinite(lengths) & (lengths > 0)):
+        msg = "cell edges must be finite and nonzero"
+        raise ValueError(msg)
 
     def angle(u, v):
-        cos = np.dot(u, v) / (np.linalg.norm(u) * np.linalg.norm(v))
-        return math.degrees(math.acos(float(np.clip(cos, -1.0, 1.0))))
+        return math.degrees(angle_rad(u, v))
 
     angles = [angle(cell[1], cell[2]), angle(cell[0], cell[2]), angle(cell[0], cell[1])]
     return [float(x) for x in lengths], angles
@@ -841,8 +845,7 @@ def path_coordinates(band: NebBand) -> tuple[np.ndarray, np.ndarray]:
 
     n = band.n_images
     flat = band.positions.reshape(n, -1)
-    steps = np.linalg.norm(np.diff(flat, axis=0), axis=1)
-    rxn_coord = np.concatenate([[0.0], np.cumsum(steps)])
+    rxn_coord = path_distance(flat)
     if band.gradients is None:
         return rxn_coord, np.zeros(n)
 
