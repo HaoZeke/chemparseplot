@@ -65,9 +65,7 @@ def _extent(centers, sigmas):
     return [lo - pad, hi + pad]
 
 
-def calculate_fes_from_hills(  # noqa: PLR0917
-    hills, imin=1, imax=None, xlim=None, ylim=None, npoints=256
-):
+def calculate_fes_from_hills(hills, imin=1, imax=None, xlim=None, ylim=None, npoints=256):
     """
     Calculates a 1D or 2D Free Energy Surface (FES) from a metadynamics hills file.
 

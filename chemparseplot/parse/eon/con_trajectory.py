@@ -127,9 +127,7 @@ def _load_con(path: Path) -> ConTrajectory:
     for frame in frames:
         value = frame_energy_ev(frame)
         energies.append(
-            float("nan")
-            if value is None or not np.isfinite(value)
-            else float(value)
+            float("nan") if value is None or not np.isfinite(value) else float(value)
         )
     fmax = [_con_fmax(frame) for frame in frames]
     return ConTrajectory(
