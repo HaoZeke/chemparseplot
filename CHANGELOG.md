@@ -2,6 +2,24 @@
 
 <!-- towncrier release notes start -->
 
+## [1.18.0](https://github.com/HaoZeke/chemparseplot/tree/v1.18.0) - 2026-12-19
+
+### Added
+
+- Compare three geometries from one readcon-db band on the [NEB profile](https://chemparseplot.rgoswami.me/howto/create_neb_figures.html). The manual links to the searchable bibliography, usage counts and reading controls.
+- Structure strips can share one length scale across structures (`uniform_scale`), take one face-on view for the whole strip (`rotation="principal"`, from `principal_view_rotation`), colour each label, and set the first line of a label in a different weight from the rest.
+- Use [rgsafemath](https://rgsafemath.rgoswami.me/) for path lengths, per-atom distances, normalised basin coordinates and HDF5 cell angles. The norms remain usable when squaring a coordinate would overflow or underflow.
+
+### Changed
+
+- Read eOn saddle-search settings through rgconf and handle each supported estimator. Validate non-saddle records and unit conversions at the parser boundary.
+
+### Fixed
+
+- ChemGP comparisons expose `trace.force_steps` alongside `trace.forces`. Sparse records keep their optimizer step, including a measured zero. Energy traces retain gaps where a measurement is missing.
+- Keep force directions and path projections consistent between GPRidge and ML-NEB. Use the same distance convention for a stitched eOn path and the band read from a trajectory.
+
+
 ## [1.17.2](https://github.com/HaoZeke/chemparseplot/tree/v1.17.2) - 2026-12-17
 
 ### Added
