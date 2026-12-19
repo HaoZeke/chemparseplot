@@ -595,6 +595,62 @@ def _render_ovito(atoms, rotation="0x,90y,0z", canvas_size=400):
     return img_data
 
 
+def principal_view_rotation(atoms_list, *, long_axis="horizontal"):
+    """Return one rotation matrix that shows several structures face on.
+
+    The centred positions of every structure are pooled and their principal
+    axes found. The axis of least spread points at the viewer, so the
+    structures present their largest face, and the axis of greatest spread
+    lies along ``long_axis`` (``"horizontal"`` or ``"vertical"``). Applying
+    ``(positions - centre) @ rotation.T`` to each structure gives all of
+    them the same viewpoint, which a per-structure automatic orientation
+    does not.
+
+    ```{versionadded} 1.18.0
+    ```
+    """
+    if long_axis not in ("horizontal", "vertical"):
+        msg = "long_axis must be 'horizontal' or 'vertical'"
+        raise ValueError(msg)
+    pooled = np.vstack(
+        [
+            np.asarray(atoms.positions, dtype=float)
+            - np.asarray(atoms.positions, dtype=float).mean(axis=0)
+            for atoms in atoms_list
+        ]
+    )
+    _, vecs = np.linalg.eigh(pooled.T @ pooled)
+    rot = vecs[:, ::-1].T.copy()
+    if long_axis == "vertical":
+        rot = rot[[1, 0, 2]]
+    if np.linalg.det(rot) < 0:
+        rot[2] *= -1.0
+    return rot
+
+
+def _projected_extent(atoms, rotation, margin=0.8):
+    """Width and height in position units of a structure as a backend draws it.
+
+    ``rotation`` is the ASE-style string handed to the renderer. For
+    ``"auto"`` the two largest principal spans stand in for the unknown
+    orientation. ``margin`` allows for the drawn atom radii.
+    """
+    pos = np.asarray(atoms.positions, dtype=float)
+    pos = pos - pos.mean(axis=0)
+    if rotation == "auto":
+        if len(pos) > 1:
+            _, vecs = np.linalg.eigh(pos.T @ pos)
+            pos = pos @ vecs[:, ::-1]
+    else:
+        model = atoms.copy()
+        for axis, angle in zip("xyz", _parse_rotation_angles(rotation), strict=True):
+            if angle:
+                model.rotate(angle, axis, center="COP")
+        pos = np.asarray(model.positions, dtype=float)
+    spans = np.ptp(pos[:, :2], axis=0) + margin
+    return float(spans[0]), float(spans[1])
+
+
 def plot_structure_strip(
     ax,
     atoms_list,
@@ -616,6 +672,10 @@ def plot_structure_strip(
     label_ax=None,
     label_fontsize: float | None = None,
     label_padding_px: float = 3.0,
+    uniform_scale: bool = False,
+    label_colors: Sequence[Any] | None = None,
+    label_weight: str = "bold",
+    sublabel_weight: str | None = None,
 ) -> Any:
     """Renders a horizontal gallery of atomic structures.
 
@@ -646,6 +706,24 @@ def plot_structure_strip(
         Inset in pixels from the bottom of the row. The caption uses
         ``va="bottom"``, so a larger value moves it toward the structure
         image. Ignored when ``label_ax`` is set.
+    rotation : str
+        ASE-style rotation string, ``"auto"``, or ``"principal"``. The last
+        gives every structure one shared view from
+        :func:`principal_view_rotation`, with the long axis laid along the
+        longer side of a slot.
+    uniform_scale : bool
+        Draw every structure at the same length scale, so atoms have one
+        size across the strip and a larger structure looks larger. The
+        default fits each structure to its slot separately.
+    label_colors : sequence or None
+        One colour per label. Missing or ``None`` entries use ``theme_color``.
+    label_weight : str
+        Font weight of a label, or of its first line when
+        ``sublabel_weight`` is set.
+    sublabel_weight : str or None
+        Font weight for the lines after the first of a multi-line label,
+        drawn in ``theme_color``. ``None`` keeps one weight for the whole
+        label.
 
     ```{versionadded} 0.1.0
     ```
@@ -657,6 +735,11 @@ def plot_structure_strip(
     ```{versionchanged} 1.5.0
     Added *col_spacing*, *show_dividers*, *divider_color*, *divider_style*
     parameters. Added ``"solvis"`` and ``"ovito"`` renderer backends.
+    ```
+
+    ```{versionchanged} 1.18.0
+    Added *uniform_scale*, *label_colors*, *label_weight*, *sublabel_weight*
+    and the ``"principal"`` rotation.
     ```
     """
     if atoms_list and isinstance(atoms_list[0], StructurePlacement):
@@ -746,7 +829,52 @@ def plot_structure_strip(
     )
     canvas = np.zeros((ax_h_px, ax_w_px, 4), dtype=np.float32)
 
-    for i, atoms in enumerate(atoms_list):
+    if rotation == "principal" and atoms_list:
+        view = principal_view_rotation(
+            atoms_list,
+            long_axis="vertical" if target_height_px > target_width_px else "horizontal",
+        )
+        oriented = []
+        for atoms in atoms_list:
+            model = atoms.copy()
+            centre = model.positions.mean(axis=0)
+            model.positions = (model.positions - centre) @ view.T + centre
+            oriented.append(model)
+        atoms_list = oriented
+        rotation = "0x,0y,0z"
+
+    render_canvas_px = max(400, int(max(target_width_px, target_height_px) * 3.0))
+    images = []
+    for atoms in atoms_list:
+        img_data = _render_atoms(
+            atoms,
+            renderer,
+            zoom,
+            rotation,
+            canvas_size=render_canvas_px,
+            perspective_tilt=perspective_tilt,
+            xyzrender_config=xyzrender_config,
+        )
+        images.append(_crop_transparent_rgba(img_data))
+
+    # Fit each image to its slot, or share one length scale across the strip.
+    scales = [
+        min(target_width_px / img.shape[1], target_height_px / img.shape[0])
+        for img in images
+    ]
+    if uniform_scale and images:
+        px_per_unit = []
+        for atoms, img in zip(atoms_list, images, strict=True):
+            width_u, height_u = _projected_extent(atoms, rotation)
+            px_per_unit.append(
+                math.sqrt((img.shape[1] * img.shape[0]) / (width_u * height_u))
+            )
+        shared = min(s * p for s, p in zip(scales, px_per_unit, strict=True))
+        scales = [shared / p for p in px_per_unit]
+
+    line_px = label_fontsize * fig.dpi / 72 * 1.15
+
+    for i, img_data in enumerate(images):
         col = i % effective_max_cols
         row = i // effective_max_cols
         slot_center_x = (col + 0.5) * slot_width_px
@@ -758,19 +886,8 @@ def plot_structure_strip(
         x0 = int(round(slot_center_x - target_width_px / 2))
         y0 = int(round(img_top_y))
 
-        render_canvas_px = max(400, int(max(target_width_px, target_height_px) * 3.0))
-        img_data = _render_atoms(
-            atoms,
-            renderer,
-            zoom,
-            rotation,
-            canvas_size=render_canvas_px,
-            perspective_tilt=perspective_tilt,
-            xyzrender_config=xyzrender_config,
-        )
-        img_data = _crop_transparent_rgba(img_data)
         img_h_px, img_w_px = img_data.shape[:2]
-        scale = min(target_width_px / img_w_px, target_height_px / img_h_px)
+        scale = scales[i]
         scaled_w = max(1, int(round(img_w_px * scale)))
         scaled_h = max(1, int(round(img_h_px * scale)))
         resized = _resize_rgba_image(img_data, scaled_h, scaled_w)
@@ -792,30 +909,46 @@ def plot_structure_strip(
                 label_x = slot_center_x
                 label_y = max(2.0, slot_bottom_y + label_padding_px)
                 label_va = "bottom"
-            caption = text_ax.text(
-                x=label_x,
-                y=label_y,
-                s=labels[i],
-                ha="center",
-                va=label_va,
-                fontsize=label_fontsize,
-                color=theme_color,
-                fontweight="bold",
-                clip_on=False,
-            )
-            if label_ax is not None:
-                captions.append(caption)
-                # Fonts with the same nominal size can have different line
-                # heights. Keep all captions at the same readable size.
-                for _ in range(4):
-                    box = caption.get_window_extent(mpl_renderer)
-                    fit = min(
-                        (label_slot_width - 2) / max(box.width, 1),
-                        (label_row_height - 2) / max(box.height, 1),
-                    )
-                    if fit >= 1:
-                        break
-                    caption.set_fontsize(max(1, caption.get_fontsize() * fit))
+            label_color = theme_color
+            if label_colors is not None and i < len(label_colors):
+                label_color = label_colors[i] or theme_color
+            head, _, rest = str(labels[i]).partition("\n")
+            if sublabel_weight is None or not rest:
+                pieces = [(labels[i], label_y, label_va, label_weight, label_color)]
+            else:
+                rest_px = (rest.count("\n") + 1) * line_px
+                bottom = label_y
+                if label_va == "center":
+                    bottom = label_y - (rest_px + line_px) / 2
+                pieces = [
+                    (rest, bottom, "bottom", sublabel_weight, theme_color),
+                    (head, bottom + rest_px, "bottom", label_weight, label_color),
+                ]
+            for text, y_text, va_text, weight, color in pieces:
+                caption = text_ax.text(
+                    x=label_x,
+                    y=y_text,
+                    s=text,
+                    ha="center",
+                    va=va_text,
+                    fontsize=label_fontsize,
+                    color=color,
+                    fontweight=weight,
+                    clip_on=False,
+                )
+                if label_ax is not None:
+                    captions.append(caption)
+                    # Fonts with the same nominal size can have different line
+                    # heights. Keep all captions at the same readable size.
+                    for _ in range(4):
+                        box = caption.get_window_extent(mpl_renderer)
+                        fit = min(
+                            (label_slot_width - 2) / max(box.width, 1),
+                            (label_row_height - 2) / max(box.height, 1),
+                        )
+                        if fit >= 1:
+                            break
+                        caption.set_fontsize(max(1, caption.get_fontsize() * fit))
 
     if captions:
         size = min(text.get_fontsize() for text in captions)

@@ -17,6 +17,7 @@ from chemparseplot.plot.neb import (
     _render_atoms,
     plot_structure_inset,
     plot_structure_strip,
+    principal_view_rotation,
     render_structure_to_image,
 )
 from chemparseplot.plot.structs import StructurePlacement
@@ -377,3 +378,93 @@ class TestPlotStructureInset:
             arrow_props={"color": "red", "alpha": 0.5},
         )
         plt.close(fig)
+
+
+def _drawn_widths(ax, n_slots):
+    """Width in pixels of the opaque drawing inside each equal slot."""
+    canvas = np.asarray(ax.images[0].get_array())
+    opaque = canvas[..., 3] > 0.05
+    edges = np.linspace(0, canvas.shape[1], n_slots + 1).astype(int)
+    widths = []
+    for lo, hi in zip(edges[:-1], edges[1:], strict=True):
+        cols = np.where(opaque[:, lo:hi].any(axis=0))[0]
+        widths.append(int(cols[-1] - cols[0] + 1) if cols.size else 0)
+    return widths
+
+
+class TestPrincipalView:
+    def test_is_a_proper_rotation(self):
+        mols = [molecule("C6H6"), molecule("CH3CH2OH")]
+        for long_axis in ("horizontal", "vertical"):
+            rot = principal_view_rotation(mols, long_axis=long_axis)
+            assert np.allclose(rot @ rot.T, np.eye(3), atol=1e-12)
+            assert np.isclose(np.linalg.det(rot), 1.0)
+
+    def test_long_axis_follows_request(self):
+        chain = molecule("C2H2")
+        chain.rotate(37, "y")
+        chain.rotate(11, "x")
+        centred = chain.positions - chain.positions.mean(axis=0)
+        across = centred @ principal_view_rotation([chain]).T
+        upright = centred @ principal_view_rotation([chain], long_axis="vertical").T
+        assert np.ptp(across[:, 0]) > 10 * np.ptp(across[:, 1])
+        assert np.ptp(upright[:, 1]) > 10 * np.ptp(upright[:, 0])
+
+    def test_flat_molecule_faces_viewer(self):
+        ring = molecule("C6H6")
+        ring.rotate(50, "x")
+        centred = ring.positions - ring.positions.mean(axis=0)
+        seen = centred @ principal_view_rotation([ring]).T
+        assert np.ptp(seen[:, 2]) < 1e-8
+
+    def test_rejects_unknown_axis(self):
+        with pytest.raises(ValueError, match="long_axis"):
+            principal_view_rotation([molecule("H2O")], long_axis="diagonal")
+
+
+class TestStripScaleAndLabels:
+    def test_uniform_scale_keeps_size_order(self):
+        mols = [molecule("H2"), molecule("C6H6")]
+        fig, ax = plt.subplots(figsize=(6, 2))
+        plot_structure_strip(
+            ax, mols, renderer="spheres", rotation="principal", uniform_scale=True
+        )
+        small, large = _drawn_widths(ax, 2)
+        plt.close(fig)
+        assert 0 < small < 0.6 * large
+
+    def test_default_scale_fits_each_slot(self):
+        mols = [molecule("H2"), molecule("C6H6")]
+        fig, ax = plt.subplots(figsize=(6, 2))
+        plot_structure_strip(ax, mols, renderer="spheres", rotation="principal")
+        small, large = _drawn_widths(ax, 2)
+        plt.close(fig)
+        assert small > 0.6 * large
+
+    def test_uniform_scale_with_auto_rotation(self, small_molecules):
+        fig, ax = plt.subplots(figsize=(6, 2))
+        plot_structure_strip(
+            ax, small_molecules, renderer="spheres", rotation="auto", uniform_scale=True
+        )
+        assert all(width > 0 for width in _drawn_widths(ax, 3))
+        plt.close(fig)
+
+    def test_label_colors_and_sublabel_weight(self, small_molecules):
+        fig, ax = plt.subplots(figsize=(6, 2))
+        plot_structure_strip(
+            ax,
+            small_molecules,
+            ["R\n0.00", "TS\n+1.34", "P"],
+            renderer="spheres",
+            label_colors=["tab:red", None],
+            sublabel_weight="normal",
+        )
+        by_text = {text.get_text(): text for text in ax.texts}
+        plt.close(fig)
+        assert set(by_text) == {"R", "0.00", "TS", "+1.34", "P"}
+        assert by_text["R"].get_color() == "tab:red"
+        assert by_text["0.00"].get_color() == "black"
+        assert by_text["TS"].get_color() == "black"
+        assert by_text["R"].get_fontweight() == "bold"
+        assert by_text["0.00"].get_fontweight() == "normal"
+        assert by_text["R"].get_position()[1] > by_text["0.00"].get_position()[1]

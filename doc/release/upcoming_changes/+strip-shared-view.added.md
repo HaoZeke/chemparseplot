@@ -1,0 +1,1 @@
+Structure strips can share one length scale across structures (`uniform_scale`), take one face-on view for the whole strip (`rotation="principal"`, from `principal_view_rotation`), colour each label, and set the first line of a label in a different weight from the rest.
