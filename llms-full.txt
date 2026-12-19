@@ -6907,12 +6907,27 @@ The actual publish step is handled by `.github/workflows/release.yml` after a
 Org sources are authoritative. Generated Markdown or rendered docs should not
 be edited separately.
 
+### Release metadata
+
+The first dated changelog entry supplies the version and publication date.
+Sphinx reads the version from `codemeta.json`. The same fields appear in
+`CITATION.cff` and `.zenodo.json`. The synchroniser also copies the package
+requirements from `pyproject.toml` into CodeMeta. Running it without
+`--write` checks all three files and reports any differences.
+
+Use a clean `develop` checkout with the published tags available. Inspect
+the release notes and staged fragments before committing. The tag belongs
+on the same commit as `main` and `develop`. Pushing that tag starts the
+wheel and source distribution builds.
+
 #### Steps
 
-Run the block as one bash script, since it exits at the first failing command.
+Inspect the generated changes between the two blocks. Run both in the
+same shell to keep the value of `NEXT`.
 
 ```bash
 set -euo pipefail
+git switch develop
 
 # 1. Run the same checks the tag workflow expects
 #    --frozen uses uv.lock as committed and never rewrites it
@@ -6925,7 +6940,7 @@ uv run --frozen ruff format --check .
 uv run --no-project python docs/fetch_figures.py --output doc/source/_figures
 uv run --frozen --extra doc --group manual sphinx-build -W doc/source/ doc/build
 
-# 2. Preview the next semantic version; the heading drops the v
+# 2. Preview the next semantic version and remove its tag prefix
 if ! NEXT="$(cog bump --dry-run --auto)"; then
   echo "release: cog bump --dry-run --auto failed, stopping" >&2
   exit 1
@@ -6938,30 +6953,32 @@ NEXT="${NEXT#v}"
 
 # 3. Aggregate towncrier fragments into CHANGELOG.md
 uvx towncrier build --version "$NEXT"
-
-# 4. Commit the release notes and consumed fragments
-#    towncrier stages CHANGELOG.md and git-removes the consumed fragments;
-#    --ignore-unmatch keeps git rm from failing once that removal is staged
-git add CHANGELOG.md
-git rm -r -q --ignore-unmatch doc/release/upcoming_changes
-git commit -m "release: v$NEXT"
-
-# 5. Tag the release and push
-cog bump --auto
-git push origin main --tags
-
-# 6. GitHub Actions publishes from the pushed tag
+uv run --no-project --python 3.12 scripts/sync_release_metadata.py --write
+uv run --no-project --python 3.12 scripts/sync_release_metadata.py
 ```
 
-#### Rationale
+#### Publish the release
 
-- `towncrier` remains the structured release-notes source.
-- `cog` gives a cleaner semantic-version selection step than manual tag math.
-- `hatch-vcs` continues to derive the installable package version from the tag.
-- The changelog heading stays on plain `X.Y.Z` even when the pushed Git tag is
-  `vX.Y.Z`.
-- The release workflow already runs tests, lint, docs, build, PyPI publish, and
-  GitHub release creation after the tag is pushed.
+```bash
+git add CHANGELOG.md CITATION.cff codemeta.json .zenodo.json
+git diff --cached --check
+git commit -m "release: v$NEXT"
+uv run --no-project --python 3.12 scripts/check_version.py
+git push origin develop
+git switch main
+git merge --ff-only develop
+git push origin main
+git tag -s "v$NEXT" -m "Release v$NEXT"
+git verify-tag "v$NEXT"
+git push origin "refs/tags/v$NEXT"
+```
+
+#### Check the downloads
+
+Compare the SHA-256 digests of the wheel and source distribution on PyPI
+with those attached to the GitHub release. Open the installation guide
+and run the [fragment example](https://chemparseplot.rgoswami.me/howto/install) with the released wheel. The manual title and
+the software citation should show the same version.
 
 ## Used By
 
