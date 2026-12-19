@@ -17,9 +17,9 @@ jobs:
 
       - name: Calculate the tutorial band
         run: |
-          curl -fsSL "https://raw.githubusercontent.com/HaoZeke/rgpycrumbs/a9c67f6056a09437fbea2b5aebbbbaade8f63e10/examples/neb/cluster_rotation.py" -o cluster_rotation.py
-          echo "7b385f0ef638c0855c33e6b92d089a02109c6d31beb063f51b431d0c676255bd  cluster_rotation.py" | sha256sum -c -
-          uv run --with "rgsafemath>=0.7" --script cluster_rotation.py cluster
+          curl -fsSL "https://raw.githubusercontent.com/HaoZeke/rgpycrumbs/73e3ef3d9c1eb8841ff8b5451a34938e3147ecc3/examples/neb/cluster_rotation.py" -o cluster_rotation.py
+          echo "26f3b439bf56fe1a3d98dfd8ad4870330b6aae4e4540e750861bd2f917808aba  cluster_rotation.py" | sha256sum -c -
+          uv run --script cluster_rotation.py cluster
 
       - name: Run tutorial doctests
         env:
