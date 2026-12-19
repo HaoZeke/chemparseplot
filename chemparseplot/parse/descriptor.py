@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from chemparseplot._geometry import path_distance
 from chemparseplot.parse.eon.con_io import (
     frame_energy_ev,
     frame_positions_angstrom,
@@ -35,8 +36,6 @@ from chemparseplot.parse.eon.con_io import (
 
 if TYPE_CHECKING:
     import pandas as pd
-
-_ARC_EPS = 1e-12
 
 __all__ = [
     "BandRecord",
@@ -193,11 +192,11 @@ def load_band_record(
     forces = np.stack([_frame_forces_ev_ang(f) for f in frames], axis=0)
     symbols = tuple(str(a.symbol) for a in frames[0].atoms)
 
-    arc = np.zeros(len(frames), dtype=np.float64)
-    for i in range(1, len(frames)):
-        arc[i] = arc[i - 1] + float(np.linalg.norm(pos[i] - pos[i - 1]))
-    if arc[-1] > _ARC_EPS:
-        arc = arc / arc[-1]
+    # Arc length is a fraction of the band, independent of its length unit.
+    # An exactly stationary band has no direction and stays at zero.
+    arc = path_distance(pos)
+    if arc[-1] > 0.0:
+        arc /= arc[-1]
 
     name = key or str(meta.get("name") or meta.get("source") or Path(source).stem)
     return BandRecord(

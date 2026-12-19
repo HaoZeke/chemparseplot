@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 
+from chemparseplot._geometry import row_norms
 from chemparseplot.parse.eon.con_io import (
     CON_SUFFIXES,
     frame_energy_ev,
@@ -54,7 +55,7 @@ def _fmax_from_forces(forces: Any) -> float | None:
         array = array.reshape(-1, 3)
     elif array.ndim != 2 or array.shape[-1] != 3:  # noqa: PLR2004
         return None
-    return float(np.max(np.linalg.norm(array, axis=1)))
+    return float(np.max(row_norms(array)))
 
 
 def _energy_or_nan(value: Any) -> float:

@@ -9,6 +9,7 @@ import ase
 import numpy as np
 from ase.io import read
 
+from chemparseplot._geometry import row_norms
 from chemparseplot.basetypes import SaddleMeasure, SpinID
 
 try:
@@ -257,15 +258,15 @@ def get_unique_frames(traj, sloglist: list[SellaLog], nround: int = 2):
     # the newer patch
     unique_frames = []
     used_indices = set()
+    force_by_index = {}
 
     for sella_entry in sloglist:
         target_fmax = round(sella_entry.fmax, nround)
         for i, atoms in enumerate(traj):
             if i not in used_indices:
-                current_fmax = round(
-                    np.max(np.linalg.norm(atoms.get_forces(), axis=1)), nround
-                )
-                if current_fmax == target_fmax:  # Exact comparison after rounding
+                if i not in force_by_index:
+                    force_by_index[i] = round(np.max(row_norms(atoms.get_forces())), nround)
+                if force_by_index[i] == target_fmax:
                     unique_frames.append((i, atoms))
                     used_indices.add(i)
                     break
