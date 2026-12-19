@@ -3,17 +3,22 @@
 from __future__ import annotations
 
 import numpy as np
-from rgsafemath import blue_norm2
+from rgsafemath import blue_norm2_rows as row_norms
 
 
-def row_norms(vectors: np.ndarray) -> np.ndarray:
-    """Euclidean lengths along the last axis, including non-contiguous rows."""
-    values = np.asarray(vectors, dtype=np.float64)
-    shape = values.shape[:-1]
-    if not values.shape[-1]:
-        return np.zeros(shape)
-    rows = np.ascontiguousarray(values).reshape(-1, values.shape[-1])
-    return np.fromiter(map(blue_norm2, rows), dtype=float, count=len(rows)).reshape(shape)
+def pairwise_distances(left: np.ndarray, right: np.ndarray) -> np.ndarray:
+    """Distances between two sets of points with one row of scratch space.
+
+    Subtract first to retain small separations far from the origin. A
+    broadcast over both point axes would also materialise the full tensor
+    of pairwise differences, which can dwarf the distance matrix for SOAP.
+    """
+    left = np.asarray(left, dtype=float)
+    right = np.asarray(right, dtype=float)
+    distances = np.empty((len(left), len(right)))
+    for i, point in enumerate(left):
+        distances[i] = row_norms(right - point)
+    return distances
 
 
 def path_distance(positions: np.ndarray, *, rmsd: bool = False) -> np.ndarray:

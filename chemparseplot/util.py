@@ -1,6 +1,7 @@
 import logging
 
 import numpy as np
+from rgsafemath import blue_norm2_rows
 
 log = logging.getLogger(__name__)
 
@@ -92,7 +93,7 @@ def main():
 
     log.info("Matching target coordinates to closest atoms...")
     for i, target_pos in enumerate(target_coords):
-        distances = np.linalg.norm(atom_coords_from_poscon - target_pos, axis=1)
+        distances = blue_norm2_rows(atom_coords_from_poscon - target_pos)
         closest_atom_index = np.argmin(distances)
 
         # Atom IDs are 0-based in eOn; LAMMPS uses 1-based indexing.

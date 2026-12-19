@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
+from rgsafemath import blue_norm2
 
 from chemparseplot.parse.orca._opi import get_opi_output_class, opi_available
 from chemparseplot.parse.types import OrcaNebResult
@@ -294,7 +295,7 @@ def _calculate_rmsd(ref: Any, mobile: Any) -> float:
     pos_ref = ref.get_positions()
     pos_mob = mobile.get_positions()
     diff = pos_ref - pos_mob
-    return float(np.sqrt((diff * diff).sum() / len(ref)))
+    return float(blue_norm2(diff) / np.sqrt(len(ref)))
 
 
 def _compute_synthetic_gradients(rmsd_r, rmsd_p, forces, atoms_list):
