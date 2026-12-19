@@ -335,11 +335,14 @@ all = [
     { name = "resvg-py" },
     { name = "rgconf" },
     { name = "rgpycrumbs" },
+    { name = "scipy" },
     { name = "solvis-tools" },
     { name = "xyzrender" },
 ]
 compute = [
+    { name = "ase" },
     { name = "rgpycrumbs" },
+    { name = "scipy" },
 ]
 doc = [
     { name = "ase" },
@@ -436,6 +439,7 @@ manual = [
 [package.metadata]
 requires-dist = [
     { name = "ase", marker = "extra == 'all'", specifier = ">=3.22" },
+    { name = "ase", marker = "extra == 'compute'", specifier = ">=3.22" },
     { name = "ase", marker = "extra == 'doc'", specifier = ">=3.22" },
     { name = "ase", marker = "extra == 'neb'", specifier = ">=3.22" },
     { name = "ase", marker = "extra == 'test'", specifier = ">=3.22" },
@@ -489,12 +493,14 @@ requires-dist = [
     { name = "rgconf", marker = "extra == 'doc'", specifier = ">=0.6.0" },
     { name = "rgconf", marker = "extra == 'neb'", specifier = ">=0.6.0" },
     { name = "rgconf", marker = "extra == 'test'", specifier = ">=0.6.0" },
-    { name = "rgpycrumbs", marker = "extra == 'all'", specifier = ">=1.15.0" },
-    { name = "rgpycrumbs", marker = "extra == 'compute'", specifier = ">=1.15.0" },
-    { name = "rgpycrumbs", marker = "extra == 'doc'", specifier = ">=1.15.0" },
-    { name = "rgpycrumbs", marker = "extra == 'test'", specifier = ">=1.15.0" },
+    { name = "rgpycrumbs", marker = "extra == 'all'", specifier = ">=1.17.2,<2" },
+    { name = "rgpycrumbs", marker = "extra == 'compute'", specifier = ">=1.17.2,<2" },
+    { name = "rgpycrumbs", marker = "extra == 'doc'", specifier = ">=1.17.2,<2" },
+    { name = "rgpycrumbs", marker = "extra == 'test'", specifier = ">=1.17.2,<2" },
     { name = "rgsafemath", specifier = ">=0.7" },
     { name = "ruff", marker = "extra == 'lint'", specifier = ">=0.1.6" },
+    { name = "scipy", marker = "extra == 'all'", specifier = ">=1.11" },
+    { name = "scipy", marker = "extra == 'compute'", specifier = ">=1.11" },
     { name = "scipy", marker = "extra == 'doc'", specifier = ">=1.11" },
     { name = "scipy", marker = "extra == 'test'", specifier = ">=1.11" },
     { name = "shibuya", marker = "extra == 'doc'", specifier = ">=2025.12.13" },
@@ -3342,16 +3348,18 @@ wheels = [
 
 [[package]]
 name = "rgpycrumbs"
-version = "1.15.0"
+version = "1.18.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "numpy" },
+    { name = "packaging" },
+    { name = "rgsafemath" },
     { name = "rich" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/30/34/06427f4057445fa6e6d3fcdf1963f445cd5b823d65c926e400a0c0f1951e/rgpycrumbs-1.15.0.tar.gz", hash = "sha256:5ddb3de5e49b24e0226445be6d555c1ff2c007f960a4f2bc1347f90db1c97bf5", size = 216986, upload-time = "2026-12-03T20:54:44.567Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/7d/caba90e5fb3a9bc688eb65c1730d79200564875da384fcf338465a90ad16/rgpycrumbs-1.18.0.tar.gz", hash = "sha256:28fc87a55d359d9e52ea6ad531154bc3b7cbdfd705801b9a4e59ff9f2fcd44b3", size = 270745, upload-time = "2026-12-19T16:38:33.912Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0f/46/258f31eb10caa84da8563f939e5b399b704e746d9fae33f12d0c083af110/rgpycrumbs-1.15.0-py3-none-any.whl", hash = "sha256:0326041cc3a8f35c39b18f0c4c94acc68e7d509b05f40206e3737f2d24e14246", size = 289283, upload-time = "2026-12-03T20:54:43.092Z" },
+    { url = "https://files.pythonhosted.org/packages/25/97/bbb0338e0030bad19652dc0d87d9759b6c37ca7cdbb96e3d156054096b9c/rgpycrumbs-1.18.0-py3-none-any.whl", hash = "sha256:d270082afe9f349552ce9925440dba5e45a3df8c6e5c0be4a7b8b1ae38456884", size = 370756, upload-time = "2026-12-19T16:38:32.369Z" },
 ]
 
 [[package]]
