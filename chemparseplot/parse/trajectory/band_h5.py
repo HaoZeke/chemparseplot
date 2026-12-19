@@ -255,7 +255,7 @@ def _lengths_angles(cell: np.ndarray) -> tuple[list[float], list[float]]:
     return [float(x) for x in lengths], angles
 
 
-def _structure_from_frame(frame) -> tuple[np.ndarray, np.ndarray]:
+def _structure_from_frame(frame) -> tuple[np.ndarray, np.ndarray | None]:
     """Atomic numbers in the writer's order (atom ids) and the cell of a frame."""
     import readcon
 
@@ -266,10 +266,18 @@ def _structure_from_frame(frame) -> tuple[np.ndarray, np.ndarray]:
         ordered = np.empty_like(z)
         ordered[ids] = z
         z = ordered
+    meta = getattr(frame, "metadata", None)
+    pbc = meta.get("pbc") if hasattr(meta, "get") else None
+    if pbc is not None and list(pbc) == [False, False, False]:
+        return z, None
+    # A free gprn molecule has three zero box lengths in its CON sidecar.
+    # A partially specified or explicitly periodic box is still a lattice.
+    if pbc is None and np.array_equal(frame.cell, np.zeros(3)):
+        return z, None
     return z, _cell_from_lengths_angles(frame.cell, frame.angles)
 
 
-def discover_structure(h5_file: str | Path) -> tuple[np.ndarray, np.ndarray] | None:
+def discover_structure(h5_file: str | Path) -> tuple[np.ndarray, np.ndarray | None] | None:
     """Atomic numbers and cell for a band file from the files beside it.
 
     Looks for the observation archive gpridge writes next to the band
