@@ -28,7 +28,7 @@ extrapolates. Read the energy at an image from the band itself.
 
 ** Draw the map from readcon-db
 
-Use the [[https://github.com/HaoZeke/rgpycrumbs/tree/v1.18.1][rgpycrumbs source release]] and [[https://docs.astral.sh/uv/][uv]]. Run these commands from the
+Use the [[https://github.com/HaoZeke/rgpycrumbs/tree/73e3ef3d9c1eb8841ff8b5451a34938e3147ecc3][rgpycrumbs example checkout]] and [[https://docs.astral.sh/uv/][uv]]. Run these commands from the
 root of the checkout, choosing fresh directories for =cluster= and
 =atlas=. The first command computes 26 bands and records the atom IDs,
 positions, energies and parallel forces in =cluster/readcon.db=.
@@ -36,7 +36,7 @@ The second reads that database and writes both views from one fit.
 
 #+begin_src bash
 uv run --script examples/neb/cluster_rotation.py cluster
-uvx --from 'rgpycrumbs==1.18.1' rgpycrumbs eon plt-neb \
+uvx --from 'rgpycrumbs>=1.18.1,<2' rgpycrumbs eon plt-neb \
   --corpus cluster/readcon.db --surface-type grad_imq \
   --field-noise 0.00001 --fixed-scale --rbf-smoothing .075 \
   --color-by-id --title 'Five sites exchange places' \

@@ -19,12 +19,12 @@ individual images. You can inspect each one in the table.
 
 ** Read the calculation
 
-Use the [[https://github.com/HaoZeke/rgpycrumbs/blob/a9c67f6056a09437fbea2b5aebbbbaade8f63e10/examples/neb/cluster_rotation.py][cluster script]] from the [[https://rgpycrumbs.rgoswami.me/tutorials/neb-corpus][rgpycrumbs tutorial]]. Save it as
+Use the [[https://github.com/HaoZeke/rgpycrumbs/blob/73e3ef3d9c1eb8841ff8b5451a34938e3147ecc3/examples/neb/cluster_rotation.py][cluster script]] from the [[https://rgpycrumbs.rgoswami.me/tutorials/neb-corpus][rgpycrumbs tutorial]]. Save it as
 =cluster_rotation.py= and choose a new directory called =cluster=.
 The checksum below also identifies the file used in the documentation tests.
 
 #+begin_src bash
-echo '7b385f0ef638c0855c33e6b92d089a02109c6d31beb063f51b431d0c676255bd  cluster_rotation.py' | sha256sum -c -
+echo '26f3b439bf56fe1a3d98dfd8ad4870330b6aae4e4540e750861bd2f917808aba  cluster_rotation.py' | sha256sum -c -
 uv run --script cluster_rotation.py cluster
 #+end_src
 
@@ -141,7 +141,7 @@ dependencies in a uv environment.
 
 #+begin_src bash
 JAX_ENABLE_X64=True uv run --no-project --python 3.12 \
-  --with 'chemparseplot[plot,neb,compute,rings]==1.18.0' \
+  --with 'chemparseplot[plot,neb,compute,rings]>=1.18.0,<2' \
   --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
   --with scipy --with jax python map_band.py
 #+end_src
@@ -220,7 +220,7 @@ in their transverse coordinates is 0.408 Å.
 The [[https://rgpycrumbs.rgoswami.me/tutorials/neb-examples][archive walkthrough]] converts the 418 numbered bands into three
 corpora with =read_legacy_neb_history= and =write_neb_corpus=.
 It uses open molecular boundaries and checks every frame. The
-[[https://github.com/HaoZeke/rgpycrumbs/blob/26b8ad40c65648bbd1a6a97c542381429dab35ce/examples/neb/methodsx.py][script]] shows how to supply a =MapReference= with a labelled structure.
+[[https://github.com/HaoZeke/rgpycrumbs/blob/73e3ef3d9c1eb8841ff8b5451a34938e3147ecc3/examples/neb/methodsx.py][script]] shows how to supply a =MapReference= with a labelled structure.
 
 Figures redrawn from R. Goswami, [[https://archive.materialscloud.org/records/4tqnh-hav68][Materials Cloud Archive]]
 ([[https://creativecommons.org/licenses/by/4.0/][CC BY 4.0]]). The [[https://doi.org/10.1016/j.mex.2026.103851][MethodsX paper]] describes the projection.
