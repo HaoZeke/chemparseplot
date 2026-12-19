@@ -19,7 +19,7 @@ jobs:
         run: |
           curl -fsSL "https://raw.githubusercontent.com/HaoZeke/rgpycrumbs/a9c67f6056a09437fbea2b5aebbbbaade8f63e10/examples/neb/cluster_rotation.py" -o cluster_rotation.py
           echo "7b385f0ef638c0855c33e6b92d089a02109c6d31beb063f51b431d0c676255bd  cluster_rotation.py" | sha256sum -c -
-          uv run --script cluster_rotation.py cluster
+          uv run --with "rgsafemath>=0.7" --script cluster_rotation.py cluster
 
       - name: Run tutorial doctests
         env:
