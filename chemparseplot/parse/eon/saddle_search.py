@@ -374,16 +374,35 @@ def _import_rgconf():
     return rgconf
 
 
+def _without_debug_movies(text: str) -> str:
+    """Keep rgconf line numbers intact when reading legacy movie output settings."""
+    lines = text.splitlines(keepends=True)
+    debug = False
+    for index, line in enumerate(lines):
+        if section := re.match(r"\s*\[([^]]+)\]", line):
+            debug = section[1].strip().casefold() == "debug"
+        elif debug and re.match(r"\s*write_movies(?:_interval)?\s*=", line, re.I):
+            lines[index] = "\n"
+    return "".join(lines)
+
+
 def _get_methods(eresp: Path) -> DimerOpt:
     ini_path = eresp / "config.ini"
     if not ini_path.is_file():
         return DimerOpt(saddle="unspecified", rot="n/a", trans="n/a")
     rgconf = _import_rgconf()
-    detailed = rgconf.resolve_ini_detailed(
-        "eonLegacyIni",
-        ini_path.read_text(encoding="utf-8"),
-        str(ini_path),
-    )
+    source = ini_path.read_text(encoding="utf-8")
+    try:
+        detailed = rgconf.resolve_ini_detailed("eonLegacyIni", source, str(ini_path))
+    except ValueError as exc:
+        # Some schemas lack the movie writer settings. Neither selects an estimator.
+        if not re.search(
+            r"\[Debug\] write_movies(?:_interval)?: unknown parameter", str(exc), re.I
+        ):
+            raise
+        detailed = rgconf.resolve_ini_detailed(
+            "eonLegacyIni", _without_debug_movies(source), str(ini_path)
+        )
     fields = _resolution_fields(detailed)
     method_slot = fields.get("saddleSearch.estimator")
     if not _is_explicit(method_slot):

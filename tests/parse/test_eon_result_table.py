@@ -77,6 +77,27 @@ def test_get_methods_dimer(tmp_path):
     assert _get_methods(tmp_path) == DimerOpt(saddle="dimer", rot="sd", trans="qm")
 
 
+def test_get_methods_with_movie_output(tmp_path):
+    ini = tmp_path / "config.ini"
+    text = (
+        "[Debug]\nwrite_movies = yes\nwrite_movies_interval = 5\n"
+        "[Saddle Search]\nmin_mode_method = dimer\n"
+        "[Dimer]\nopt_method = sd\n[Optimizer]\nopt_method = qm\n"
+    )
+    ini.write_text(text)
+    assert _get_methods(tmp_path) == DimerOpt(saddle="dimer", rot="sd", trans="qm")
+    assert ini.read_text() == text
+
+
+@pytest.mark.parametrize(
+    "other", ["[Saddle Search]\nmin_mode_method = not_a_method", "write_movise = yes"]
+)
+def test_movie_output_keeps_config_validation(tmp_path, other):
+    (tmp_path / "config.ini").write_text(f"[Debug]\nwrite_movies = true\n{other}\n")
+    with pytest.raises(ValueError):
+        _get_methods(tmp_path)
+
+
 def test_get_methods_dimer_uses_historical_fallbacks(tmp_path):
     (tmp_path / "config.ini").write_text("[Saddle Search]\nmin_mode_method = dimer\n")
     assert _get_methods(tmp_path) == DimerOpt(saddle="dimer", rot="cg", trans="n/a")
