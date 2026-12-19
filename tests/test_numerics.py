@@ -58,6 +58,30 @@ def test_basin_coordinate_with_finite_opposite_endpoints():
     )
 
 
+def test_free_con_sidecar_preserves_atom_order_and_has_no_lattice():
+    from types import SimpleNamespace
+
+    from chemparseplot.parse.trajectory.band_h5 import _structure_from_frame
+
+    frame = SimpleNamespace(
+        atoms=[
+            SimpleNamespace(symbol="H", atom_id=1),
+            SimpleNamespace(symbol="C", atom_id=0),
+        ],
+        cell=[0.0, 0.0, 0.0],
+        angles=[90.0] * 3,
+        metadata={},
+    )
+    numbers, cell = _structure_from_frame(frame)
+    np.testing.assert_array_equal(numbers, [6, 1])
+    assert cell is None
+    frame.cell = [3.0, 4.0, 5.0]
+    _, cell = _structure_from_frame(frame)
+    np.testing.assert_allclose(cell, np.diag(frame.cell), atol=4e-16)
+    frame.metadata["pbc"] = [False, False, False]
+    assert _structure_from_frame(frame)[1] is None
+
+
 def test_cell_preserves_a_narrow_angle():
     lengths, angles = _lengths_angles(
         [[1.0, 0.0, 0.0], [1.0, 1e-13, 0.0], [0.0, 0.0, 2.0]]
