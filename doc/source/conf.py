@@ -12,13 +12,10 @@ from docutils import nodes
 project = "chemparseplot"
 project_copyright = "2023-2026, Rohit Goswami"
 author = "Rohit Goswami"
-try:
-    from importlib.metadata import version as pkg_version
-
-    version = pkg_version("chemparseplot")
-except Exception:
-    version = "unknown"
-release = version
+_metadata = json.loads(
+    (Path(__file__).resolve().parents[2] / "codemeta.json").read_text(encoding="utf-8")
+)
+version = release = _metadata["version"]
 
 # -- General configuration ---------------------------------------------------
 extensions = [
@@ -94,9 +91,6 @@ html_css_files = ["figures.css"]
 html_js_files = ["reading.js"]
 html_logo = "../../branding/logo/chemparseplot_logo.png"
 
-_metadata = json.loads(
-    (Path(__file__).resolve().parents[2] / "codemeta.json").read_text(encoding="utf-8")
-)
 html_context = {
     "software_version": _metadata["version"],
     "software_date": _metadata["datePublished"],
