@@ -1671,18 +1671,18 @@ Source: https://chemparseplot.rgoswami.me/howto/install
 ### Start with a figure
 
 Use Python 3.11 or newer. In a project managed with uv, add the
-plotting and band readers together. The compute extra provides
-rgpycrumbs. SciPy supplies the interpolator.
+plotting and band readers together. The compute extra includes
+rgpycrumbs, ASE and SciPy.
 
 ```bash
-uv add 'chemparseplot[plot,neb,compute]' scipy
+uv add 'chemparseplot[plot,neb,compute]'
 ```
 
 For a single script, run the [seven-image example](https://chemparseplot.rgoswami.me/tutorials/orca_neb) in a file called
 `band.py`. The following command also works outside a project.
 
 ```bash
-uv run --no-project --with 'chemparseplot[plot,neb,compute]' --with scipy band.py
+uv run --no-project --with 'chemparseplot[plot,neb,compute]' band.py
 ```
 
 ![Seven points on a curve. Image three peaks at 0.272 eV and the product lies 0.054 eV below the reactant.](/_figures/chemparseplot/orca-images-web.png)
@@ -1699,10 +1699,10 @@ Choose the command for your package manager.
 
 ```bash
 # pip in the active environment
-python -m pip install 'chemparseplot[plot,neb,compute]' scipy
+python -m pip install 'chemparseplot[plot,neb,compute]'
 
 # pixi in a project with Python
-pixi add --pypi 'chemparseplot[plot,neb,compute]' scipy
+pixi add --pypi 'chemparseplot[plot,neb,compute]'
 ```
 
 #### Select the dependencies for your data
@@ -1712,7 +1712,7 @@ pixi add --pypi 'chemparseplot[plot,neb,compute]' scipy
 | Text tables | Base package | Numerical arrays and quantities with units |
 | Profiles | `plot` | Matplotlib and scientific colour maps |
 | NEB bands | `neb` | ASE, h5py, Polars, readcon and readcon-db |
-| Optional computations | `compute` | The public rgpycrumbs interface |
+| Optional computations | `compute` | rgpycrumbs, ASE and SciPy |
 | ORCA property table | `opi` | The ORCA Python Interface |
 | Ring tracks | `rings` | d-SEAMS bindings and xyzrender |
 | Structure strips | `xyzrender` | Molecular images in the xyzrender styles |
@@ -1724,6 +1724,46 @@ orthographic views without a separate graphics program.
 
 For ORCA, [choose the interface that reads your output](https://chemparseplot.rgoswami.me/howto/parse_orca_neb). For example,
 in an ORCA 6.1 workflow request `orca-pi>=2,<3` alongside the OPI extra.
+
+#### Run a script from a saddle search archive
+
+The [OTGPD](https://github.com/TheochemUI/otgpd_repro) and [GPR and Sella](https://github.com/TheochemUI/gpr_sella_repro) calculations use the import paths below.
+For the structure and spline calculations install `chemparseplot[compute]`.
+The plotting examples also use `plot`. For IRA matching, add `ira` from
+conda-forge to the environment that runs the comparison.
+
+| Archived import | API for a new calculation |
+|---|---|
+| `chemparseplot.analyze.dist.analyze_structure` | `rgpycrumbs.geom.analysis.analyze_structure` |
+| `chemparseplot.analyze.use_ira.calculate_rmsd` | `rgpycrumbs.geom.ira.calculate_rmsd` |
+| `chemparseplot.analyze.use_ira.is_ira_pair` | `rgpycrumbs.geom.ira.is_ira_pair` |
+| `chemparseplot.plot._aids.spline_interp` | `rgpycrumbs.interpolation.spline_interp` |
+
+In the comparison scripts, the third argument of `calculate_rmsd` sets
+the IRA search factor. For `is_ira_pair` it sets the Hausdorff distance
+cutoff, in the units of the input coordinates. Use the keyword arguments
+`k_factor` and `hd_tol` to distinguish them.
+
+Try a hydrogen molecule and an isolated helium atom. The closest atoms
+are 3.4 Å apart. The two fragment centres are 3.7 Å apart.
+
+```python
+from ase import Atoms
+from chemparseplot.analyze.dist import analyze_structure
+
+atoms = Atoms("H2He", positions=[[0, 0, 0], [0.6, 0, 0], [4, 0, 0]])
+distances, bonds, fragments, centres, pairs = analyze_structure(atoms)
+print(fragments, centres[0, 1], pairs[0][0])
+```
+
+```text
+[[0, 1], [2]] 3.7 3.4
+```
+
+The archived spline draws 100 points by default. For the same grid in
+a new plot, pass `num=100` to `rgpycrumbs.interpolation.spline_interp`.
+The [five-site example](https://chemparseplot.rgoswami.me/tutorials/neb-corpus) shows how to keep measured images distinct from
+the fitted surface.
 
 #### Verify the imports
 
