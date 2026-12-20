@@ -115,9 +115,7 @@ def plot_descriptor_scaling(
     n_values = n_values[np.isfinite(n_values) & (n_values > 0)]
     if n_values.size == 0:
         for axis in (ax1, ax2):
-            axis.text(
-                0.5, 0.5, "No scaling data", transform=axis.transAxes, ha="center"
-            )
+            axis.text(0.5, 0.5, "No scaling data", transform=axis.transAxes, ha="center")
         label_panels([ax1, ax2])
         return fig
 

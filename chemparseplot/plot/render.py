@@ -571,8 +571,7 @@ def _water_molecules(
         bonded = [
             h
             for h in hydrogens
-            if h not in used
-            and is_covalent_contact(symbols, positions, oxygen, h, edges)
+            if h not in used and is_covalent_contact(symbols, positions, oxygen, h, edges)
         ]
         bonded.sort(key=lambda h: pair_distance(positions, oxygen, h, edges))
         if len(bonded) < HYDROGENS_PER_WATER:

@@ -144,9 +144,7 @@ def plot_con_overview(
         indices = _structure_indices(len(atoms), structures, max_structs)
         from chemparseplot.plot.neb import plot_structure_strip
 
-        chosen = [
-            (index, atoms[index]) for index in indices if atoms[index] is not None
-        ]
+        chosen = [(index, atoms[index]) for index in indices if atoms[index] is not None]
         if chosen:
             plot_structure_strip(
                 ax_strip,

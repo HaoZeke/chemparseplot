@@ -214,7 +214,9 @@ def write_neb_atlas(
                 fig.savefig(stage / f"{stem}-web.png", dpi=108, facecolor="auto")
             finally:
                 plt.close(fig)
-            fig = plot_neb_map(data, images, show_height=height, theme="ruhi-dark", **style)
+            fig = plot_neb_map(
+                data, images, show_height=height, theme="ruhi-dark", **style
+            )
             try:
                 fig.savefig(stage / f"{stem}-web-dark.png", dpi=108, facecolor="auto")
             finally:

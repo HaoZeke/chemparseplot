@@ -648,10 +648,7 @@ def plot_performance_profiles(rows, panels, methods, *, width=7.2):
             report = performance_ratios(rows, panel, present, metric)
             reports[panel][metric] = report
             finite = [
-                v
-                for values in report["ratios"].values()
-                for v in values
-                if _positive(v)
+                v for values in report["ratios"].values() for v in values if _positive(v)
             ]
             upper = max(2, max(finite, default=1) * 1.15)
             x = np.array(sorted({1.0, upper, *finite}))
@@ -813,8 +810,7 @@ def plot_cost_frontiers(rows, panels, methods, *, width=7.2):
         ax.set_xlim(0, span if np.isfinite(span) and span > 0.0 else 1.0)
         ax.set_xlabel("Accepted saddles in the full panel")
         ax.set_title(
-            f"{_panel_letter(len(panels) + col)}) "
-            f"{title}: all {total} reactions",
+            f"{_panel_letter(len(panels) + col)}) {title}: all {total} reactions",
             fontsize=9,
         )
         ax.spines[["top", "right"]].set_visible(False)

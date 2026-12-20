@@ -895,10 +895,7 @@ def write_observation_archive(obs: Observations, directory: str | Path) -> int:
         if flat.size == 0 or not np.isfinite(flat).all():
             msg = "observation positions must be finite to build a box"
             raise ValueError(msg)
-        box = [
-            float(x)
-            for x in flat.max(axis=0) - flat.min(axis=0) + 2 * _FREE_PADDING
-        ]
+        box = [float(x) for x in flat.max(axis=0) - flat.min(axis=0) + 2 * _FREE_PADDING]
     else:
         cell = np.asarray(obs.cell, dtype=float).reshape(3, 3)
         if np.abs(cell - np.diag(np.diag(cell))).max() > _ORTHO_TOL:

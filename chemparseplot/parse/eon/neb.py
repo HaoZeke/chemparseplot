@@ -27,6 +27,7 @@ except ImportError:
             msg = "rgpycrumbs is required for NEB RMSD alignment"
             raise ImportError(msg)
 
+
 log = logging.getLogger(__name__)
 
 

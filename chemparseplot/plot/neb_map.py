@@ -504,7 +504,15 @@ def _draw_height(ax, data, field, fade, norm, cmap, unit, theme):
     z = data.energy
     ax.plot(x, y, zs=floor, ls=":", lw=1.6, color=theme.edgecolor, zorder=2)
     for u, v, h in zip(x, y, z, strict=True):
-        ax.plot([u, u], [v, v], [floor, h], lw=0.56, color=theme.edgecolor, alpha=0.55, zorder=3)
+        ax.plot(
+            [u, u],
+            [v, v],
+            [floor, h],
+            lw=0.56,
+            color=theme.edgecolor,
+            alpha=0.55,
+            zorder=3,
+        )
     # The measured polyline is an overlay: no interpolation or added lift.
     ax.plot(x, y, z, lw=4.2, color=_WHITE, zorder=4)
     ax.plot(
@@ -766,7 +774,9 @@ def _figure_key(fig, data, xx, yy, width, theme):
 
     handles = [
         line(marker=".", markersize=8, ls="", label="Samples"),
-        line(marker="o", markerfacecolor=theme.facecolor, markersize=5, label="Final band"),
+        line(
+            marker="o", markerfacecolor=theme.facecolor, markersize=5, label="Final band"
+        ),
         line(ls=":", label="Endpoint line"),
     ]
     if data.field.relative_variance is not None:
