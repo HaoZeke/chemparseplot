@@ -2,6 +2,18 @@
 
 <!-- towncrier release notes start -->
 
+## [1.18.3](https://github.com/HaoZeke/chemparseplot/tree/v1.18.3) - 2026-12-19
+
+### Fixed
+
+- Break distance ties on regular grids using row and column offsets weighted by the physical bin widths. The sampler uses the scaled norm from rgsafemath. Rounding the LJ38 coordinates for CSV preserves the same 300 training cells as the native Python result.
+- Extend fitted Landfold maps to include the projected reference structures. The coordinates affect the plotting limits. The fit, its residuals and the distances to measured sites still use the observations alone.
+- Mark individual structures by name and put the key for grouped markers below the axes. The labels on the variance contours take reference positions into account.
+
+### Documentation
+
+- Place the FCC and icosahedral minima on the [LJ38 occupancy map](https://chemparseplot.rgoswami.me/reference/plotting_api.html). The example uses the same coordinates for the figure and the returned numerical grid.
+
 ## [1.18.2](https://github.com/HaoZeke/chemparseplot/tree/v1.18.2) - 2026-12-19
 
 ### Fixed
