@@ -13,7 +13,7 @@ fitting a surface makes it easier to see the gaps in the sampling.
    :alt: Two clusters of occupied cells with the share of the sample in each column and row drawn in the margins.
    :width: 620px
 
-   White space marks empty cells. The margins integrate the original
+   Blank cells have no observations. The margins integrate the original
    density over the bin areas.
 #+end_export
 
