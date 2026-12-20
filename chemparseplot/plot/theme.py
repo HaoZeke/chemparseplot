@@ -7,6 +7,7 @@
 import logging
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -77,9 +78,20 @@ RUHI_THEME = PlotTheme(
     highlight_color="black",
 )
 
+RUHI_DARK_THEME = replace(
+    RUHI_THEME,
+    name="ruhi-dark",
+    facecolor="#101e2a",
+    textcolor="#e4eff5",
+    edgecolor="#adc4d1",
+    gridcolor="#365363",
+    highlight_color="#ff9489",
+)
+
 THEMES = {
     "cmc.batlow": BATLOW_THEME,
     "ruhi": RUHI_THEME,
+    "ruhi-dark": RUHI_DARK_THEME,
 }
 
 
@@ -176,6 +188,8 @@ def setup_global_theme(theme: PlotTheme):
             "axes.edgecolor": theme.edgecolor,
             "axes.titlecolor": theme.textcolor,
             "figure.facecolor": theme.facecolor,
+            "axes.facecolor": theme.facecolor,
+            "grid.color": theme.gridcolor,
             "axes.titlesize": theme.font_size * 1.1,
             "axes.labelsize": theme.font_size,
             "xtick.labelsize": theme.font_size,
@@ -260,3 +274,35 @@ def get_theme(name: str, **overrides) -> PlotTheme:
     """
     base = THEMES.get(name, RUHI_THEME)
     return replace(base, **{k: v for k, v in overrides.items() if v is not None})
+
+
+def save_web_pair(
+    draw,
+    stem: str | Path,
+    *,
+    dpi: float = 108,
+    light: PlotTheme = RUHI_THEME,
+    dark: PlotTheme = RUHI_DARK_THEME,
+) -> tuple[Path, Path]:
+    """Draw light and dark PNGs from the same data.
+
+    Pass a function that accepts a PlotTheme and returns a new Figure.
+    Fit the model before calling this function. Use the theme for labels
+    and backgrounds and reuse the colour limits for the measured values.
+    Both figures close on export. The caller's plotting style is restored.
+
+    A stem of 'path' produces 'path-web.png' and 'path-web-dark.png'.
+    """
+    root = Path(stem)
+    root.parent.mkdir(parents=True, exist_ok=True)
+    day = root.with_name(root.name + "-web.png")
+    night = root.with_name(root.name + "-web-dark.png")
+    for path, theme in ((day, light), (night, dark)):
+        with mpl.rc_context():
+            setup_global_theme(theme)
+            fig = draw(theme)
+            try:
+                fig.savefig(path, dpi=dpi, facecolor=theme.facecolor, transparent=False)
+            finally:
+                plt.close(fig)
+    return day, night
