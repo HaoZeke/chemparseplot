@@ -168,12 +168,12 @@ const set = (id, value) => { el(id).textContent = value; };
 const packet = JSON.parse(el("pathData").textContent);
 const {energy,frames,labels,points,peak,unit,scale,axes,colorscale} = packet;
 const final = energy.length - 1;
-const gold = "#ffcc41", samples = [];
-let ink, slate, ruby, paper, grid;
+const gold = "#ffcc41", swatches = [];
+let ink, slate, ruby, paper, gridInk;
 function palette(){
   const css=getComputedStyle(document.documentElement);
-  [ink,slate,ruby,paper,grid]=["ink","quiet","red","paper","line"].map(key=>css.getPropertyValue("--"+key).trim());
-  for(const [context,dash] of samples){
+  [ink,slate,ruby,paper,gridInk]=["ink","quiet","red","paper","line"].map(key=>css.getPropertyValue("--"+key).trim());
+  for(const [context,dash] of swatches){
     context.clearRect(0,0,35,16);
     line(context,[[0,8],[35,8]],ink,1.5,dash);
   }
@@ -257,12 +257,12 @@ function drawTerrain(){
   const front=x0+ww;
   for(const x of ticks(xmin,xmax,compact?2:4)) {
     const [xa]=view(x,ymin);
-    line(ctx,[[xa,y0],[xa,y0-hh]],grid,.85);
+    line(ctx,[[xa,y0],[xa,y0-hh]],gridInk,.85);
     label(ctx,num(x,2),xa,y0+12);
   }
   for(const y of ticks(ymin,ymax,high?2:4)) {
     const [,ya]=view(xmin,y);
-    line(ctx,[[x0,ya],[front,ya]],grid,.85);
+    line(ctx,[[x0,ya],[front,ya]],gridInk,.85);
     label(ctx,num(y,2),x0-6,ya,"right");
   }
   label(ctx,axes[0]+" (Å)",x0+ww/2,h-7);
@@ -327,7 +327,7 @@ function drawProfile(){
   const toY=z=>y0-9-(h-52)*(z-l)/span;
   for(const z of ticks(l,t,l===t?1:2).slice(0,l===t?1:3)){
     const y=toY(z);
-    line(ctx,[[x0,y],[w-12,y]],grid,1);
+    line(ctx,[[x0,y],[w-12,y]],gridInk,1);
     label(ctx,num(z,3),x0-6,y,"right");
   }
   label(ctx,unit,2,9,"left");
@@ -473,7 +473,7 @@ if(packet.contours.length){
     const swatch=document.createElement("span"), sample=document.createElement("canvas");
     sample.setAttribute("aria-hidden","true");sample.width=70;sample.height=32;
     const context=sample.getContext("2d");context.scale(2,2);
-    samples.push([context,dash]);
+    swatches.push([context,dash]);
     line(context,[[0,8],[35,8]],ink,1.5,dash);
     swatch.append(sample,num(level,2));el("levels").append(swatch);
   }
