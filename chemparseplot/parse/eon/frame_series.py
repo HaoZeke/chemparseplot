@@ -48,13 +48,16 @@ def energies_from_frames(frames: Sequence[Any]) -> np.ndarray:
     if not frames:
         msg = "energies_from_frames: empty frame sequence"
         raise ValueError(msg)
+    from chemparseplot.parse.eon.con_io import frame_unit_scales
+
     out = np.empty(len(frames), dtype=float)
     for i, frame in enumerate(frames):
         e = metadata_value(frame, "energy")
         if e is None:
             msg = f"frame {i} has no energy stamp"
             raise ValueError(msg)
-        out[i] = float(e)
+        energy_scale = frame_unit_scales(frame)[1]
+        out[i] = float(e) * energy_scale
     return out
 
 
@@ -129,10 +132,25 @@ def neb_path_arrays(frames: Sequence[Any]) -> dict[str, Any]:
                 break
             vals.append(v)
         if ok and any(v is not None for v in vals):
-            result[key] = np.array(
-                [np.nan if v is None else float(v) for v in vals],
-                dtype=float,
-            )
+            from chemparseplot.parse.eon.con_io import frame_unit_scales
+
+            scaled = []
+            for frame, value in zip(frames, vals, strict=True):
+                if value is None:
+                    scaled.append(np.nan)
+                    continue
+                length_scale, energy_scale = frame_unit_scales(frame)
+                number = float(value)
+                if key == "reaction_coordinate":
+                    number *= length_scale
+                elif key == "relative_energy":
+                    number *= energy_scale
+                elif key == "parallel_force":
+                    number *= energy_scale / length_scale
+                elif key == "lowest_eigenvalue":
+                    number *= energy_scale / length_scale**2
+                scaled.append(number)
+            result[key] = np.array(scaled, dtype=float)
     return result
 
 

@@ -150,25 +150,35 @@ def iter_corpus_frames(
     from readcon_db import ConCorpus
 
     corpus = ConCorpus(str(path), readonly=True)
-    please_cite("readcon_db")
-    readcon = _readcon()
-    keys = corpus.select(
-        traj_id=trajectory, require_energy=require_energy, require_forces=require_forces
-    )
-    for trajectory_id, frame_index in sorted(keys):
-        # get_frame may return a geometry-only StoredFrame. Decode one
-        # selected record at a time to retain units, energy, forces and IDs.
-        if hasattr(corpus, "get_frame_text"):
-            record = corpus.get_frame_text(trajectory_id, frame_index)
-            decoded = readcon.read_con_string(record)
-            if not decoded:
-                msg = (
-                    f"Empty CON record for trajectory {trajectory_id} frame {frame_index}"
-                )
-                raise ValueError(msg)
-            yield decoded[0]
-        else:
-            yield corpus.get_frame(trajectory_id, frame_index)
+    try:
+        please_cite("readcon_db")
+        readcon = _readcon()
+        keys = sorted(
+            corpus.select(
+                traj_id=trajectory,
+                require_energy=require_energy,
+                require_forces=require_forces,
+            )
+        )
+        for trajectory_id, frame_index in keys:
+            # get_frame may return a geometry-only StoredFrame. Decode one
+            # selected record at a time to retain units, energy, forces and IDs.
+            if hasattr(corpus, "get_frame_text"):
+                record = corpus.get_frame_text(trajectory_id, frame_index)
+                decoded = readcon.read_con_string(record)
+                if not decoded:
+                    msg = (
+                        "Empty CON record for trajectory "
+                        f"{trajectory_id} frame {frame_index}"
+                    )
+                    raise ValueError(msg)
+                yield decoded[0]
+            else:
+                yield corpus.get_frame(trajectory_id, frame_index)
+    finally:
+        close = getattr(corpus, "close", None)
+        if callable(close):
+            close()
 
 
 def observation_archive_writer(
@@ -239,8 +249,11 @@ def iter_band_trajectories(
             first = reader.frame(tid, 0) if count else None
             source = reader.source(tid) or ""
             # eOn's maximum-image movie collects one bead from each band.
-            bead = first.metadata.get("neb_bead") if first is not None else None
-            movie = first.metadata.get("movie_kind") if first is not None else None
+            meta = getattr(first, "metadata", None) if first is not None else None
+            if not hasattr(meta, "get"):
+                meta = {}
+            bead = meta.get("neb_bead")
+            movie = meta.get("movie_kind")
             if movie == "neb_maximage" or bead is None:
                 if trajectory_ids is not None:
                     msg = f"Trajectory {tid} is not a stamped NEB band"
@@ -288,10 +301,15 @@ def write_corpus_trajectory(
         msg = "Cannot store an empty trajectory"
         raise ValueError(msg)
     store = ConCorpus(str(path))
-    please_cite("readcon_db")
-    store.append_trajectory_frames(trajectory, list(frames), source=source)
-    if metadata is not None:
-        store.set_trajectory_metadata(trajectory, metadata)
+    try:
+        please_cite("readcon_db")
+        store.append_trajectory_frames(trajectory, list(frames), source=source)
+        if metadata is not None:
+            store.set_trajectory_metadata(trajectory, metadata)
+    finally:
+        close = getattr(store, "close", None)
+        if callable(close):
+            close()
 
 
 def frame_unit_scales(frame: Any) -> tuple[float, float]:
@@ -320,10 +338,13 @@ def read_corpus_trajectory(
 
     with ArchiveReader(str(path)) as reader:
         please_cite("readcon_db")
-        ids = reader.trajectory_ids()
+        ids = list(reader.trajectory_ids())
         if not ids:
             return [], None
         traj = min(ids) if trajectory is None else int(trajectory)
+        if traj not in ids:
+            msg = f"No trajectory {traj} in {path}"
+            raise KeyError(msg)
         frames = [reader.frame(traj, i) for i in range(reader.n_frames(traj))]
         getter = getattr(reader, "trajectory_metadata", None)
         meta = getter(traj) if callable(getter) else None
@@ -388,11 +409,16 @@ def _lattice(lengths: Sequence[float], angles: Sequence[float]) -> np.ndarray:
         raise ValueError(msg)
     cx = c * math.cos(be)
     cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / sg
+    rest = c * c - cx * cx - cy * cy
+    scale = max(c * c, 1.0)
+    if not math.isfinite(rest) or rest < -1e-6 * scale:
+        msg = "cell lengths and angles are not a consistent lattice"
+        raise ValueError(msg)
     return np.array(
         [
             [a, 0.0, 0.0],
             [b * math.cos(ga), b * math.sin(ga), 0.0],
-            [cx, cy, math.sqrt(max(c * c - cx * cx - cy * cy, 0.0))],
+            [cx, cy, math.sqrt(max(rest, 0.0))],
         ]
     )
 

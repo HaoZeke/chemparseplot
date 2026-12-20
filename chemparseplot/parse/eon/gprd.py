@@ -15,6 +15,33 @@ log = logging.getLogger(__name__)
 _DOUBLET_MULT = 2
 
 
+def _h5_scalar(dataset) -> float:
+    raw = np.asarray(dataset[()]).reshape(-1)
+    if raw.size == 0 or not np.isfinite(raw[0]):
+        msg = "HDF5 energy is missing or non-finite"
+        raise ValueError(msg)
+    return float(raw[0])
+
+
+def _h5_forces(
+    dataset, n_atoms: int | None = None, *, packed: bool = False
+) -> np.ndarray:
+    raw = np.asarray(dataset[()], dtype=float).reshape(-1)
+    if n_atoms is not None:
+        need = int(n_atoms) * 3
+        if raw.size < need or (not packed and raw.size != need):
+            msg = f"HDF5 gradients have {raw.size} values, need {need}"
+            raise ValueError(msg)
+        raw = raw[:need]
+    elif raw.size % 3 != 0:
+        msg = f"HDF5 gradient length {raw.size} is not divisible by 3"
+        raise ValueError(msg)
+    if raw.size == 0 or not np.isfinite(raw).all():
+        msg = "HDF5 gradients are empty or non-finite"
+        raise ValueError(msg)
+    return raw.reshape(-1, 3) * -1.0
+
+
 class HDF5CalculatorDimerMidpoint(Calculator):
     """ASE calculator reading energy/forces from an HDF5 dimer midpoint group.
 
@@ -40,11 +67,14 @@ class HDF5CalculatorDimerMidpoint(Calculator):
             properties = ["energy", "forces"]
         Calculator.calculate(self, atoms, properties, system_changes)
 
-        # Access energy and gradients from the referenced HDF5 object
-        energy = self.from_hdf5["energy"][0]
-        forces = self.from_hdf5["gradients"][: self.natoms * 3].reshape(-1, 3) * -1
-
-        # Store results
+        # Access energy and gradients from the referenced HDF5 object.
+        # Flatten before the atom cutoff: a 2-D slice would keep rows, not
+        # the packed forward-dimer values.
+        energy = _h5_scalar(self.from_hdf5["energy"])
+        forces = _h5_forces(self.from_hdf5["gradients"], self.natoms, packed=True)
+        if atoms is not None and len(forces) != len(atoms):
+            msg = f"HDF5 forces ({len(forces)}) do not match atoms ({len(atoms)})"
+            raise ValueError(msg)
         self.results["energy"] = energy
         self.results["forces"] = forces
 
@@ -73,12 +103,12 @@ class HDF5Calculator(Calculator):
             properties = ["energy", "forces"]
         Calculator.calculate(self, atoms, properties, system_changes)
 
-        # Access energy and gradients from the referenced HDF5 object
-        energy = self.from_hdf5["energy"][0]
-        forces = self.from_hdf5["gradients"][:].reshape(-1, 3) * -1
-
-        # Store results
-        self.results["energy"] = energy
+        energy = _h5_scalar(self.from_hdf5["energy"])
+        forces = _h5_forces(self.from_hdf5["gradients"])
+        if atoms is not None and len(forces) != len(atoms):
+            msg = f"HDF5 forces ({len(forces)}) do not match atoms ({len(atoms)})"
+            raise ValueError(msg)
+        self.results["energy"] = float(energy)
         self.results["forces"] = forces
 
 
@@ -242,7 +272,12 @@ def create_nwchem_trajectory(
 
     traj = Trajectory(output_traj_file, "w")
 
-    nwchem_path = os.environ["NWCHEM_COMMAND"]
+    try:
+        nwchem_path = os.environ["NWCHEM_COMMAND"]
+    except KeyError:
+        f.close()
+        traj.close()
+        raise
     memory = "2 gb"
     nwchem_kwargs = {
         "command": f"{nwchem_path} PREFIX.nwi > PREFIX.nwo",  # codespell:ignore nwo

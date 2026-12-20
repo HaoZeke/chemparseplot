@@ -13,10 +13,13 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import polars as pl
-import readcon
 from ase import Atoms
+
+if TYPE_CHECKING:
+    import readcon
 
 from chemparseplot.parse.eon import con_io
 from chemparseplot.parse.eon._trajectory_common import (
@@ -133,6 +136,9 @@ def load_min_trajectory(
         log_label="minimization",
     )
 
+    if not atoms_list:
+        msg = f"No minimization frames in {job_dir}"
+        raise ValueError(msg)
     # Prefer an explicit final structure matching the movie prefix, then the
     # legacy eOn ``min.con`` output, before falling back to the last movie frame.
     final = read_optional_first(job_dir, (f"{prefix}.con", "min.con")) or atoms_list[-1]

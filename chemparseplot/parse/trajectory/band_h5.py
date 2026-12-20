@@ -233,11 +233,23 @@ def detect_layout(path: str | Path) -> str:
 def _cell_from_lengths_angles(lengths, angles) -> np.ndarray:
     a, b, c = (float(x) for x in lengths)
     al, be, ga = (math.radians(float(x)) for x in angles)
+    sin_ga = math.sin(ga)
+    if not math.isfinite(a * b * c) or min(a, b, c) <= 0.0:
+        msg = "cell lengths must be finite and positive"
+        raise ValueError(msg)
+    if not math.isfinite(sin_ga) or abs(sin_ga) <= 1e-12:  # noqa: PLR2004
+        msg = "cell angles do not define a volume"
+        raise ValueError(msg)
     va = np.array([a, 0.0, 0.0])
-    vb = np.array([b * math.cos(ga), b * math.sin(ga), 0.0])
+    vb = np.array([b * math.cos(ga), b * sin_ga, 0.0])
     cx = c * math.cos(be)
-    cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / math.sin(ga)
-    cz = math.sqrt(max(c * c - cx * cx - cy * cy, 0.0))
+    cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / sin_ga
+    rest = c * c - cx * cx - cy * cy
+    scale = max(c * c, 1.0)
+    if not math.isfinite(rest) or rest < -1e-6 * scale:
+        msg = "cell lengths and angles are not a consistent lattice"
+        raise ValueError(msg)
+    cz = math.sqrt(max(rest, 0.0))
     return np.array([va, vb, [cx, cy, cz]])
 
 
@@ -351,17 +363,42 @@ def _scalar(ds) -> Any:
 
 
 def _read_chemgp_band(f) -> tuple[dict, np.ndarray | None, np.ndarray | None]:
-    grp = f["path"] if "path" in f else f["steps"][sorted(f["steps"].keys(), key=int)[-1]]
+    if "path" in f and "images" in f["path"]:
+        grp = f["path"]
+    else:
+        steps = f["steps"]
+        try:
+            names = sorted(steps.keys(), key=int)
+        except (TypeError, ValueError) as exc:
+            msg = "ChemGP step names must be integers"
+            raise ValueError(msg) from exc
+        if not names:
+            msg = "ChemGP file has no steps"
+            raise ValueError(msg)
+        grp = steps[names[-1]]
     images = np.asarray(grp["images"], dtype=float)
+    if images.ndim != 2:  # noqa: PLR2004
+        msg = "ChemGP images must have shape (n_images, dof)"
+        raise ValueError(msg)
     n, ndof = images.shape
-    gradients = (
-        np.asarray(grp["gradients"], dtype=float).reshape(n, ndof // 3, 3)
-        if "gradients" in grp
-        else None
-    )
+    if ndof % 3 != 0 or not np.isfinite(images).all():
+        msg = "ChemGP images must be finite Cartesian coordinates"
+        raise ValueError(msg)
+    natoms = ndof // 3
+    gradients = None
+    if "gradients" in grp:
+        raw = np.asarray(grp["gradients"], dtype=float).reshape(-1)
+        if raw.size != n * ndof or not np.isfinite(raw).all():
+            msg = "ChemGP gradients must match the image coordinates"
+            raise ValueError(msg)
+        gradients = raw.reshape(n, natoms, 3)
+    energies = np.asarray(grp["energies"], dtype=float).reshape(-1)
+    if energies.size != n or not np.isfinite(energies).all():
+        msg = "ChemGP energies must be one finite value per image"
+        raise ValueError(msg)
     arrays = {
-        "positions": images.reshape(n, ndof // 3, 3),
-        "energies": np.asarray(grp["energies"], dtype=float),
+        "positions": images.reshape(n, natoms, 3),
+        "energies": energies,
         "gradients": gradients,
     }
     summary: dict[str, Any] = {}
@@ -722,6 +759,41 @@ def _readcon():
     return readcon
 
 
+def _in_range_index(value, n: int) -> int | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or not number.is_integer():
+        return None
+    index = int(number)
+    if index < 0 or index >= n:
+        return None
+    return index
+
+
+def _image_index(energies, summary, key: str = "max_energy_image") -> int:
+    values = np.asarray(energies, dtype=float).reshape(-1)
+    n = int(values.size)
+    if n == 0:
+        msg = "band has no images"
+        raise ValueError(msg)
+    raw = summary.get(key) if key in summary else None
+    if raw is None:
+        finite = np.isfinite(values)
+        if not finite.any():
+            msg = "band energies are not finite"
+            raise ValueError(msg)
+        return int(np.argmax(np.where(finite, values, -np.inf)))
+    index = _in_range_index(raw, n)
+    if index is None:
+        msg = f"{key} must be an image index in 0..{n - 1}"
+        raise ValueError(msg)
+    return index
+
+
 def band_frames(
     band: NebBand, *, band_index: int = 0, include_summary: bool = False
 ) -> list[Any]:
@@ -776,7 +848,7 @@ def band_frames(
                 meta["neb_summary"] = summary
         elif i == last:
             meta["role"] = "product"
-        elif ci is not None and i == int(ci):
+        elif ci is not None and _in_range_index(ci, band.n_images) == i:
             meta["role"] = "climbing"
         else:
             meta["role"] = "intermediate"
@@ -819,8 +891,14 @@ def write_observation_archive(obs: Observations, directory: str | Path) -> int:
         msg = "atomic numbers are needed for an observation archive"
         raise ValueError(msg)
     if obs.cell is None:
-        flat = obs.positions.reshape(-1, 3)
-        box = [float(x) for x in flat.max(axis=0) - flat.min(axis=0) + 2 * _FREE_PADDING]
+        flat = np.asarray(obs.positions, dtype=float).reshape(-1, 3)
+        if flat.size == 0 or not np.isfinite(flat).all():
+            msg = "observation positions must be finite to build a box"
+            raise ValueError(msg)
+        box = [
+            float(x)
+            for x in flat.max(axis=0) - flat.min(axis=0) + 2 * _FREE_PADDING
+        ]
     else:
         cell = np.asarray(obs.cell, dtype=float).reshape(3, 3)
         if np.abs(cell - np.diag(np.diag(cell))).max() > _ORTHO_TOL:
@@ -885,7 +963,7 @@ def _write_chemgp(f, band: NebBand, obs: Observations | None) -> None:
     m["converged"] = bool(s.get("converged", False))
     if "oracle_calls" in s:
         m["oracle_calls"] = int(s["oracle_calls"])
-    m["max_energy_image"] = int(s.get("max_energy_image", int(np.argmax(band.energies))))
+    m["max_energy_image"] = _image_index(band.energies, s)
     if band.atomic_numbers is not None:
         m["atomic_numbers"] = np.asarray(band.atomic_numbers, dtype=np.int32)
     if band.cell is not None:
@@ -918,10 +996,14 @@ def _write_gpridge(f, band: NebBand, obs: Observations | None) -> None:
         g["energy"] = np.array([float(band.energies[i])])
     s = band.summary
     e = band.energies
-    imax = int(s.get("max_energy_image", int(np.argmax(e))))
+    imax = _image_index(e, s)
+    barrier = s.get("barrier_eV")
+    reverse = s.get("barrier_reverse_eV")
     scalars = {
-        "barrier_eV": s.get("barrier_eV", float(e[imax] - e[0])),
-        "barrier_reverse_eV": s.get("barrier_reverse_eV", float(e[imax] - e[-1])),
+        "barrier_eV": float(e[imax] - e[0]) if barrier is None else float(barrier),
+        "barrier_reverse_eV": (
+            float(e[imax] - e[-1]) if reverse is None else float(reverse)
+        ),
         "converged": float(bool(s.get("converged", False))),
         "max_energy_image": float(imax),
     }

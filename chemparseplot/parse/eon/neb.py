@@ -21,6 +21,11 @@ try:
     ira_mod = ensure_import("ira_mod")
 except ImportError:
     ira_mod = None
+    if "calculate_rmsd_from_ref" not in globals():
+
+        def calculate_rmsd_from_ref(*_args, **_kwargs):
+            msg = "rgpycrumbs is required for NEB RMSD alignment"
+            raise ImportError(msg)
 
 log = logging.getLogger(__name__)
 
@@ -41,7 +46,11 @@ def ase_read(path, index=None):
             raise ValueError(msg)
         return frames if index == ":" else frames[0]
     if index == ":":
-        return read_con_as_ase(path)
+        frames = read_con_as_ase(path)
+        if not frames:
+            msg = f"No coordinates found in {path}"
+            raise ValueError(msg)
+        return frames
     return read_first_atoms(path)
 
 
@@ -124,6 +133,9 @@ def load_structures_and_calculate_additional_rmsd(
     """
     log.info(f"Reading structures from {con_file}")
     atoms_list = ase_read(con_file, index=":")
+    if not atoms_list:
+        msg = f"No coordinates found in {con_file}"
+        raise ValueError(msg)
     log.info(f"Loaded {len(atoms_list)} structures.")
 
     # --- Explicit Saddle Point Loading ---
@@ -205,7 +217,20 @@ def _process_single_path_step(
     prod_atoms=None,
 ):
     """Helper to process a single .dat/.con pair into a DataFrame row."""
-    path_data = np.loadtxt(dat_file, skiprows=1).T
+    raw = np.atleast_2d(np.loadtxt(dat_file, skiprows=1))
+    if raw.shape[1] < 4:  # noqa: PLR2004
+        msg = (
+            f"{getattr(dat_file, 'name', dat_file)} needs at least 4 columns, "
+            f"got {raw.shape}"
+        )
+        raise ValueError(msg)
+    if y_data_column < 0 or y_data_column >= raw.shape[1]:
+        msg = f"y_data_column {y_data_column} is outside columns of {dat_file}"
+        raise ValueError(msg)
+    if not np.isfinite(raw).all():
+        msg = f"non-finite values in {dat_file}"
+        raise ValueError(msg)
+    path_data = raw.T
     z_data_step = path_data[y_data_column]
     atoms_list_step = ase_read(con_file, index=":")
     f_para_step = path_data[3]
@@ -283,10 +308,11 @@ def aggregate_neb_landscape_data(
         paths_dat = all_dat_paths
         paths_con = all_con_paths
         if len(paths_dat) != len(paths_con):
-            log.warning(f"Mismatch: {len(paths_dat)} dat vs {len(paths_con)} con.")
-            min_len = min(len(paths_dat), len(paths_con))
-            paths_dat = paths_dat[:min_len]
-            paths_con = paths_con[:min_len]
+            msg = (
+                f"NEB dat/con count mismatch: {len(paths_dat)} dat vs "
+                f"{len(paths_con)} con"
+            )
+            raise ValueError(msg)
 
         for step_idx, (dat_file, con_file_step) in enumerate(
             zip(paths_dat, paths_con, strict=True)
@@ -301,6 +327,8 @@ def aggregate_neb_landscape_data(
                     step_idx,
                 )
                 all_dfs.append(df_step)
+            except ImportError:
+                raise
             except Exception as e:
                 log.warning(f"Failed to process step {step_idx} ({dat_file.name}): {e}")
                 continue
@@ -344,12 +372,14 @@ def load_augmenting_neb_data(
         log.warning("Augmentation patterns did not match files.")
         return pl.DataFrame()
 
-    # Sync lengths
-    min_len = min(len(dat_paths), len(con_paths))
-    dat_paths = dat_paths[:min_len]
-    con_paths = con_paths[:min_len]
+    if len(dat_paths) != len(con_paths):
+        msg = (
+            f"Augmentation dat/con count mismatch: {len(dat_paths)} dat vs "
+            f"{len(con_paths)} con"
+        )
+        raise ValueError(msg)
 
-    log.info(f"Augmenting with {min_len} external paths...")
+    log.info(f"Augmenting with {len(dat_paths)} external paths...")
 
     all_dfs = []
     ira_instance = ira_mod.IRA() if ira_mod else None
@@ -368,6 +398,8 @@ def load_augmenting_neb_data(
                 prod_atoms=prod_atoms,
             )
             all_dfs.append(df)
+        except ImportError:
+            raise
         except Exception as e:
             log.warning(f"Failed to load augmentation pair {d.name}: {e}")
 
@@ -396,6 +428,9 @@ def compute_profile_rmsd(
             raise ValueError(msg)
 
     def compute_data() -> pl.DataFrame:
+        if not atoms_list:
+            msg = "compute_profile_rmsd: empty structure list"
+            raise ValueError(msg)
         ira_instance = ira_mod.IRA() if ira_mod else None
         r_vals = calculate_rmsd_from_ref(
             atoms_list, ira_instance, ref_atom=atoms_list[0], ira_kmax=ira_kmax
@@ -434,7 +469,11 @@ def estimate_rbf_smoothing(df: pl.DataFrame) -> float:
 
     global_median_step = df_dist["dist"].median()
 
-    if global_median_step is None or global_median_step == 0:
+    if (
+        global_median_step is None
+        or not np.isfinite(global_median_step)
+        or global_median_step == 0
+    ):
         return 0.0
 
     return global_median_step
