@@ -37,6 +37,13 @@ def test_atlas_uses_one_measured_profile_and_one_grid(tmp_path):
         assert (root / f"{stem}.pdf").read_bytes().startswith(b"%PDF")
         assert (root / f"{stem}.png").read_bytes().startswith(b"\x89PNG")
         assert (root / f"{stem}-web.png").read_bytes().startswith(b"\x89PNG")
+        dark = f"{stem}-web-dark.png"
+        assert dark in manifest["sha256"]
+        day = plt.imread(root / f"{stem}-web.png")
+        night = plt.imread(root / dark)
+        assert day.shape == night.shape
+        assert np.mean(night[0, 0, :3]) < 0.2
+        assert np.mean(day[0, 0, :3]) > 0.9
     entries = np.loadtxt(root / "path.csv", delimiter=",", skiprows=1)
     np.testing.assert_array_equal(entries[:, 0], np.arange(3))
     np.testing.assert_array_equal(entries[:, 1:3], data.positions)

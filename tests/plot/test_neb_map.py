@@ -81,3 +81,26 @@ def test_required_measurements_and_unsampled_molecular_panels():
     with pytest.raises(ValueError, match="atom identities"):
         plot_neb_map(data, atoms)
     assert plt.get_fignums() == before
+
+
+def test_display_theme_keeps_measured_heights_and_field_limits():
+    data = _view()
+    limits = []
+    backgrounds = []
+    for theme in ("ruhi", "ruhi-dark"):
+        fig = plot_neb_map(data, _positions(), show_height=True, theme=theme)
+        try:
+            height = next(ax for ax in fig.axes if ax.name == "3d")
+            line = next(
+                item for item in height.lines if item.get_label() == "Measured energy"
+            )
+            x, y, z = line.get_data_3d()
+            np.testing.assert_array_equal(np.column_stack((x, y)), data.positions)
+            np.testing.assert_array_equal(z, data.energy)
+            colourbar = next(ax for ax in fig.axes if ax.get_label() == "<colorbar>")
+            limits.append((colourbar.get_xlim(), colourbar.get_ylim()))
+            backgrounds.append(fig.get_facecolor())
+        finally:
+            plt.close(fig)
+    assert limits[0] == limits[1]
+    assert backgrounds[0] != backgrounds[1]
