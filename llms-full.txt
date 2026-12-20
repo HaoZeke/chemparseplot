@@ -3063,6 +3063,14 @@ This example interpolates that quantity with inverse-square distance
 weights. A circle marks each retained cell. Only 300 of the cells
 enter the fit, chosen by farthest-point sampling.
 
+Several cells on a regular grid can be equally far from the selected
+sites. To break these ties consistently, the sampler counts the
+intervening columns and rows and multiplies by their physical widths.
+For example, a displacement of three columns and four rows in a grid
+of square cells spans five cell widths. Ties go to the first cell in
+row order. The fit itself uses the supplied coordinates. On a
+nonuniform grid the sampler also uses the supplied coordinates.
+
 ![A cloud of outlined cell centres on the left is separated by a sparse band from the denser cloud on the right.](/_figures/rgpycrumbs/gallery/density.png)
 
 *The fit covers the entire plane. A coloured region without circles shows an extrapolation. The points and colour scale include cells omitted from the fit.*
@@ -6044,11 +6052,44 @@ plot_fes(
 )
 ```
 
-Default `method` is `grad_imq` (eOn NEB plot TOML). A value-only
-cloud falls back to `rbf`. Default `surface_fit` thins to 300 points.
+The default `grad_imq` uses values and slopes. A cloud of values
+alone, or a grid without both slopes at every retained site, uses
+`imq` for the whole fit. This keeps isolated occupied cells in the
+sample. By default up to 300 points enter the fit.
 
-The returned surface includes the fit method and distance to the nearest
-observation. Use [the LJ38 example](https://chemparseplot.rgoswami.me/howto/create_landfold_fes) to compare with the original grid.
+The returned surface includes the fit method and the distance to the
+nearest observation. Use [the LJ38 example](https://chemparseplot.rgoswami.me/howto/create_landfold_fes) to compare with the original grid.
+
+To locate a reference structure, pass its projection in `points`.
+For example, the LJ38 run writes four structures to `out/allrefs.proj`.
+The first two are the face-centred cubic cluster and the icosahedral
+minimum. Either can lie outside the region visited by the sample.
+
+```python
+import numpy as np
+from chemparseplot.parse.landfold import load_fes_csv
+from chemparseplot.plot.landfold import plot_fes
+
+refs = np.loadtxt("out/allrefs.proj")
+grid = load_fes_csv("out/fes.csv")
+fig, field = plot_fes(
+    grid,
+    points={"FCC": refs[0], "Icosahedral": refs[1]},
+    show_pts=True,
+    fmax=2.0,
+    return_surface=True,
+)
+fig.savefig("references.pdf", bbox_inches="tight")
+```
+
+The fitted grid extends to both labels. Moving a label changes the
+grid on which the model is evaluated. It leaves the training sites,
+the distance to the nearest observation at any fixed location and
+the residuals at the measured positions unchanged. To mark a group
+with one key, pass a pair of arrays with the same length, for example
+`points={"Structures": (refs[:, 0], refs[:, 1])}`. The native grid
+retains its original cell boundaries.
+
 The CLI accepts the same energy cutoff.
 
 ```bash
