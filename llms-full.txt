@@ -3031,7 +3031,7 @@ fitting a surface makes it easier to see the gaps in the sampling.
 
 #### Make the native grid
 
-Follow the [Landfold LJ38 example](https://github.com/lode-org/landfold/tree/v0.4.0/examples/cosmo-lj38). Running `bash run.sh` in
+Follow the [Landfold LJ38 example](https://github.com/lode-org/landfold/tree/v0.4.1/examples/cosmo-lj38). Running `bash run.sh` in
 `examples/cosmo-lj38` projects the structures into `out/ts.proj` and
 writes `out/fes.csv`. To change the resolution, repeat just the
 histogram step from that directory.
@@ -3100,9 +3100,53 @@ of transition states. Inferring equilibrium populations or a barrier
 from their frequency would require additional information about the
 sampling weights.
 
+#### Where does the map extrapolate?
+
+The two axes also locate the reference structures. The example writes
+them to `out/allrefs.proj` in the same order as `out/allrefs.cv`. The
+first row is the face-centred cubic cluster and the second is the
+icosahedral minimum. Both were projected independently of the density.
+
+Keep `grid` from the first plot. Fit an inverse multiquadric Gaussian
+process and ask for the arrays behind the figure. The script uses
+the 300 representative cells for the fit and evaluates the residuals
+at every occupied cell.
+
+```python
+refs = np.loadtxt("out/allrefs.proj")
+fig, fit = plot_fes(
+    grid,
+    method="grad_imq",
+    fmax=2.0,
+    points={"FCC": refs[0], "Icosahedral": refs[1]},
+    show_pts=True,
+    clabel="Occupancy cost (reduced units)",
+    return_surface=True,
+)
+fig.savefig("prediction.pdf", bbox_inches="tight")
+print(fit.method, fit.values.shape, len(fit.residuals))
+```
+
+```text
+imq (150, 150) 1208
+```
+
+The grid contains occupied cells with no neighbour along one axis.
+A gradient fit would need both slopes there. The reported method
+`imq` fits the values alone, keeping these cells in the sample.
+
+![Predicted occupancy cost at every grid node, with projected reference structures, occupied cells and dashed contours of relative variance.](/_figures/landfold/lj38_oos_chemgp.png)
+
+*Follow the dashed contours from the occupied region to the edge of the plot. The field continues beyond the sample. A minimum in that region is a prediction to check against additional configurations.*
+
+The [labelled map](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c4acdfb16f0addd5640761d37f1fe982be231be0/landfold/lj38_oos_chemgp.pdf) uses the same fit. Its [numerical archive](https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/c4acdfb16f0addd5640761d37f1fe982be231be0/landfold/lj38_oos_chemgp.npz) includes
+`prediction` and `relative_variance` on the same grid as `fit.values`.
+The variance is scaled to the displayed grid. To estimate the
+probability of reaching B first, [fit the measured committors](https://landfold.rgoswami.me/getting-started.html#where-does-the-map-extrapolate) instead.
+
 #### Use the Python result directly
 
-The [Landfold Python binding](https://landfold.rgoswami.me/downloads/v0.4.0/) can compute the grid in memory. Keep
+The [Landfold Python binding](https://landfold.rgoswami.me/downloads/v0.4.1/) can compute the grid in memory. Keep
 the provenance of the projected coordinates with the result. In this
 example the input is the two-column projection `out/ts.proj`. The run
 identifier comes from the SHA-256 digest of that file. Supply the
