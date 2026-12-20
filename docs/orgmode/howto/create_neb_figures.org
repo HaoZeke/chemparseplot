@@ -485,10 +485,53 @@ plot_eigenvalue_path(
 #+begin_src python
 from chemparseplot.plot.theme import get_theme, setup_global_theme
 
-# Available themes: "ruhi", "cmc.batlow"
+# Available themes: "ruhi", "ruhi-dark", "cmc.batlow"
 theme = get_theme("ruhi")
 setup_global_theme(theme)
 #+end_src
+
+** One profile for two screens
+
+The height of the barrier should be the same on either screen. Calculate
+the profile once and pass the drawing function to =save_web_pair=. In this
+small example the highest interior image lies 0.42 eV above the reactant.
+
+#+begin_src python
+import matplotlib.pyplot as plt
+
+from chemparseplot.plot.theme import save_web_pair
+
+distance = [0.0, 0.5, 1.0, 1.5, 2.0]
+energy = [0.0, 0.18, 0.42, 0.12, -0.08]
+
+
+def profile(theme):
+    fig, ax = plt.subplots(figsize=(5, 3), layout="constrained")
+    ax.plot(distance, energy, "o-", color=theme.textcolor)
+    ax.set(xlabel="Path length (Å)", ylabel="Relative energy (eV)")
+    return fig
+
+
+light, dark = save_web_pair(profile, "plots/band", dpi=144)
+#+end_src
+
+The two files are =plots/band-web.png= and =plots/band-web-dark.png=.
+Each call to =profile= gets a fresh figure. The export closes both figures
+and restores the plotting settings. On a web page the browser can choose
+the file that matches the reader's colour scheme.
+
+#+begin_src html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="plots/band-web-dark.png">
+  <img src="plots/band-web.png" alt="The energy peaks at 0.42 eV halfway along the path.">
+</picture>
+#+end_src
+
+For a fitted band, pass the same result from =fit_neb_map= to
+=plot_neb_map= for each drawing. The argument =theme="ruhi-dark"= changes
+the canvas and the labels. Both drawings use the same energy scale.
+=write_neb_atlas= writes both previews for the plan and relief views.
+The interactive page keeps the selected image when the colour scheme changes.
 
 ** Custom Theme Overrides
 
