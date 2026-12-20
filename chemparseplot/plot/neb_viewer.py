@@ -179,7 +179,9 @@ def write_neb_atlas(
     """Publish the plan, relief, viewer and numerical data from one fitted map.
 
     Supply a new directory. Its index.html contains the final geometries.
-    The two PDFs, full-size PNGs and web previews share the same fitted field.
+    The print PDFs, full-size PNGs and light and dark web previews share
+    one fitted field. Both plan and height have -web.png and -web-dark.png
+    previews.
     path.csv contains measured images, field.npz preserves the entire grid
     without display fading. The manifest includes SHA-256 digests, units and
     the highest interior image. references.bib lists the methods recorded by
@@ -209,7 +211,12 @@ def write_neb_atlas(
             try:
                 fig.savefig(stage / f"{stem}.pdf", dpi=210)
                 fig.savefig(stage / f"{stem}.png", dpi=200)
-                fig.savefig(stage / f"{stem}-web.png", dpi=108)
+                fig.savefig(stage / f"{stem}-web.png", dpi=108, facecolor="auto")
+            finally:
+                plt.close(fig)
+            fig = plot_neb_map(data, images, show_height=height, theme="ruhi-dark", **style)
+            try:
+                fig.savefig(stage / f"{stem}-web-dark.png", dpi=108, facecolor="auto")
             finally:
                 plt.close(fig)
 

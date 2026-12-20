@@ -31,6 +31,7 @@ from chemparseplot.plot.molecule import ELEMENT_COLORS, atom_radii
 from chemparseplot.plot.neb import LandscapeSurface, plot_landscape_surface
 from chemparseplot.plot.reaction import align_reaction
 from chemparseplot.plot.spheres import render_spheres
+from chemparseplot.plot.theme import PlotTheme, get_theme
 
 if TYPE_CHECKING:
     from ase import Atoms
@@ -38,6 +39,7 @@ if TYPE_CHECKING:
 _INK = "#112638"
 _SLATE = "#3e5867"
 _LINE = "#c7d4d7"
+_PAPER = get_theme("ruhi", textcolor=_INK, edgecolor=_SLATE, gridcolor=_LINE)
 _GOLD = "#ffcc41"
 _RED = "#b33223"
 _WHITE = "#ffffff"
@@ -307,10 +309,10 @@ def _marker(ax, xy, symbol, colour, *, zorder=10):
     )
 
 
-def _draw_plan(ax, data, field, fade, norm, cmap):
+def _draw_plan(ax, data, field, fade, norm, cmap, theme):
     surface = data.field
     xx, yy = surface.x, surface.y
-    ax.set_facecolor("#f3f6f7")
+    ax.set_facecolor("#f3f6f7" if theme is _PAPER else theme.facecolor)
     colour = cmap(norm(field.filled(np.nan)))
     colour[..., 3] *= fade
     dx, dy = xx[0, 1] - xx[0, 0], yy[1, 0] - yy[0, 0]
@@ -389,12 +391,12 @@ def _draw_plan(ax, data, field, fade, norm, cmap):
     ax.yaxis.set_major_locator(MaxNLocator(5))
     ax.grid(False)
     for spine in ax.spines.values():
-        spine.set_color(_LINE)
+        spine.set_color(theme.gridcolor)
     ax.tick_params(length=3, width=0.7, pad=4)
-    _close_up(ax, data)
+    _close_up(ax, data, theme)
 
 
-def _close_up(ax, data):
+def _close_up(ax, data, theme):
     """Separate an almost coincident comparison and peak at their true positions."""
     if not data.references:
         return
@@ -414,7 +416,7 @@ def _close_up(ax, data):
     scores = [blue_norm2_rows(points - c).min() for c in corners]
     left, bottom = corners[np.argmax(scores)] - [0.18, 0.127]
     detail = ax.inset_axes([left, bottom, 0.36, 0.254], zorder=20)
-    detail.set_facecolor("#ffffff")
+    detail.set_facecolor(theme.facecolor)
     detail.patch.set_alpha(0.95)
     detail.set_aspect("equal", adjustable="box")
     mid = (top + other) / 2
@@ -425,9 +427,15 @@ def _close_up(ax, data):
     detail.set_yticks([])
     detail.grid(False)
     for spine in detail.spines.values():
-        spine.set_color(_LINE)
+        spine.set_color(theme.gridcolor)
     detail.plot(
-        *data.positions.T, color=_SLATE, alpha=0.85, lw=1.3, marker="o", mfc="white", ms=5
+        *data.positions.T,
+        color=theme.edgecolor,
+        alpha=0.85,
+        lw=1.3,
+        marker="o",
+        mfc=theme.facecolor,
+        ms=5,
     )
     _marker(detail, top, "D", _RED)
     symbol = ("*", "P", "X")[j]
@@ -441,21 +449,21 @@ def _close_up(ax, data):
         va="top",
         fontsize=9.6,
         transform=detail.transAxes,
-        color=_INK,
+        color=theme.textcolor,
         zorder=12,
-        path_effects=[effects.withStroke(linewidth=2.4, foreground=_WHITE)],
+        path_effects=[effects.withStroke(linewidth=2.4, foreground=theme.facecolor)],
     )
     ax.annotate(
         "",
         xy=mid,
         xytext=(left + 0.18, bottom + 0.127),
         textcoords="axes fraction",
-        arrowprops={"arrowstyle": "-", "shrinkB": 9, "lw": 0.9, "color": _SLATE},
+        arrowprops={"arrowstyle": "-", "shrinkB": 9, "lw": 0.9, "color": theme.edgecolor},
         zorder=8,
     )
 
 
-def _draw_height(ax, data, field, fade, norm, cmap, unit):
+def _draw_height(ax, data, field, fade, norm, cmap, unit, theme):
     surface = data.field
     xx, yy = surface.x, surface.y
     _, symbols = _names(data.projected)
@@ -494,9 +502,9 @@ def _draw_height(ax, data, field, fade, norm, cmap, unit):
         )
     x, y = data.positions.T
     z = data.energy
-    ax.plot(x, y, zs=floor, ls=":", lw=1.6, color=_SLATE, zorder=2)
+    ax.plot(x, y, zs=floor, ls=":", lw=1.6, color=theme.edgecolor, zorder=2)
     for u, v, h in zip(x, y, z, strict=True):
-        ax.plot([u, u], [v, v], [floor, h], lw=0.56, color=_SLATE, alpha=0.55, zorder=3)
+        ax.plot([u, u], [v, v], [floor, h], lw=0.56, color=theme.edgecolor, alpha=0.55, zorder=3)
     # The measured polyline is an overlay: no interpolation or added lift.
     ax.plot(x, y, z, lw=4.2, color=_WHITE, zorder=4)
     ax.plot(
@@ -528,8 +536,12 @@ def _draw_height(ax, data, field, fade, norm, cmap, unit):
             )
     for axis, n in zip((ax.xaxis, ax.yaxis, ax.zaxis), (4, 3, 5), strict=True):
         axis.set_major_locator(MaxNLocator(n, prune="both"))
-        axis.set_pane_color((0.959, 0.974, 0.979, 1))
-        axis.line.set_color(_SLATE)
+        axis.set_pane_color(
+            (0.959, 0.974, 0.979, 1)
+            if theme is _PAPER
+            else mpl.colors.to_rgba(theme.facecolor)
+        )
+        axis.line.set_color(theme.edgecolor)
     ax.set_xlabel(f"{symbols[0]}  (Å)", labelpad=0)
     ax.set_ylabel(f"{symbols[1]}  (Å)", labelpad=0)
     ax.set_zlabel(f"Energy  ({unit})", labelpad=3)
@@ -671,7 +683,7 @@ def _label(value, digits=3):
     return f"{value:.{digits}f}".replace("-", "\N{MINUS SIGN}")
 
 
-def _panel(fig, bounds, badge, molecule, data, unit):
+def _panel(fig, bounds, badge, molecule, data, unit, theme):
     left, bottom, width, height = bounds
     symbol, colour, xy, name, bead = badge
     rgba, size, centre, span = molecule
@@ -694,7 +706,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
             [left + 0.025 * width, left + 0.975 * width],
             [bottom + height, bottom + height],
             transform=fig.transFigure,
-            color=_LINE,
+            color=theme.gridcolor,
             lw=1,
         )
     )
@@ -705,7 +717,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
         [],
         [],
         marker=symbol,
-        markeredgecolor=_INK,
+        markeredgecolor=theme.textcolor,
         markeredgewidth=0.7,
         markerfacecolor=_GOLD if symbol == "*" else colour,
         markersize=13 if symbol == "*" else 8,
@@ -728,7 +740,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
         x,
         bottom + height * 0.131,
         description,
-        color=_SLATE,
+        color=theme.edgecolor,
         ha="center",
         va="center",
         size=10.4,
@@ -738,7 +750,7 @@ def _panel(fig, bounds, badge, molecule, data, unit):
         x,
         bottom + height * 0.018,
         value,
-        color=_INK,
+        color=theme.textcolor,
         ha="center",
         va="center",
         size=13,
@@ -746,15 +758,15 @@ def _panel(fig, bounds, badge, molecule, data, unit):
     )
 
 
-def _figure_key(fig, data, xx, yy, width):
+def _figure_key(fig, data, xx, yy, width, theme):
     three_column_width = 0.6
 
     def line(**kw):
-        return Line2D([], [], color=_INK, **kw)
+        return Line2D([], [], color=theme.textcolor, **kw)
 
     handles = [
         line(marker=".", markersize=8, ls="", label="Samples"),
-        line(marker="o", markerfacecolor=_WHITE, markersize=5, label="Final band"),
+        line(marker="o", markerfacecolor=theme.facecolor, markersize=5, label="Final band"),
         line(ls=":", label="Endpoint line"),
     ]
     if data.field.relative_variance is not None:
@@ -793,6 +805,7 @@ def plot_neb_map(
     show_height: bool = False,
     color_by_id: bool = False,
     cmap=None,
+    theme: str | PlotTheme | None = None,
 ):
     """Draw the plan, optional energy relief and corresponding molecular views.
 
@@ -804,29 +817,37 @@ def plot_neb_map(
     No bond order or saddle energy is inferred. The height polyline uses
     measured energies, drawn above the mesh even where that mesh would
     obscure an image. The diamond is the highest *interior* image.
+
+    Pass "ruhi-dark" or a PlotTheme to change the background, type and
+    guides. The field, its colour scale and the path symbols are shared
+    between views.
     """
+    if theme is None or theme == "ruhi":
+        theme = _PAPER
+    elif isinstance(theme, str):
+        theme = get_theme(theme)
     field, fade, norm = _field_display(data)
     palette = mpl.colormaps.get_cmap(cmap) if cmap is not None else _TERRAIN
     with mpl.rc_context(
         {
             "font.family": _font(),
             "font.size": 11,
-            "text.color": _INK,
-            "axes.labelcolor": _INK,
+            "text.color": theme.textcolor,
+            "axes.labelcolor": theme.textcolor,
             "axes.labelsize": 12,
             "axes.grid": False,
-            "axes.facecolor": _WHITE,
-            "xtick.color": _SLATE,
-            "ytick.color": _SLATE,
+            "axes.facecolor": theme.facecolor,
+            "xtick.color": theme.edgecolor,
+            "ytick.color": theme.edgecolor,
             "legend.frameon": False,
-            "grid.color": "#c2d0d5",
+            "grid.color": "#c2d0d5" if theme is _PAPER else theme.gridcolor,
             "grid.linewidth": 0.55,
         }
     ):
         fig = plt.figure(
             figsize=(13.6, 10.1) if show_height else (10.4, 10.0),
             layout="none",
-            facecolor=_WHITE,
+            facecolor=theme.facecolor,
         )
         try:
             _compose(
@@ -841,6 +862,7 @@ def plot_neb_map(
                 norm,
                 palette,
                 color_by_id,
+                theme,
             )
         except Exception:
             plt.close(fig)
@@ -849,7 +871,9 @@ def plot_neb_map(
         return fig
 
 
-def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap, color_by_id):
+def _compose(
+    fig, data, atoms, title, unit, height, field, fade, norm, cmap, color_by_id, theme
+):
     margin = 0.04
     fig.text(
         margin, 0.952, title, va="center", size=25, family="STIXGeneral", weight="bold"
@@ -862,7 +886,7 @@ def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap, col
         ha="right",
         va="center",
         size=11,
-        color=_SLATE,
+        color=theme.edgecolor,
     )
     if color_by_id:
         ids, _ = _identity(atoms[0])
@@ -892,16 +916,16 @@ def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap, col
             computed_zorder=False,
             label="Energy relief",
         )
-        _draw_height(relief, data, field, fade, norm, cmap, unit)
+        _draw_height(relief, data, field, fade, norm, cmap, unit, theme)
         # Shared horizontal energy bar sits between views and molecular strip.
         bar = [0.101, 0.329, 0.395, 0.017]
-        _figure_key(fig, data, key_x, 0.338, key_w)
+        _figure_key(fig, data, key_x, 0.338, key_w, theme)
     else:
         plane = [0.095, 0.398, 0.664, 0.51]
         bar = [0.808, 0.444, 0.021, 0.42]
-        _figure_key(fig, data, 0.077, 0.307, 0.826)
+        _figure_key(fig, data, 0.077, 0.307, 0.826, theme)
     plan = fig.add_axes(plane, label="RMSD map")
-    _draw_plan(plan, data, field, fade, norm, cmap)
+    _draw_plan(plan, data, field, fade, norm, cmap, theme)
     cax = fig.add_axes(bar, label="Relative energy")
     cb = fig.colorbar(
         mpl.cm.ScalarMappable(norm=norm, cmap=cmap),
@@ -928,4 +952,4 @@ def _compose(fig, data, atoms, title, unit, height, field, fade, norm, cmap, col
     molecules = _molecules(data, atoms, color_by_id=color_by_id)
     for k, (badge, molecule) in enumerate(zip(badges, molecules, strict=True)):
         box = (margin + k * slot, 0.033, slot, 0.211 if height else 0.236)
-        _panel(fig, box, badge, molecule, data, unit)
+        _panel(fig, box, badge, molecule, data, unit, theme)
