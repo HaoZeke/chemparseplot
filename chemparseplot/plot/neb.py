@@ -1583,23 +1583,27 @@ def _variance_labels(
         return
     observations = (observations - origin) / extent
     tree = KDTree(observations)
-    # Reserve room for the label, and for a key at the lower left.
+    # Sample across the width of each proposed label.
     centres = np.stack(
         np.meshgrid(np.linspace(0.19, 0.81, 19), np.linspace(0.08, 0.92, 24)), axis=-1
     ).reshape(-1, 2)
     offsets = np.column_stack((np.linspace(-0.15, 0.15, 9), np.zeros(9)))
     boxes = centres[:, None, :] + offsets
     clearance = tree.query(boxes)[0].min(axis=1)
-    occupied = (centres[:, 0] < 0.39) & (centres[:, 1] < 0.2)
-    if references is not None:
-        # Reference names extend inward from the marker. Reserve the
-        # width of a name as well as the marker in the contour layout.
+    if references is None:
+        # The path key sits in the lower left. Maps with labelled
+        # references use that space for contours instead.
+        occupied = (centres[:, 0] < 0.39) & (centres[:, 1] < 0.2)
+    else:
+        # Reference names extend inward from the marker. Allow a tighter
+        # fit near text than over a cloud of measured sites.
         anchors = (references - origin) / extent
         inward = np.where(anchors < 0.5, 1.0, -1.0)
         reserved = np.vstack(
             (anchors, anchors + inward * [0.10, 0.06], anchors + inward * [0.21, 0.06])
         )
-        occupied |= KDTree(reserved).query(boxes)[0].min(axis=1) < 0.105
+        occupied = KDTree(reserved).query(boxes)[0].min(axis=1) < 0.065
+        occupied |= clearance < 0.05
     for level, path in zip(contours.levels, contours.get_paths(), strict=True):
         points = path.vertices[np.isfinite(path.vertices).all(axis=1)]
         if not len(points):
