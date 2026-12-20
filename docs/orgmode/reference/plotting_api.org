@@ -217,8 +217,39 @@ plot_fes(
 Default =method= is =grad_imq= (eOn NEB plot TOML). A value-only
 cloud falls back to =rbf=. Default =surface_fit= thins to 300 points.
 
-The returned surface includes the fit method and distance to the nearest
-observation. Use [[file:../howto/create_landfold_fes.org][the LJ38 example]] to compare with the original grid.
+The returned surface includes the fit method and the distance to the
+nearest observation. Use [[file:../howto/create_landfold_fes.org][the LJ38 example]] to compare with the original grid.
+
+To locate a reference structure, pass its projection in =points=.
+For example, the LJ38 run writes four structures to =out/allrefs.proj=.
+The first two are the face-centred cubic cluster and the icosahedral
+minimum. Either can lie outside the region visited by the sample.
+
+#+begin_src python
+import numpy as np
+from chemparseplot.parse.landfold import load_fes_csv
+from chemparseplot.plot.landfold import plot_fes
+
+refs = np.loadtxt("out/allrefs.proj")
+grid = load_fes_csv("out/fes.csv")
+fig, field = plot_fes(
+    grid,
+    points={"FCC": refs[0], "Icosahedral": refs[1]},
+    show_pts=True,
+    fmax=2.0,
+    return_surface=True,
+)
+fig.savefig("references.pdf", bbox_inches="tight")
+#+end_src
+
+The fitted grid extends to both labels. Moving a label changes the
+grid on which the model is evaluated. It leaves the training sites,
+the distance to the nearest observation at any fixed location and
+the residuals at the measured positions unchanged. To mark a group
+with one key, pass a pair of arrays with the same length, for example
+~points={"Structures": (refs[:, 0], refs[:, 1])}~. The native grid
+retains its original cell boundaries.
+
 The CLI accepts the same energy cutoff.
 
 #+begin_src bash
