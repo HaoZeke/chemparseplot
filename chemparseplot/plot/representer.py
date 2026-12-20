@@ -11,6 +11,7 @@ the table is a stable section of K (Eqs. representer, interp, gram-adj).
 from __future__ import annotations
 
 import numpy as np
+from rgsafemath import blue_norm2_rows
 
 _MAX_CONDITION = 1e12
 
@@ -108,8 +109,15 @@ def coalesce_sites(s1, s2, z, g1=None, g2=None, ndigits: int = 9):
     return out_s1, out_s2, out_g1, out_g2, out_z, np.asarray(idx)
 
 
-def farthest_indices(xy: np.ndarray, k: int, seed: int = 0) -> np.ndarray:
-    """Gonzalez farthest-point subset of the observation table."""
+def farthest_indices(
+    xy: np.ndarray, k: int, seed: int = 0, *, spacing=None
+) -> np.ndarray:
+    """Gonzalez farthest-point subset in input order at ties.
+
+    With ``spacing=(dx, dy)``, ``xy`` gives column and row indices.
+    Apply the physical widths to differences of indices so rounding
+    individual cell centres cannot break a tie.
+    """
     xy = np.asarray(xy, dtype=float)
     if xy.shape[1:] != (2,) or not np.isfinite(xy).all():
         msg = "xy must be a finite (n, 2) array"
@@ -121,12 +129,26 @@ def farthest_indices(xy: np.ndarray, k: int, seed: int = 0) -> np.ndarray:
     if k < 1:
         msg = "k must be >= 1"
         raise ValueError(msg)
+    if spacing is not None:
+        spacing = np.asarray(spacing, dtype=float)
+        if (
+            spacing.shape != (2,)
+            or not np.isfinite(spacing).all()
+            or (spacing <= 0).any()
+        ):
+            msg = "spacing must contain two positive finite widths"
+            raise ValueError(msg)
+    # A common power of two keeps opposite finite coordinates subtractable.
+    if np.max(np.abs(xy)) > np.finfo(float).max / 4:
+        xy = xy * 0.25
     rng = np.random.default_rng(seed)
     pick = [int(rng.integers(n))]
-    d2 = np.full(n, np.inf)
+    nearest = np.full(n, np.inf)
     for _ in range(1, k):
-        last = xy[pick[-1]]
-        d2 = np.minimum(d2, np.sum((xy - last) ** 2, axis=1))
-        d2[pick[-1]] = -np.inf
-        pick.append(int(np.argmax(d2)))
+        delta = xy - xy[pick[-1]]
+        if spacing is not None:
+            delta *= spacing
+        np.minimum(nearest, blue_norm2_rows(delta), out=nearest)
+        nearest[pick[-1]] = -np.inf
+        pick.append(int(np.argmax(nearest)))
     return np.asarray(pick, dtype=int)

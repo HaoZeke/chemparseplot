@@ -50,6 +50,7 @@ __all__ = [
 log = logging.getLogger(__name__)
 _MIN_SITES = 2
 _UNIT_TOL = 1e-12
+_CSV_UNIT = 1e-8
 
 
 def _validate_fmax(fmax: float | None) -> None:
@@ -127,6 +128,36 @@ def fes_observations(
         if np.isfinite(gx).all() and np.isfinite(gy).all():
             dx, dy = gx, gy
     return fes_result.x[ix], fes_result.y[iy], dx, dy, z[keep]
+
+
+def _axis_pitch(axis, *, csv):
+    """Recognise uniform bin centres at the resolution of their source."""
+    if axis.size < _MIN_SITES:
+        return None
+    step = (axis[-1] - axis[0]) / (axis.size - 1)
+    expected = np.linspace(axis[0], axis[-1], axis.size)
+    slack = 8 * np.finfo(float).eps * np.max(np.abs(axis))
+    # Each centre and the two endpoints can round by half a decimal
+    # unit. Landfold falls back to scientific notation for narrow bins.
+    if csv and step >= _CSV_UNIT and np.array_equal(axis, np.round(axis, 8)):
+        slack += _CSV_UNIT
+    if not np.all(np.abs(axis - expected) <= slack):
+        return None
+    return step
+
+
+def _fit_indices(grid, s1, s2, count):
+    """Break equal cell distances by row order, independently of the grid origin."""
+    if grid is not None:
+        csv = "source" in grid.metadata
+        dx = _axis_pitch(grid.x, csv=csv)
+        dy = _axis_pitch(grid.y, csv=csv)
+        if dx is not None and dy is not None:
+            cells = np.column_stack(
+                (np.searchsorted(grid.x, s1), np.searchsorted(grid.y, s2))
+            )
+            return farthest_indices(cells, count, spacing=(dx, dy))
+    return farthest_indices(np.column_stack((s1, s2)), count)
 
 
 def _reference_groups(points):
@@ -260,6 +291,7 @@ def plot_fes(
             dpi=dpi,
         )
     kt = 1.0
+    result = None
     if cloud is not None:
         if len(cloud) not in (3, 5):
             msg = "cloud must be (s1, s2, z) or (s1, s2, z, grad_s1, grad_s2)"
@@ -299,7 +331,7 @@ def plot_fes(
         raise ValueError(msg)
     observations = (s1, s2, z)
     if fit.auto_thin and s1.size > max_pts:
-        idx = farthest_indices(np.column_stack([s1, s2]), max_pts)
+        idx = _fit_indices(result, s1, s2, max_pts)
         s1, s2, z = s1[idx], s2[idx], z[idx]
         if g1 is not None and g2 is not None:
             g1, g2 = g1[idx], g2[idx]
