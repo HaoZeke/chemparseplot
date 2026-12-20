@@ -51,6 +51,14 @@ This example interpolates that quantity with inverse-square distance
 weights. A circle marks each retained cell. Only 300 of the cells
 enter the fit, chosen by farthest-point sampling.
 
+Several cells on a regular grid can be equally far from the selected
+sites. To break these ties consistently, the sampler counts the
+intervening columns and rows and multiplies by their physical widths.
+For example, a displacement of three columns and four rows in a grid
+of square cells spans five cell widths. Ties go to the first cell in
+row order. The fit itself uses the supplied coordinates. On a
+nonuniform grid the sampler also uses the supplied coordinates.
+
 #+begin_export rst
 .. figure:: /_figures/rgpycrumbs/gallery/density.png
    :alt: A cloud of outlined cell centres on the left is separated by a sparse band from the denser cloud on the right.
