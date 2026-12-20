@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>@@title@@ · chemparseplot</title>
 <style>
 *{box-sizing:border-box}
@@ -71,6 +71,16 @@ a{color:var(--blue);text-underline-offset:.18em}
 .sr{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:850px){.charts{grid-template-columns:1fr}main{padding:1rem .7rem}.stats p{width:44%}.stamp{font-size:.72rem}#atoms{max-width:31rem}.toolbar button{font-size:.94rem}#profile{height:8.7rem}#terrain{aspect-ratio:1.35}}
 @media(max-width:400px){.stats{gap:.65rem .25rem;padding:.55rem 0}.reading{font-size:1.36rem}.stats p{min-width:0;width:48%}h2{font-size:1.36rem}.toolbar{gap:.4rem}.group{gap:.38rem}}
+@media screen and (prefers-color-scheme:dark){
+  :root{--ink:#e1edf4;--quiet:#b1cad8;--blue:#8fcef7;--red:#ff997d;--line:#365363;--paper:#101e2a;--light:#1c3242}
+  button{background:var(--light)}
+  button[aria-pressed=true],button.primary,#jumps [aria-current=true]{color:var(--paper)}
+  input[type=range]{accent-color:var(--red)}
+  :focus-visible{outline-color:var(--red)}
+  #atoms{background:radial-gradient(ellipse at 50% 34%,#223e51,#142634)}
+  .reference{color:#ffcf73}
+  tr[aria-current=true]{background:#51401a}
+}
 @media print{.toolbar,#angles,button{display:none}main{width:100%}section{break-inside:avoid}}
 </style>
 </head>
@@ -158,7 +168,17 @@ const set = (id, value) => { el(id).textContent = value; };
 const packet = JSON.parse(el("pathData").textContent);
 const {energy,frames,labels,points,peak,unit,scale,axes,colorscale} = packet;
 const final = energy.length - 1;
-const ink = "#112638", slate = "#395769", ruby = "#a02f24", gold = "#ffcc41";
+const gold = "#ffcc41", samples = [];
+let ink, slate, ruby, paper, grid;
+function palette(){
+  const css=getComputedStyle(document.documentElement);
+  [ink,slate,ruby,paper,grid]=["ink","quiet","red","paper","line"].map(key=>css.getPropertyValue("--"+key).trim());
+  for(const [context,dash] of samples){
+    context.clearRect(0,0,35,16);
+    line(context,[[0,8],[35,8]],ink,1.5,dash);
+  }
+}
+palette();
 const grid = Uint8Array.from(atob(packet.grid), s => s.charCodeAt(0));
 const [rows,cols] = packet.shape;
 const [xmin,xmax,ymin,ymax] = packet.limits;
@@ -220,11 +240,11 @@ function marker(ctx,xy,size,fill,edge,width,shape="o") {
   ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke();
 }
 function drawPath(ctx,path){
-  line(ctx,path,"#ffffff",5);
+  line(ctx,path,paper,5);
   line(ctx,path,ink,2.25);
-  path.forEach((v,j)=>marker(ctx,v,j===peak?6:3.4,j===peak?ruby:"white",ink,1.4,j===peak?"d":"o"));
-  marker(ctx,path[index],9.2,"#fff",ink,2.2);
-  marker(ctx,path[index],5.8,gold,ink,1.25,index===peak?"d":"o");
+  path.forEach((v,j)=>marker(ctx,v,j===peak?6:3.4,j===peak?ruby:paper,ink,1.4,j===peak?"d":"o"));
+  marker(ctx,path[index],9.2,paper,ink,2.2);
+  marker(ctx,path[index],5.8,gold,"#112638",1.25,index===peak?"d":"o");
 }
 function drawTerrain(){
   const {ctx,w,h}=canvas("terrain");
@@ -237,12 +257,12 @@ function drawTerrain(){
   const front=x0+ww;
   for(const x of ticks(xmin,xmax,compact?2:4)) {
     const [xa]=view(x,ymin);
-    line(ctx,[[xa,y0],[xa,y0-hh]],"#d4dee0",.85);
+    line(ctx,[[xa,y0],[xa,y0-hh]],grid,.85);
     label(ctx,num(x,2),xa,y0+12);
   }
   for(const y of ticks(ymin,ymax,high?2:4)) {
     const [,ya]=view(xmin,y);
-    line(ctx,[[x0,ya],[front,ya]],"#d4dee0",.85);
+    line(ctx,[[x0,ya],[front,ya]],grid,.85);
     label(ctx,num(y,2),x0-6,ya,"right");
   }
   label(ctx,axes[0]+" (Å)",x0+ww/2,h-7);
@@ -276,7 +296,7 @@ function drawTerrain(){
   if(el("uncertainty").checked){
     for(const contour of packet.contours){
       const xy=contour.vertices.map(([x,y,z])=>view(x,y,z));
-      line(ctx,xy,"#fff",2.55,contour.dash);
+      line(ctx,xy,paper,2.55,contour.dash);
       line(ctx,xy,ink,1.22,contour.dash);
     }
   }
@@ -307,7 +327,7 @@ function drawProfile(){
   const toY=z=>y0-9-(h-52)*(z-l)/span;
   for(const z of ticks(l,t,l===t?1:2).slice(0,l===t?1:3)){
     const y=toY(z);
-    line(ctx,[[x0,y],[w-12,y]],"#c8d6dd",1);
+    line(ctx,[[x0,y],[w-12,y]],grid,1);
     label(ctx,num(z,3),x0-6,y,"right");
   }
   label(ctx,unit,2,9,"left");
@@ -384,7 +404,7 @@ function drawAtoms(){
   if(el("labels").checked){
     ctx.font="bold "+Math.round(res*14)+"px system-ui";
     ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.lineWidth=res*3;ctx.strokeStyle="white";ctx.lineJoin="round";
+    ctx.lineWidth=res*3;ctx.strokeStyle=paper;ctx.lineJoin="round";
     centres.forEach(([x,y,z],i)=>{
       if(buffer[Math.round(y)*w+Math.round(x)]>z+packet.radii[i]*scale+1)return;
       ctx.strokeText(labels[i],x,y);
@@ -453,6 +473,7 @@ if(packet.contours.length){
     const swatch=document.createElement("span"), sample=document.createElement("canvas");
     sample.setAttribute("aria-hidden","true");sample.width=70;sample.height=32;
     const context=sample.getContext("2d");context.scale(2,2);
+    samples.push([context,dash]);
     line(context,[[0,8],[35,8]],ink,1.5,dash);
     swatch.append(sample,num(level,2));el("levels").append(swatch);
   }
@@ -503,7 +524,9 @@ set("structureNote",packet.cutoff?"d-SEAMS contact graph at "+num(packet.cutoff,
     "Sticks use 1.17 times the sum of covalent radii. All views share one scale and orientation.");
 el("colourbar").style.background="linear-gradient(90deg,"+ticks(0,255,16).map(n=>rgb(Math.round(n))).join(",")+")";
 viewHeight(false);select(peak);
-new ResizeObserver(()=>{drawTerrain();drawProfile();drawAtoms();}).observe(document.querySelector(".charts"));
+function redraw(){drawTerrain();drawProfile();drawAtoms();}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{palette();redraw();});
+new ResizeObserver(redraw).observe(document.querySelector(".charts"));
 </script>
 </body>
 </html>
