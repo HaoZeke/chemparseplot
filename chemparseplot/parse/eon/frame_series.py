@@ -48,16 +48,14 @@ def energies_from_frames(frames: Sequence[Any]) -> np.ndarray:
     if not frames:
         msg = "energies_from_frames: empty frame sequence"
         raise ValueError(msg)
-    from chemparseplot.parse.eon.con_io import frame_unit_scales
-
     out = np.empty(len(frames), dtype=float)
     for i, frame in enumerate(frames):
         e = metadata_value(frame, "energy")
         if e is None:
             msg = f"frame {i} has no energy stamp"
             raise ValueError(msg)
-        energy_scale = frame_unit_scales(frame)[1]
-        out[i] = float(e) * energy_scale
+        # metadata_value reads total energies through frame_energy_ev.
+        out[i] = float(e)
     return out
 
 
