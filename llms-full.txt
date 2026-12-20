@@ -3070,7 +3070,7 @@ fitting a surface makes it easier to see the gaps in the sampling.
 
 ![Two clusters of occupied cells with the share of the sample in each column and row drawn in the margins.](/_figures/rgpycrumbs/gallery/grid.png)
 
-*White space marks empty cells. The margins integrate the original density over the bin areas.*
+*Blank cells have no observations. The margins integrate the original density over the bin areas.*
 
 #### Make the native grid
 
