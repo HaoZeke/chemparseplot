@@ -2,6 +2,22 @@
 
 <!-- towncrier release notes start -->
 
+## [1.19.0](https://github.com/HaoZeke/chemparseplot/tree/v1.19.0) - 2026-12-20
+
+### Added
+
+- Draw a light and a dark figure from the same measurements with `chemparseplot.plot.theme.save_web_pair`. For a single reaction map, pass `theme="ruhi-dark"` to use a dark background. The energy scale and the colours of the contours carry the same meaning in both views.
+- The interactive viewer follows the display setting. Changing it keeps the selected image and the orientation of the molecule.
+
+### Fixed
+
+- Convert each total energy to eV once when reading a trajectory. Check the number of images and their forces against the band metadata in EON and HDF5 files.
+- Leave gaps for missing measurements in cost comparisons and partial geometry scans. Diagnose empty profiles and inconsistent inputs to the structure strip.
+
+### Documentation
+
+- The [figure guide](https://chemparseplot.rgoswami.me/howto/create_neb_figures.html) plots a barrier of 0.42 eV and shows how to embed the two PNG files in a web page. The Landfold example reads the full occupancy grid and its projected reference structures.
+
 ## [1.18.3](https://github.com/HaoZeke/chemparseplot/tree/v1.18.3) - 2026-12-19
 
 ### Fixed
