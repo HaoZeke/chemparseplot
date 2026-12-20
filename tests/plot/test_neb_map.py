@@ -97,7 +97,9 @@ def test_display_theme_keeps_measured_heights_and_field_limits():
             x, y, z = line.get_data_3d()
             np.testing.assert_array_equal(np.column_stack((x, y)), data.positions)
             np.testing.assert_array_equal(z, data.energy)
-            colourbar = next(ax for ax in fig.axes if ax.get_label() == "<colorbar>")
+            colourbar = next(
+                ax for ax in fig.axes if ax.get_label() == "Relative energy"
+            )
             limits.append((colourbar.get_xlim(), colourbar.get_ylim()))
             backgrounds.append(fig.get_facecolor())
         finally:
