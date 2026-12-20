@@ -253,9 +253,10 @@ def plot_fes(
         ``(s1, s2, z)`` or ``(s1, s2, z, grad_s1, grad_s2)`` for frames,
         landmarks, or minima energies.
     method
-        ``rgpycrumbs.surfaces`` name. Default ``grad_imq``. Value-only
-        clouds without slopes use ``rbf``. Sparse grids lacking paired
-        slopes use ``imq``. Choose ``grid`` to render only observed bins.
+        ``rgpycrumbs.surfaces`` name. The default ``grad_imq`` uses values
+        and both slope components. A value-only cloud or a sparse grid
+        without paired slopes uses ``imq`` for the entire fit. Choose
+        ``grid`` to render only observed bins.
     points
         Map reference names to pairs of coordinates or paired arrays.
         Fitted surfaces extend to the references. They contribute neither

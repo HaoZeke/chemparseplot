@@ -214,8 +214,10 @@ plot_fes(
 )
 #+end_example
 
-Default =method= is =grad_imq= (eOn NEB plot TOML). A value-only
-cloud falls back to =rbf=. Default =surface_fit= thins to 300 points.
+The default =grad_imq= uses values and slopes. A cloud of values
+alone, or a grid without both slopes at every retained site, uses
+=imq= for the whole fit. This keeps isolated occupied cells in the
+sample. By default up to 300 points enter the fit.
 
 The returned surface includes the fit method and the distance to the
 nearest observation. Use [[file:../howto/create_landfold_fes.org][the LJ38 example]] to compare with the original grid.
