@@ -129,6 +129,63 @@ def fes_observations(
     return fes_result.x[ix], fes_result.y[iy], dx, dy, z[keep]
 
 
+def _reference_groups(points):
+    """Collect display coordinates separately from the fit and residuals."""
+    groups = {}
+    for label, (xs, ys) in (points or {}).items():
+        x = np.asarray(xs, dtype=float).ravel()
+        y = np.asarray(ys, dtype=float).ravel()
+        if x.size != y.size or not np.isfinite(x).all() or not np.isfinite(y).all():
+            msg = f"Reference {label!r} needs paired, finite map coordinates"
+            raise ValueError(msg)
+        if x.size:
+            groups[label] = np.column_stack((x, y))
+    return groups
+
+
+def _mark_references(ax, groups):
+    """Name individual structures directly and put group keys below the data."""
+    grouped = any(len(xy) > 1 for xy in groups.values())
+    ink = "#122e3e"
+    xmid = np.mean(ax.get_xlim())
+    ymid = np.mean(ax.get_ylim())
+    markers = "D^osvP"
+    for i, (label, xy) in enumerate(groups.items()):
+        ax.scatter(
+            *xy.T,
+            marker=markers[i % len(markers)],
+            s=38,
+            edgecolor=ink,
+            facecolor="white",
+            linewidth=1.2,
+            label=label,
+            zorder=50,
+        )
+        if not grouped:
+            x, y = xy[0]
+            ax.annotate(
+                label,
+                (x, y),
+                xytext=(8 if x < xmid else -8, 6 if y < ymid else -6),
+                textcoords="offset points",
+                ha="left" if x < xmid else "right",
+                va="bottom" if y < ymid else "top",
+                fontsize=9,
+                fontweight="bold",
+                color=ink,
+                bbox={"boxstyle": "round,pad=0.2", "fc": "white", "ec": "none"},
+                zorder=51,
+            )
+    if grouped:
+        ax.legend(
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.2),
+            ncols=min(len(groups), 3),
+            frameon=False,
+            fontsize=8,
+        )
+
+
 @publication_style()
 def plot_fes(
     fes_result: LandfoldFesResult | Mapping[str, Any] | None = None,
@@ -168,6 +225,10 @@ def plot_fes(
         ``rgpycrumbs.surfaces`` name. Default ``grad_imq``. Value-only
         clouds without slopes use ``rbf``. Sparse grids lacking paired
         slopes use ``imq``. Choose ``grid`` to render only observed bins.
+    points
+        Map reference names to pairs of coordinates or paired arrays.
+        Fitted surfaces extend to the references. They contribute neither
+        observations nor gradients to the fit.
     surface_fit
         Default thins the cloud to 300 fit points. The markers, distance mask
         and colour scale use all retained observations.
@@ -248,6 +309,8 @@ def plot_fes(
     if not np.isfinite(rbf_smooth) or rbf_smooth <= 0:
         msg = "rbf_smooth must be finite and positive"
         raise ValueError(msg)
+    groups = _reference_groups(points)
+    extra = np.vstack(list(groups.values())) if groups else None
     fig, ax = plt.subplots(figsize=figsize, dpi=dpi, facecolor="white")
     surface = plot_landscape_surface(
         ax,
@@ -259,6 +322,7 @@ def plot_fes(
         method=method,
         rbf_smooth=rbf_smooth,
         project_path=False,
+        extra_points=extra,
         cmap=RUHI_THEME.cmap_landscape,
         show_pts=show_pts,
         color_observations=True,
@@ -269,10 +333,8 @@ def plot_fes(
         n_inducing=n_inducing,
         variance_threshold=0.5,
     )
-    if points:
-        for label, (xs, ys) in points.items():
-            ax.scatter(xs, ys, s=12, label=label, zorder=50, linewidths=0)
-        ax.legend(fontsize=8, loc="lower left", frameon=True)
+    if groups:
+        _mark_references(ax, groups)
     if clabel is None:
         clabel = r"$F/kT$" if abs(kt - 1.0) < _UNIT_TOL else r"$F$"
     landscape_colorbar(ax, clabel)

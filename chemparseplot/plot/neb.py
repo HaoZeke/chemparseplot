@@ -2112,12 +2112,20 @@ def plot_landscape_surface(
                 [path_effects.withStroke(linewidth=1.7, foreground="white")]
             )
             locations = (s_data, d_data) if project_path else (rmsd_r, rmsd_p)
+            obstacles = np.column_stack(locations)
+            if extra_points is not None and len(extra_points):
+                refs = extra_points
+                if project_path:
+                    refs = np.column_stack(
+                        project_to_sd(extra_points[:, 0], extra_points[:, 1], basis)
+                    )
+                obstacles = np.vstack((obstacles, refs))
             _variance_labels(
                 ax,
                 v_con,
                 xg,
                 yg,
-                np.column_stack(locations),
+                obstacles,
                 variance_label or (lambda x: f"rel. variance {x:.2g}"),
             )
 
