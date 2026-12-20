@@ -136,7 +136,7 @@ def _reference_groups(points):
         x = np.asarray(xs, dtype=float).ravel()
         y = np.asarray(ys, dtype=float).ravel()
         if x.size != y.size or not np.isfinite(x).all() or not np.isfinite(y).all():
-            msg = f"Reference {label!r} needs paired, finite map coordinates"
+            msg = f"Reference {label} needs paired, finite map coordinates"
             raise ValueError(msg)
         if x.size:
             groups[label] = np.column_stack((x, y))
