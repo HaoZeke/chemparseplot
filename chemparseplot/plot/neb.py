@@ -1569,7 +1569,9 @@ def landscape_colorbar(ax, label):
     return ax.figure.colorbar(scale, ax=ax, fraction=0.046, pad=0.04, label=label)
 
 
-def _variance_labels(ax, contours, xgrid, ygrid, observations, formatter):
+def _variance_labels(
+    ax, contours, xgrid, ygrid, observations, formatter, references=None
+):
     """Label one branch per variance level away from measured sites.
 
     Choose a short leader in grid fractions. This keeps the labels clear
@@ -1589,6 +1591,15 @@ def _variance_labels(ax, contours, xgrid, ygrid, observations, formatter):
     boxes = centres[:, None, :] + offsets
     clearance = tree.query(boxes)[0].min(axis=1)
     occupied = (centres[:, 0] < 0.39) & (centres[:, 1] < 0.2)
+    if references is not None:
+        # Reference names extend inward from the marker. Reserve the
+        # width of a name as well as the marker in the contour layout.
+        anchors = (references - origin) / extent
+        inward = np.where(anchors < 0.5, 1.0, -1.0)
+        reserved = np.vstack(
+            (anchors, anchors + inward * [0.10, 0.06], anchors + inward * [0.21, 0.06])
+        )
+        occupied |= KDTree(reserved).query(boxes)[0].min(axis=1) < 0.105
     for level, path in zip(contours.levels, contours.get_paths(), strict=True):
         points = path.vertices[np.isfinite(path.vertices).all(axis=1)]
         if not len(points):
@@ -2112,21 +2123,21 @@ def plot_landscape_surface(
                 [path_effects.withStroke(linewidth=1.7, foreground="white")]
             )
             locations = (s_data, d_data) if project_path else (rmsd_r, rmsd_p)
-            obstacles = np.column_stack(locations)
+            refs = None
             if extra_points is not None and len(extra_points):
                 refs = extra_points
                 if project_path:
                     refs = np.column_stack(
                         project_to_sd(extra_points[:, 0], extra_points[:, 1], basis)
                     )
-                obstacles = np.vstack((obstacles, refs))
             _variance_labels(
                 ax,
                 v_con,
                 xg,
                 yg,
-                obstacles,
+                np.column_stack(locations),
                 variance_label or (lambda x: f"rel. variance {x:.2g}"),
+                references=refs,
             )
 
     if show_pts:
