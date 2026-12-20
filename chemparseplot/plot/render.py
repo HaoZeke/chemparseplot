@@ -167,7 +167,11 @@ def covalent_radius(symbol: str) -> float:
     """Cordero covalent radius in angstroms."""
     from ase.data import atomic_numbers, covalent_radii
 
-    return float(covalent_radii[atomic_numbers[symbol]])
+    radius = float(covalent_radii[atomic_numbers[symbol]])
+    if not math.isfinite(radius):
+        msg = f"No covalent radius is set for {symbol}"
+        raise ValueError(msg)
+    return radius
 
 
 def element_color(symbol: str, colors: Mapping[str, str] | None = None) -> str:
@@ -200,15 +204,24 @@ def frame_color_overrides(
     return {symbol: table[symbol] for symbol in dict.fromkeys(symbols)}
 
 
-def pair_distance(positions: np.ndarray, i: int, j: int) -> float:
-    return float(blue_norm2(positions[i] - positions[j]))
+def pair_distance(
+    positions: np.ndarray, i: int, j: int, edges: np.ndarray | None = None
+) -> float:
+    delta = np.asarray(positions[i] - positions[j], dtype=float)
+    if edges is not None:
+        delta = delta - edges * np.round(delta / edges)
+    return float(blue_norm2(delta))
 
 
 def is_covalent_contact(
-    symbols: list[str], positions: np.ndarray, i: int, j: int
+    symbols: list[str],
+    positions: np.ndarray,
+    i: int,
+    j: int,
+    edges: np.ndarray | None = None,
 ) -> bool:
     """True when the pair falls inside the Jmol/OpenBabel autobond window."""
-    dist = pair_distance(positions, i, j)
+    dist = pair_distance(positions, i, j, edges)
     limit = covalent_radius(symbols[i]) + covalent_radius(symbols[j]) + BOND_TOLERANCE_A
     return BOND_MIN_A <= dist <= limit
 
@@ -312,6 +325,9 @@ def transferring_hydrogen(frames: list[tuple[list[str], np.ndarray]]) -> int:
     rot = kabsch(last[heavy], target)
     aligned = (last - last[heavy].mean(0)) @ rot + target.mean(0)
     delta = blue_norm2_rows(aligned - frames[0][1])
+    if not np.isfinite(delta).all():
+        msg = "Path coordinates must be finite"
+        raise ValueError(msg)
     delta[np.array([s != "H" for s in symbols])] = -1.0
     if float(delta.max()) < 0.0:
         msg = "A path needs a hydrogen"
@@ -379,20 +395,44 @@ def geometric_summit(
 
 def pack_frames(frames: list[Frame]) -> float:
     """Centre every frame on the shared bounding box and return its longest side."""
+    if not frames:
+        msg = "render_structure received no frames"
+        raise ValueError(msg)
     lo = np.array([np.inf, np.inf, np.inf])
     hi = -lo
     for frame in frames:
+        if len(frame.positions) == 0 or len(frame.radii) != len(frame.positions):
+            msg = "A frame must contain atoms and one radius each"
+            raise ValueError(msg)
         lo = np.minimum(lo, (frame.positions - frame.radii[:, None]).min(0))
         hi = np.maximum(hi, (frame.positions + frame.radii[:, None]).max(0))
+    extent = hi - lo
+    if not np.isfinite(extent).all():
+        msg = "The structure bounding box is not finite"
+        raise ValueError(msg)
     centre = (lo + hi) / 2.0
     for frame in frames:
         frame.positions = frame.positions - centre
-    return float(max(hi - lo))
+    span = float(np.max(extent))
+    if span <= 0.0:
+        msg = "The structure bounding box has no extent"
+        raise ValueError(msg)
+    return span
 
 
 def _symbols_positions(atoms) -> tuple[list[str], np.ndarray]:
     symbols = list(atoms.get_chemical_symbols())
     positions = np.array(atoms.positions, dtype=float, copy=True)
+    bad_shape = positions.ndim != 2 or positions.shape[1:] != (3,)  # noqa: PLR2004
+    if bad_shape or len(symbols) != len(positions):
+        msg = "positions must have shape (N, 3) and match the symbols"
+        raise ValueError(msg)
+    if len(symbols) == 0:
+        msg = "render_structure received a structure with no atoms"
+        raise ValueError(msg)
+    if not np.isfinite(positions).all():
+        msg = "positions must be finite"
+        raise ValueError(msg)
     return symbols, positions
 
 
@@ -498,13 +538,21 @@ def _molecule_frame(
 
 def _orthorhombic_edges(atoms) -> np.ndarray | None:
     cell = getattr(atoms, "cell", None)
-    if cell is None or float(cell.volume) == 0.0 or not bool(cell.orthorhombic):
+    if cell is None or not hasattr(cell, "volume") or not hasattr(cell, "lengths"):
         return None
-    return np.array(cell.lengths(), dtype=float)
+    if float(cell.volume) == 0.0 or not bool(getattr(cell, "orthorhombic", False)):
+        return None
+    edges = np.array(cell.lengths(), dtype=float)
+    bad_edges = edges.shape != (3,) or np.any(edges <= 0.0)
+    if bad_edges or not np.isfinite(edges).all():
+        return None
+    return edges
 
 
 def _water_molecules(
-    symbols: list[str], positions: np.ndarray
+    symbols: list[str],
+    positions: np.ndarray,
+    edges: np.ndarray | None = None,
 ) -> list[tuple[int, int, int]] | None:
     """Each oxygen and the two hydrogens covalently bound to it.
 
@@ -523,9 +571,10 @@ def _water_molecules(
         bonded = [
             h
             for h in hydrogens
-            if h not in used and is_covalent_contact(symbols, positions, oxygen, h)
+            if h not in used
+            and is_covalent_contact(symbols, positions, oxygen, h, edges)
         ]
-        bonded.sort(key=lambda h: pair_distance(positions, oxygen, h))
+        bonded.sort(key=lambda h: pair_distance(positions, oxygen, h, edges))
         if len(bonded) < HYDROGENS_PER_WATER:
             return None
         pair = bonded[:HYDROGENS_PER_WATER]
@@ -563,7 +612,10 @@ def _periodic_hbonds(symbols, positions, molecules, edges):
         donor = positions[oxygen]
         for hydrogen in (h1, h2):
             oh = positions[hydrogen] - donor
-            oh_hat = oh / blue_norm2(oh)
+            dist_oh = float(blue_norm2(oh))
+            if not math.isfinite(dist_oh) or dist_oh == 0.0:
+                continue
+            oh_hat = oh / dist_oh
             for acceptor in oxygens:
                 if acceptor == oxygen:
                     continue
@@ -626,7 +678,7 @@ def _water_frame(
     if edges is None:
         return None
     symbols, positions = _symbols_positions(atoms)
-    molecules = _water_molecules(symbols, positions)
+    molecules = _water_molecules(symbols, positions, edges)
     if molecules is None:
         return None
     n_input = len(symbols)
@@ -686,9 +738,13 @@ def _path_frames(
         summit = geometric_summit(symbols, aligned, hydrogen)
         summit_word = "summit" if kind == "instanton" else "saddle"
     else:
-        values = np.array(list(energies), dtype=float)
-        if len(values) != len(raw):
-            msg = "energies must have one value per frame"
+        try:
+            seq = list(energies)
+        except TypeError:
+            seq = [energies]
+        values = np.array(seq, dtype=float)
+        if values.shape != (len(raw),) or not np.isfinite(values).all():
+            msg = "energies must be one finite value per frame"
             raise ValueError(msg)
         summit = int(np.argmax(values))
         summit_word = "summit" if kind == "instanton" else "saddle"
@@ -706,6 +762,14 @@ def _path_frames(
     return frames
 
 
+def _one_line(label: object) -> str:
+    """One XYZ-safe line. A newline in the comment splits the file."""
+    if label is None:
+        return ""
+    text = str(label)
+    return text.replace("\r\n", " ").replace("\n", " ").replace("\r", " ")
+
+
 def _single_frames(
     structures,
     kind: str,
@@ -716,8 +780,9 @@ def _single_frames(
     frames: list[Frame] = []
     renderer = backend_for(kind, structures[0])
     for number, atoms in enumerate(structures):
-        label = str(atoms.info.get("label", "")) if hasattr(atoms, "info") else ""
-        if not label:
+        raw_label = atoms.info.get("label", "") if hasattr(atoms, "info") else ""
+        label = _one_line(raw_label)
+        if not label.strip():
             label = f"frame {number}" if len(structures) > 1 else ""
         if renderer == "solvis":
             frames.append(_cluster_frame(atoms, highlight, label, lj=(kind == "cluster")))
@@ -839,7 +904,7 @@ def _fit_caption(label: str, width: int, dpi: float, face: str) -> tuple[str, ob
     from PIL import ImageFont
 
     low, high = _caption_px_range(dpi)
-    for px in range(high, low, -1):
+    for px in range(high, low - 1, -1):
         font = ImageFont.truetype(face, px)
         if font.getlength(label) <= width:
             return label, font
@@ -933,7 +998,7 @@ def _stitch(images, labels: list[str], theme: PlotTheme) -> np.ndarray:
             draw.text(
                 (x, image.height + ascent),
                 label,
-                fill=theme.textcolor,
+                fill=_theme_rgba(theme.textcolor),
                 font=font,
                 anchor="ls",
             )
@@ -968,10 +1033,17 @@ def _stop_display(proc: subprocess.Popen[bytes], owner: int) -> None:
 
 def _ensure_glx_display() -> None:
     """Use an existing display or ask Xvfb to reserve a free one for VTK."""
+    if _XVFB:
+        proc, display = _XVFB[0]
+        if proc.poll() is None:
+            if not os.environ.get("DISPLAY"):
+                os.environ["DISPLAY"] = display
+            return
+        _stop_display(proc, os.getpid())
+        _XVFB.clear()
+        if os.environ.get("DISPLAY") == display:
+            os.environ.pop("DISPLAY", None)
     if os.environ.get("DISPLAY"):
-        return
-    if _XVFB and _XVFB[0][0].poll() is None:
-        os.environ["DISPLAY"] = _XVFB[0][1]
         return
     xvfb = shutil.which("Xvfb")
     if xvfb is None:
@@ -1030,29 +1102,31 @@ def _render_solvis(
             depth_peeling=SOLVIS_DEPTH_PEELING,
             shadows=SOLVIS_SHADOWS,
         )
-        plotter.plotter.set_background(theme.facecolor)
-        for index, (pos, color, radius) in enumerate(
-            zip(frame.positions, frame.colors, frame.radii, strict=True)
-        ):
-            plotter.add_single_atom_as_sphere(
-                pos, _hex(color), actor_name=f"a{index}", radius=float(radius)
-            )
-            # A sphere one outline wider, drawn from its back faces only,
-            # shows as a ring around the atom.
-            plotter.plotter.add_mesh(
-                pyvista.Sphere(radius=float(radius) + outline, center=pos),
-                color=ink,
-                culling="front",
-                lighting=False,
-            )
-        camera = plotter.plotter.camera
-        camera.parallel_projection = True
-        camera.focal_point = (0.0, 0.0, 0.0)
-        camera.position = (0.0, 0.0, span)
-        camera.up = (0.0, 1.0, 0.0)
-        camera.parallel_scale = view * VTK_PARALLEL_SCALE
-        image = plotter.plotter.screenshot(return_img=True)
-        plotter.close()
+        try:
+            plotter.plotter.set_background(theme.facecolor)
+            for index, (pos, color, radius) in enumerate(
+                zip(frame.positions, frame.colors, frame.radii, strict=True)
+            ):
+                plotter.add_single_atom_as_sphere(
+                    pos, _hex(color), actor_name=f"a{index}", radius=float(radius)
+                )
+                # A sphere one outline wider, drawn from its back faces only,
+                # shows as a ring around the atom.
+                plotter.plotter.add_mesh(
+                    pyvista.Sphere(radius=float(radius) + outline, center=pos),
+                    color=ink,
+                    culling="front",
+                    lighting=False,
+                )
+            camera = plotter.plotter.camera
+            camera.parallel_projection = True
+            camera.focal_point = (0.0, 0.0, 0.0)
+            camera.position = (0.0, 0.0, span)
+            camera.up = (0.0, 1.0, 0.0)
+            camera.parallel_scale = view * VTK_PARALLEL_SCALE
+            image = plotter.plotter.screenshot(return_img=True)
+        finally:
+            plotter.close()
         rgba = np.concatenate(
             [image, np.full((*image.shape[:2], 1), 255, np.uint8)], axis=-1
         )
@@ -1082,7 +1156,7 @@ def _render_xyzrender(
         for number, frame in enumerate(frames):
             xyz = root / f"{number}.xyz"
             png = root / f"{number}.png"
-            lines = [str(len(frame.symbols)), frame.label or "structure"]
+            lines = [str(len(frame.symbols)), _one_line(frame.label) or "structure"]
             for symbol, pos in zip(frame.symbols, frame.positions, strict=True):
                 lines.append(f"{symbol:2s} {pos[0]: .8f} {pos[1]: .8f} {pos[2]: .8f}")
             xyz.write_text("\n".join(lines) + "\n")

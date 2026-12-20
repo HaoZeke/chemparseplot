@@ -47,12 +47,15 @@ def __getattr__(name):
         "qmcpack",
     }
     if name in lazy_submodules:
-        return importlib.import_module(f".{name}", __name__)
+        module = importlib.import_module(f".{name}", __name__)
+        globals()[name] = module
+        return module
     if name == "ureg":
         from chemparseplot.units import ureg as _ureg
 
         _ureg.setup_matplotlib(True)
         _ureg.mpl_formatter = "{:~P}"
+        globals()[name] = _ureg
         return _ureg
     msg = f"module {__name__!r} has no attribute {name!r}"
     raise AttributeError(msg)

@@ -642,9 +642,12 @@ def fit_height(fig: Figure, *, dpi: float | None = None) -> float:
     while True:
         fig.draw_without_rendering()
         renderer = fig.canvas.get_renderer()
-        content = fig.get_tightbbox(renderer).height
+        bbox = fig.get_tightbbox(renderer)
+        if bbox is None or not math.isfinite(bbox.height):
+            return float(height)
+        content = bbox.height
         new = content + 2.0 * pad
-        if new >= height or height - new < 1.0 / dpi:
+        if not math.isfinite(new) or new >= height or height - new < 1.0 / dpi:
             return float(height)
         height = new
         fig.set_size_inches(width, height)
@@ -682,9 +685,13 @@ def save_figure(
         "svg": {"Creator": creator, "Date": None},
         "png": {"Software": creator},
     }.get(fmt)
-    kwargs = {"metadata": meta} if meta is not None else {}
+    kwargs = dict(savefig_kw)
+    if meta is not None:
+        user_meta = kwargs.get("metadata") or {}
+        kwargs["metadata"] = {**meta, **dict(user_meta)}
+    kwargs.setdefault("dpi", dpi)
     with mpl.rc_context({"savefig.bbox": "standard"}):
-        fig.savefig(path, dpi=dpi, **kwargs, **savefig_kw)
+        fig.savefig(path, **kwargs)
     return path
 
 
@@ -725,6 +732,8 @@ def label_panels(
         fig, axes = target, _panel_axes(target)
     else:
         axes = list(np.ravel(target))
+        if not axes:
+            return []
         fig = axes[0].figure
     fmt = fmt or get_preset(journal or DEFAULT_JOURNAL).panel_label
     labels = labels or string.ascii_lowercase[: len(axes)]
@@ -732,7 +741,8 @@ def label_panels(
     renderer = fig.canvas.get_renderer()
     left = {}
     for ax in axes:
-        x0 = ax.get_tightbbox(renderer).x0
+        box = ax.get_tightbbox(renderer) or ax.get_window_extent(renderer)
+        x0 = box.x0
         col = _column(ax)
         left[col] = min(left.get(col, x0), x0)
     gap = mpl.rcParams["figure.constrained_layout.h_pad"]
@@ -814,7 +824,9 @@ def direct_labels(
     background = ax.get_facecolor()
     anchors = []
     for line in lines:
-        x, y = (np.asarray(v, dtype=float) for v in line.get_data())
+        x, y = (np.asarray(v, dtype=float).reshape(-1) for v in line.get_data())
+        if x.size != y.size or x.size == 0:
+            continue
         ok = np.isfinite(x) & np.isfinite(y)
         if not ok.any():
             continue
@@ -985,7 +997,11 @@ def label_hline(
     fig = ax.figure
     size = FontProperties(size=mpl.rcParams["legend.fontsize"]).get_size_in_points()
     gap = _CHAR_SPACE * cap_height() * size
-    y = float(np.asarray(line.get_ydata(), dtype=float)[0])
+    ydata = np.asarray(line.get_ydata(), dtype=float).reshape(-1)
+    finite = ydata[np.isfinite(ydata)]
+    if finite.size == 0:
+        return smart_legend(ax, [line], [label])
+    y = float(finite[0])
     color = color or mpl.rcParams["text.color"]
     candidates = (
         (1.0, "right", "bottom"),
@@ -1033,6 +1049,11 @@ def series_style(index: int, background: ColorType = "white") -> dict:
     colors = [
         c for c in RUHI_CYCLE if contrast_ratio(c, background) >= WCAG_GRAPHICS_CONTRAST
     ]
+    if not colors:
+        colors = list(RUHI_CYCLE)
+    if not colors:
+        msg = "no line colours are configured"
+        raise ValueError(msg)
     return {
         "color": colors[index % len(colors)],
         "linestyle": LINE_TYPES[index % len(LINE_TYPES)][2],
@@ -1070,6 +1091,9 @@ def smart_legend(
             if text.get_text() not in labels:
                 handles.append(handle)
                 labels.append(text.get_text())
+    requested = kwargs.pop("loc", None)
+    if requested is not None:
+        return ax.legend(handles, labels, loc=requested, **kwargs)
     fig = ax.figure
     for loc in _INSIDE:
         legend = ax.legend(handles, labels, loc=loc, **kwargs)
@@ -1124,8 +1148,19 @@ def relative_error(value: ArrayLike, reference: ArrayLike) -> np.ndarray:
     """
     value = np.asarray(value, dtype=float)
     reference = np.asarray(reference, dtype=float)
-    err = np.abs(value - reference) / np.abs(reference)
-    return np.maximum(err, np.finfo(err.dtype).eps)
+    eps = float(np.finfo(float).eps)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        err = np.abs(value - reference) / np.abs(reference)
+    # 0/0 is NaN. Exact agreement has to sit at epsilon so a log axis can draw it.
+    err = np.where((value == 0.0) & (reference == 0.0), 0.0, err)
+    missing = np.isnan(value) | np.isnan(reference)
+    err = np.where(missing, np.nan, err)
+    return np.clip(err, eps, 1.0 / eps)
+
+
+def _positive_series(values) -> bool:
+    arr = np.asarray([] if values is None else values, dtype=float).reshape(-1)
+    return bool(arr.size and np.any(np.isfinite(arr) & (arr > 0.0)))
 
 
 def log_error_axis(ax: Axes, axis: str = "y") -> None:
@@ -1144,3 +1179,15 @@ def log_error_axis(ax: Axes, axis: str = "y") -> None:
         a.set_major_formatter(LogFormatterSciNotation(base=decade))
         a.set_minor_locator(LogLocator(base=decade, subs=np.arange(2, decade)))
         a.set_minor_formatter(NullFormatter())
+    lines = [ln for ln in ax.get_lines() if ln.get_visible()]
+    if not lines:
+        return
+    eps = float(np.finfo(float).eps)
+    if axis in ("y", "both") and not any(
+        _positive_series(ln.get_ydata()) for ln in lines
+    ):
+        ax.set_ylim(eps, 1.0)
+    if axis in ("x", "both") and not any(
+        _positive_series(ln.get_xdata()) for ln in lines
+    ):
+        ax.set_xlim(eps, 1.0)

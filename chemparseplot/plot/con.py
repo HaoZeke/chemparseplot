@@ -113,8 +113,6 @@ def plot_con_overview(
     """
     energies = _display_energies(traj.energies, energy_unit, relative=relative)
     forces = _finite_fmax(traj) if show_forces else None
-    if forces is not None:
-        forces = convert_energy(forces, energy_unit)
     show_strip = structures != "none"
     n_panels = 1 + int(forces is not None) + int(show_strip)
     fig, axes = plt.subplots(
@@ -126,16 +124,19 @@ def plot_con_overview(
     )
     panels = list(axes[:, 0])
     ax_energy = panels.pop(0)
-    x = np.arange(int(traj.n_frames))
-    ax_energy.plot(x, energies, marker="o", color=_COLORS[0], linewidth=1.5)
+    ax_energy.plot(
+        np.arange(len(energies)), energies, marker="o", color=_COLORS[0], linewidth=1.5
+    )
     ax_energy.set_ylabel(_energy_ylabel(energy_unit, relative=relative))
     if title:
         ax_energy.set_title(title)
     bottom = ax_energy
     if forces is not None:
         ax_force = panels.pop(0)
-        ax_force.plot(x, forces, marker="o", color=_COLORS[1], linewidth=1.5)
-        ax_force.set_ylabel(energy_axis_label(energy_unit, label="fmax"))
+        ax_force.plot(
+            np.arange(len(forces)), forces, marker="o", color=_COLORS[1], linewidth=1.5
+        )
+        ax_force.set_ylabel("fmax (eV/\u00c5)")
         bottom = ax_force
     if show_strip:
         ax_strip = panels.pop(0)
@@ -143,12 +144,26 @@ def plot_con_overview(
         indices = _structure_indices(len(atoms), structures, max_structs)
         from chemparseplot.plot.neb import plot_structure_strip
 
-        plot_structure_strip(
-            ax_strip,
-            [atoms[index] for index in indices],
-            labels=[str(index) for index in indices],
-            renderer=strip_renderer,
-        )
+        chosen = [
+            (index, atoms[index]) for index in indices if atoms[index] is not None
+        ]
+        if chosen:
+            plot_structure_strip(
+                ax_strip,
+                [atom for _index, atom in chosen],
+                labels=[str(index) for index, _atom in chosen],
+                renderer=strip_renderer,
+            )
+        else:
+            ax_strip.axis("off")
+            ax_strip.text(
+                0.5,
+                0.5,
+                "no structures",
+                ha="center",
+                va="center",
+                transform=ax_strip.transAxes,
+            )
     else:
         bottom.set_xlabel("Frame")
     please_cite()
@@ -180,7 +195,7 @@ def plot_con_overlay(
         energies = _display_energies(traj.energies, energy_unit, relative=relative)
         label = None if labels is None else labels[index]
         ax.plot(
-            np.arange(int(traj.n_frames)),
+            np.arange(len(energies)),
             energies,
             marker="o",
             color=_COLORS[index % len(_COLORS)],
@@ -230,11 +245,11 @@ def plot_con_energy_profile(
         style["color"] = color
     if label is not None:
         style["label"] = label
-    ax.plot(
-        _x_axis(traj),
-        _display_energies(traj.energies, energy_unit, relative=relative),
-        **style,
-    )
+    y = _display_energies(traj.energies, energy_unit, relative=relative)
+    x = _x_axis(traj)
+    if len(x) != len(y):
+        x = np.arange(len(y), dtype=float)
+    ax.plot(x, y, **style)
     ax.set_xlabel("Frame")
     ax.set_ylabel(_energy_ylabel(energy_unit, relative=relative))
     if title:
@@ -281,7 +296,11 @@ def plot_con_force_profile(
     style: dict[str, Any] = {"marker": marker, "label": label or which}
     if color is not None:
         style["color"] = color
-    ax.plot(_x_axis(traj), np.asarray(table[which].to_numpy(), dtype=float), **style)
+    y = np.asarray(table[which].to_numpy(), dtype=float)
+    x = _x_axis(traj)
+    if len(x) != len(y):
+        x = np.arange(len(y), dtype=float)
+    ax.plot(x, y, **style)
     ax.set_xlabel("Frame")
     ax.set_ylabel(f"{which} (eV/Å)")
     if title:
@@ -307,23 +326,29 @@ def select_structure_indices(
     evenly spaced, and ``all`` returns every frame when it fits in
     *max_structs*. ``none`` is empty.
     """
+    if mode not in _STRUCTURE_MODES:
+        msg = f"structures must be one of {_STRUCTURE_MODES}, got {mode!r}"
+        raise ValueError(msg)
     if n_frames <= 0 or mode == "none":
         return []
-    if mode == "all" and n_frames <= max_structs:
-        return list(range(n_frames))
-    if mode in {"linspace", "all"}:
-        count = min(max_structs, n_frames)
-        idx = np.unique(np.linspace(0, n_frames - 1, num=count, dtype=int))
-        return idx.tolist()
-    if n_frames == 1:
+    if mode == "endpoints":
+        if n_frames == 1:
+            return [0]
+        chosen = {0, n_frames - 1}
+        if energies is not None and n_frames > 2:
+            values = np.asarray(energies, dtype=float).reshape(-1)
+            if values.size == n_frames:
+                middle = values[1:-1]
+                if middle.size and np.any(np.isfinite(middle)):
+                    chosen.add(int(np.nanargmax(middle)) + 1)
+        return sorted(chosen)
+    count = n_frames if mode == "all" and n_frames <= max_structs else max_structs
+    count = max(1, min(int(count), n_frames))
+    if count == 1:
         return [0]
-    chosen = {0, n_frames - 1}
-    if energies is not None and n_frames > 2:
-        values = np.asarray(energies, dtype=float)
-        middle = values[1:-1]
-        if middle.size and np.any(np.isfinite(middle)):
-            chosen.add(int(np.nanargmax(middle)) + 1)
-    return sorted(chosen)
+    if count >= n_frames:
+        return list(range(n_frames))
+    return [round(i * (n_frames - 1) / (count - 1)) for i in range(count)]
 
 
 def plot_con_structure_strip(
@@ -360,9 +385,12 @@ def plot_con_structure_strip(
         )
         return ax
     atoms_list = []
+    atoms_source = _atoms_for_strip(traj)
     labels = []
     for index in indices:
-        atoms = traj.atoms_list[index]
+        if index < 0 or index >= len(atoms_source):
+            continue
+        atoms = atoms_source[index]
         if atoms is None:
             continue
         atoms_list.append(atoms)
