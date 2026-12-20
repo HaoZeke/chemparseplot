@@ -107,6 +107,19 @@ def plot_descriptor_scaling(
     _apply_theme_and_journal(journal, theme)
     sub = df[df["geometry"] == geometry] if "geometry" in df.columns else df
     fig, (ax1, ax2) = journal_figure(journal, "double", nrows=1, ncols=2, height=cm(7.2))
+    n_values = (
+        sub["n_atoms"].to_numpy(dtype=float)
+        if len(sub) and "n_atoms" in sub.columns
+        else np.asarray([], dtype=float)
+    )
+    n_values = n_values[np.isfinite(n_values) & (n_values > 0)]
+    if n_values.size == 0:
+        for axis in (ax1, ax2):
+            axis.text(
+                0.5, 0.5, "No scaling data", transform=axis.transAxes, ha="center"
+            )
+        label_panels([ax1, ax2])
+        return fig
 
     pretty = {
         ("soap", "n4_l4_rc4.5"): "SOAP (n4, l4)",
@@ -119,11 +132,18 @@ def plot_descriptor_scaling(
         ordered = grp.sort_values("n_atoms")
         st = series_style(idx)
         label = pretty.get((desc, var), f"{desc} ({var})")
-        ax1.loglog(ordered["n_atoms"], ordered["jac_ms"], label=label, **st)
-        ax2.semilogx(ordered["n_atoms"], ordered["jac_over_eval"], label=label, **st)
+        x = ordered["n_atoms"].to_numpy(dtype=float)
+        y_jac = ordered["jac_ms"].to_numpy(dtype=float)
+        y_ratio = ordered["jac_over_eval"].to_numpy(dtype=float)
+        jac_ok = np.isfinite(x) & np.isfinite(y_jac) & (x > 0) & (y_jac > 0)
+        ratio_ok = np.isfinite(x) & np.isfinite(y_ratio) & (x > 0)
+        if jac_ok.any():
+            ax1.loglog(x[jac_ok], y_jac[jac_ok], label=label, **st)
+        if ratio_ok.any():
+            ax2.semilogx(x[ratio_ok], y_ratio[ratio_ok], label=label, **st)
 
-    n_max = float(sub["n_atoms"].max())
-    x_hi = n_max * 3.1
+    n_max = float(n_values.max())
+    x_hi = max(n_max * 3.1, 12.6)
     n_ref = np.array([16.0, n_max])
     slope_ref = 1.0 * (n_ref / 16.0)
     ax1.loglog(n_ref, slope_ref, color=DESCRIPTOR_PALETTE["neutral"], ls=":", lw=0.9)
@@ -139,7 +159,10 @@ def plot_descriptor_scaling(
     ax1.set_ylabel("Analytic Jacobian wall time (ms)")
     ax1.set_xlim(12, x_hi)
     _plain_log_ticks(ax1.xaxis, 12, x_hi)
-    _plain_log_ticks(ax1.yaxis, 0.2, float(sub["jac_ms"].max()) * 2.5)
+    jac_values = sub["jac_ms"].to_numpy(dtype=float)
+    jac_values = jac_values[np.isfinite(jac_values) & (jac_values > 0)]
+    jac_hi = float(jac_values.max()) * 2.5 if jac_values.size else 1.0
+    _plain_log_ticks(ax1.yaxis, 0.2, max(jac_hi, 0.21))
     direct_labels(ax1)
 
     hline = ax2.axhline(2.0, color=DESCRIPTOR_PALETTE["neutral"], ls="--", lw=0.8)
@@ -147,7 +170,10 @@ def plot_descriptor_scaling(
     ax2.set_xlabel("Number of atoms $N$ (periodic supercell)")
     ax2.set_ylabel(r"Jacobian / value time ratio ($t_J / t_Z$)")
     ax2.set_xlim(12, x_hi)
-    ax2.set_ylim(0.7, max(2.6, float(sub["jac_over_eval"].max()) * 1.15))
+    ratio_values = sub["jac_over_eval"].to_numpy(dtype=float)
+    ratio_values = ratio_values[np.isfinite(ratio_values)]
+    ratio_hi = float(ratio_values.max()) * 1.15 if ratio_values.size else 2.6
+    ax2.set_ylim(0.7, max(2.6, ratio_hi))
     _plain_log_ticks(ax2.xaxis, 12, x_hi)
     direct_labels(ax2)
 
@@ -203,6 +229,12 @@ def plot_pullback_conditioning(
                 .median()
                 .sort_values("lambda")
             )
+            lam = agg["lambda"].to_numpy(dtype=float)
+            res = agg["rel_res"].to_numpy(dtype=float)
+            keep = np.isfinite(lam) & np.isfinite(res) & (lam > 0) & (res > 0)
+            agg = agg.loc[keep]
+            if agg.empty:
+                continue
             col = color_map.get(desc, DESCRIPTOR_PALETTE["neutral"])
             mk = marker_map.get(desc, "o")
             ax.loglog(
@@ -275,6 +307,8 @@ def plot_paired_neb_costs(
                 continue
             r = row.sort_values("force_calls").iloc[0]
             calls = float(r["force_calls"])
+            if not np.isfinite(calls) or calls <= 0.0:
+                continue
             conv = bool(r["converged"])
             all_calls.append(calls)
             y = y_positions[s_idx] + offsets[m_idx]
@@ -320,6 +354,8 @@ def plot_paired_neb_costs(
     ax.set_xscale("log")
     lo = max(10.0, min(all_calls) * 0.7) if all_calls else 10.0
     hi = max(all_calls) * 1.9 if all_calls else 2000.0
+    if not (np.isfinite(lo) and np.isfinite(hi) and hi > lo > 0.0):
+        lo, hi = 10.0, 2000.0
     ax.set_xlim(lo, hi)
     _sparse_log_ticks(ax.xaxis, lo, hi)
     ax.set_yticks(y_positions)
@@ -357,6 +393,11 @@ def plot_mep_profile_grid(
 ) -> Figure:
     """Plot force-informed Hermite NEB profiles from ``readcon-db`` or ``.con``."""
     _apply_theme_and_journal(journal, theme)
+    if len(panels) == 0:
+        fig, ax0 = journal_figure(journal, "double", nrows=1, ncols=1, height=cm(5.6))
+        ax0.text(0.5, 0.5, "No profiles", transform=ax0.transAxes, ha="center")
+        ax0.set_axis_off()
+        return fig
     n_p = len(panels)
     ncols = min(3, max(1, n_p))
     nrows = int(np.ceil(n_p / ncols))
@@ -373,12 +414,20 @@ def plot_mep_profile_grid(
         )
         # Tangential force projection along segment chord for Hermite slope
         n_img = len(band.energies)
+        if n_img == 0:
+            ax.text(0.5, 0.5, "Empty band", transform=ax.transAxes, ha="center")
+            ax.set_axis_off()
+            continue
         f_tan = np.zeros(n_img)
-        for i in range(1, n_img - 1):
-            t_vec = band.positions[i + 1] - band.positions[i - 1]
-            tn = float(blue_norm2(t_vec))
-            if tn > 1e-12:
-                f_tan[i] = dot2(band.forces[i], t_vec / tn)
+        positions_ok = len(band.positions) >= n_img and len(band.forces) >= n_img
+        if positions_ok:
+            for i in range(1, n_img - 1):
+                t_vec = np.asarray(band.positions[i + 1], dtype=float)
+                t_vec = t_vec - np.asarray(band.positions[i - 1], dtype=float)
+                tn = float(blue_norm2(t_vec))
+                if tn > 1e-12 and np.isfinite(tn):
+                    force_i = np.asarray(band.forces[i], dtype=float)
+                    f_tan[i] = dot2(force_i, t_vec / tn)
         plot_neb_profile(
             band.arc_length,
             band.energies,

@@ -43,11 +43,17 @@ def plot_evaluation_costs(records):
         if boundaries.setdefault(method, boundary) != boundary:
             msg = f"mixed counting boundaries for {method}"
             raise ValueError(msg)
-        if row["outcome"] == "returned_rate" and row.get("electronic_hessians") not in (
-            None,
-            "",
-        ):
-            hessians[method].append(int(row["electronic_hessians"]))
+        raw_hessians = row.get("electronic_hessians")
+        if row["outcome"] == "returned_rate" and raw_hessians not in (None, ""):
+            hessian_count = float(raw_hessians)
+            if (
+                not np.isfinite(hessian_count)
+                or hessian_count < 0
+                or hessian_count != np.floor(hessian_count)
+            ):
+                msg = "electronic_hessians must be a nonnegative integer"
+                raise ValueError(msg)
+            hessians[method].append(int(hessian_count))
         series[row["method"]].append((t, values, row["outcome"]))
     if not series:
         msg = "expected at least one attempt"

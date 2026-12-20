@@ -10,6 +10,32 @@ from matplotlib.ticker import FixedLocator, FuncFormatter, LogLocator, NullForma
 
 from chemparseplot.parse.benchmark import paired_costs
 
+
+def _positive(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return False
+    return bool(np.isfinite(number) and number > 0.0)
+
+
+def _positive_pair(left, right):
+    return _positive(left) and _positive(right)
+
+
+def _log_bounds(lo, hi):
+    if not _positive_pair(lo, hi):
+        return 1.0, 10.0
+    lo, hi = (hi, lo) if float(hi) < float(lo) else (float(lo), float(hi))
+    return (lo, hi * 10.0) if lo == hi else (lo, hi)
+
+
+def _panel_letter(index):
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    hi, lo = divmod(int(index), 26)
+    return letters[lo] if hi == 0 else letters[hi - 1] + letters[lo]
+
+
 TEXT_CONTRAST_THRESHOLD = 2.7
 MAJOR_TICKS_ONLY_DECADES = 1.5
 GP_COLOR = "#008577"
@@ -29,6 +55,7 @@ METHOD_COLORS = {
 
 def _plain_log_ticks(axis, lo, hi):
     """Label log-axis majors as plain numbers and leave minors unlabelled."""
+    lo, hi = _log_bounds(lo, hi)
     decades = np.log10(hi / lo)
     if decades > MAJOR_TICKS_ONLY_DECADES:
         subs = (1,)
@@ -43,6 +70,7 @@ def _plain_log_ticks(axis, lo, hi):
 
 def _sparse_log_ticks(axis, lo, hi, minimum=3):
     """Label the sparsest 1-2-5 style series with at least ``minimum`` ticks."""
+    lo, hi = _log_bounds(lo, hi)
     for subs in ((1,), (1, 2, 5), (1, 2, 3, 5), tuple(range(1, 10))):
         decades = range(int(np.floor(np.log10(lo))) - 1, int(np.ceil(np.log10(hi))) + 2)
         ticks = [m * 10.0**d for d in decades for m in subs if lo <= m * 10.0**d <= hi]
@@ -88,7 +116,15 @@ def _log_limits_with_room(pairs, room, width):
     limits are the fixed point at which every lane has exactly the room it
     asks for or more on an axis ``width`` points long.
     """
-    logs = [(np.log10(a), np.log10(b)) for a, b in pairs]
+    kept = [
+        (pair, pad)
+        for pair, pad in zip(pairs, room, strict=True)
+        if _positive_pair(pair[0], pair[1])
+    ]
+    if not kept or not _positive(width):
+        return 1.0, 10.0
+    pairs, room = zip(*kept, strict=True)
+    logs = [(np.log10(float(a)), np.log10(float(b))) for a, b in pairs]
     lo = min(a for a, _ in logs)
     hi = max(b for _, b in logs)
     span = max(hi - lo, 0.05)
@@ -105,6 +141,8 @@ def _log_limits_with_room(pairs, room, width):
         if max(abs(new_lo - lo), abs(new_hi - hi)) < LIMIT_TOLERANCE:
             break
         lo, hi = new_lo, new_hi
+    if not (np.isfinite(lo) and np.isfinite(hi) and hi > lo):
+        return 1.0, 10.0
     return 10**lo, 10**hi
 
 
@@ -146,7 +184,7 @@ def plot_paired_means(
     total = width * 72
     lead = 1.3
     lanes = {
-        panel: [m for m in methods if m != "plain" and m in reports[panel]]
+        panel: [m for m in methods if m != "plain" and m in reports.get(panel, {})]
         for panel in panels
     }
 
@@ -158,9 +196,12 @@ def plot_paired_means(
         return f"{value:.3g}\u00d7"
 
     labels_w = max(
-        _text_width(lane_label(panel, m), label_size)
-        for panel in panels
-        for m in lanes[panel]
+        (
+            _text_width(lane_label(panel, m), label_size)
+            for panel in panels
+            for m in lanes[panel]
+        ),
+        default=0.0,
     )
     ratio_w = (
         max(_text_width(ratio_text(999.0), value_size, "bold"), 1.0) + 6.0
@@ -169,13 +210,17 @@ def plot_paired_means(
     )
     side, gap, between = 2.0, 8.0, 16.0
     left = side + labels_w + gap
+    if not metrics:
+        msg = "metrics must be non-empty"
+        raise ValueError(msg)
     plot_w = (
         total - left - side - len(metrics) * ratio_w - (len(metrics) - 1) * between
     ) / len(metrics)
+    plot_w = max(plot_w, 1.0)
     title_h = lead * title_size + 3.0
     axis_h = 2.5 + 2.0 + lead * tick_size + 2.0 + lead * label_size + 4.0
     key_h = lead * label_size + 8.0
-    heights = {panel: len(lanes[panel]) * lane for panel in panels}
+    heights = {panel: max(len(lanes[panel]), 1) * lane for panel in panels}
     height = sum(title_h + heights[p] + axis_h for p in panels) + key_h
     fig = plt.figure(figsize=(width, height / 72))
     marker_pt = 6.5
@@ -190,7 +235,7 @@ def plot_paired_means(
             fig.text(
                 x0 / total,
                 (y + 0.45 * title_size) / height,
-                f"({'abcdefghijklmnopqrstuvwxyz'[letter]}) {title}",
+                f"({_panel_letter(letter)}) {title}",
                 fontsize=title_size,
                 fontweight="bold",
                 va="baseline",
@@ -218,7 +263,18 @@ def plot_paired_means(
                         va="center",
                     )
                     continue
-                a, b = s[metric]["method_total"] / n, s[metric]["reference_total"] / n
+                a = s[metric]["method_total"] / n
+                b = s[metric]["reference_total"] / n
+                if not _positive_pair(a, b):
+                    ax.text(
+                        0.02,
+                        lane_index,
+                        "Non-positive cost",
+                        transform=ax.get_yaxis_transform(),
+                        fontsize=value_size,
+                        va="center",
+                    )
+                    continue
                 (lo, lo_text, lo_color), (hi, hi_text, hi_color) = sorted(
                     [
                         (a, f"{a:.3g}", method_text_color),
@@ -271,11 +327,15 @@ def plot_paired_means(
                         fontsize=value_size,
                         color=color,
                     )
-            ax.set_xscale("log")
             if pairs:
-                ax.set_xlim(*_log_limits_with_room(pairs, room, plot_w))
-            ax.set_ylim(len(rows) - 0.5, -0.5)
-            _sparse_log_ticks(ax.xaxis, *ax.get_xlim())
+                lo_lim, hi_lim = _log_limits_with_room(pairs, room, plot_w)
+            else:
+                lo_lim, hi_lim = 1.0, 10.0
+            ax.set_xlim(lo_lim, hi_lim)
+            ax.set_xscale("log")
+            ax.set_xlim(lo_lim, hi_lim)
+            ax.set_ylim(max(len(rows), 1) - 0.5, -0.5)
+            _sparse_log_ticks(ax.xaxis, *_log_bounds(*ax.get_xlim()))
             ax.set_yticks(range(len(rows)))
             if col == 0:
                 ax.set_yticklabels(
@@ -379,7 +439,7 @@ def plot_cost_savings(rows, panels, methods, *, width=7.2):
         ):
             ax = axes[i, j]
             ax.set_title(
-                f"{'abcd'[i * 2 + j]}) {title}\n{check_label}",
+                f"{_panel_letter(i * 2 + j)}) {title}\n{check_label}",
                 loc="left",
                 fontweight="bold",
                 fontsize=9,
@@ -392,7 +452,13 @@ def plot_cost_savings(rows, panels, methods, *, width=7.2):
                         0.02, y, "No shared successes", transform=ax.get_yaxis_transform()
                     )
                     continue
-                a, b = s[metric]["method_total"] / n, s[metric]["reference_total"] / n
+                a = s[metric]["method_total"] / n
+                b = s[metric]["reference_total"] / n
+                if not _positive_pair(a, b):
+                    ax.text(
+                        0.02, y, "Non-positive cost", transform=ax.get_yaxis_transform()
+                    )
+                    continue
                 ax.plot([a, b], [y, y], color="#b8c0c8", linewidth=4, zorder=1)
                 ax.scatter(a, y, marker="s", color=BASE_COLOR, s=42, zorder=3)
                 ax.scatter(b, y, marker="o", color=GP_COLOR, s=48, zorder=3)
@@ -433,10 +499,15 @@ def plot_cost_savings(rows, panels, methods, *, width=7.2):
                 ],
                 fontsize=8,
             )
-            ax.set_ylim(len(present) - 0.45, -0.6)
-            ax.set_xscale("log")
-            ax.margins(x=0.25)
-            _plain_log_ticks(ax.xaxis, *ax.get_xlim())
+            ax.set_ylim(max(len(present), 1) - 0.45, -0.6)
+            if ax.lines:
+                ax.set_xscale("log")
+                ax.margins(x=0.25)
+            else:
+                ax.set_xlim(1.0, 10.0)
+                ax.set_xscale("log")
+                ax.set_xlim(1.0, 10.0)
+            _plain_log_ticks(ax.xaxis, *_log_bounds(*ax.get_xlim()))
             ax.tick_params(axis="x", labelsize=8)
             ax.set_xlabel(xlabel)
             ax.grid(axis="x", alpha=0.15)
@@ -464,6 +535,7 @@ def plot_reaction_costs(rows, panel, title, methods, *, width=7.2):
     fig, axes = plt.subplots(
         1, 2, figsize=(width, 0.29 * len(labels) + 1.6), layout="constrained"
     )
+    im = None
     for ax, metric, heading in zip(
         axes,
         ("search_calls", "search_wall_s"),
@@ -473,9 +545,28 @@ def plot_reaction_costs(rows, panel, title, methods, *, width=7.2):
         values = np.full((len(labels), len(present)), np.nan)
         for i, label in enumerate(labels):
             for j, method in enumerate(present):
-                row, ref = group[method, label], group["gpridge", label]
-                if row["accepted"] and ref["accepted"]:
-                    values[i, j] = np.log2(row[metric] / ref[metric])
+                row = group.get((method, label))
+                ref = group.get(("gpridge", label))
+                if (
+                    row is None
+                    or ref is None
+                    or not row.get("accepted")
+                    or not ref.get("accepted")
+                    or not _positive_pair(row.get(metric), ref.get(metric))
+                ):
+                    continue
+                values[i, j] = np.log2(float(row[metric]) / float(ref[metric]))
+        if values.size == 0:
+            ax.text(
+                0.5,
+                0.5,
+                "No reactions",
+                transform=ax.transAxes,
+                ha="center",
+                va="center",
+            )
+            ax.set_axis_off()
+            continue
         cmap = plt.get_cmap("BrBG").copy()
         cmap.set_bad("#eeeeee")
         im = ax.imshow(values, cmap=cmap, norm=TwoSlopeNorm(0, -5, 5), aspect="auto")
@@ -512,17 +603,18 @@ def plot_reaction_costs(rows, panel, title, methods, *, width=7.2):
         ax.tick_params(length=0)
         for spine in ax.spines.values():
             spine.set_visible(False)
-    cbar = fig.colorbar(
-        im,
-        ax=axes,
-        orientation="horizontal",
-        fraction=0.025,
-        pad=0.02,
-        extend="both",
-        ticks=[-4, -2, 0, 2, 4],
-    )
-    cbar.ax.set_xticklabels(["1/16", "1/4", "1", "4", "16"])
-    cbar.set_label("Comparator / GPRidge cost   (>1: GPRidge uses less)")
+    if im is not None:
+        cbar = fig.colorbar(
+            im,
+            ax=axes,
+            orientation="horizontal",
+            fraction=0.025,
+            pad=0.02,
+            extend="both",
+            ticks=[-4, -2, 0, 2, 4],
+        )
+        cbar.ax.set_xticklabels(["1/16", "1/4", "1", "4", "16"])
+        cbar.set_label("Comparator / GPRidge cost   (>1: GPRidge uses less)")
     fig.suptitle(
         f"{title}   ·   \u00d7 fails the common acceptance rule",
         fontsize=10,
@@ -556,13 +648,16 @@ def plot_performance_profiles(rows, panels, methods, *, width=7.2):
             report = performance_ratios(rows, panel, present, metric)
             reports[panel][metric] = report
             finite = [
-                v for values in report["ratios"].values() for v in values if v is not None
+                v
+                for values in report["ratios"].values()
+                for v in values
+                if _positive(v)
             ]
             upper = max(2, max(finite, default=1) * 1.15)
             x = np.array(sorted({1.0, upper, *finite}))
             for method in present:
                 values = np.array(
-                    [np.inf if v is None else v for v in report["ratios"][method]]
+                    [v if _positive(v) else np.inf for v in report["ratios"][method]]
                 )
                 fraction = (values[:, None] <= x).mean(axis=0)
                 (line,) = ax.step(
@@ -582,7 +677,7 @@ def plot_performance_profiles(rows, panels, methods, *, width=7.2):
             ax.set_yticks([0, 0.25, 0.5, 0.75, 1])
             ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _pos: f"{value:g}"))
             ax.set_title(
-                f"{'abcdefghijklmnopqrstuvwxyz'[2 * i + j]}) {title}: {name}",
+                f"{_panel_letter(2 * i + j)}) {title}: {name}",
                 loc="left",
                 fontsize=9,
                 fontweight="bold",
@@ -632,13 +727,15 @@ def plot_cost_frontiers(rows, panels, methods, *, width=7.2):
         reports[panel] = summary
         ax = axes[0, col]
         ax.set_title(
-            f"{'abcdefghijklmnopqrstuvwxyz'[col]}) {title}\n"
+            f"{_panel_letter(col)}) {title}\n"
             f"{len(summary['common_accepted_labels'])} common accepted reactions",
             fontsize=9,
         )
         for point in summary["points"]:
             method = point["method"]
             x, y = point["mean_search_calls"], point["mean_search_wall_s"]
+            if not _positive_pair(x, y):
+                continue
             ax.scatter(
                 x,
                 y,
@@ -658,7 +755,12 @@ def plot_cost_frontiers(rows, panels, methods, *, width=7.2):
                 fontsize=8,
             )
         front = sorted(
-            (p for p in summary["points"] if p["nondominated"]),
+            (
+                p
+                for p in summary["points"]
+                if p["nondominated"]
+                and _positive_pair(p["mean_search_calls"], p["mean_search_wall_s"])
+            ),
             key=lambda p: p["mean_search_calls"],
         )
         if len(front) > 1:
@@ -670,7 +772,7 @@ def plot_cost_frontiers(rows, panels, methods, *, width=7.2):
                 linewidth=1,
                 zorder=1,
             )
-        if not summary["points"]:
+        if not ax.collections:
             ax.text(
                 0.5,
                 0.5,
@@ -678,28 +780,40 @@ def plot_cost_frontiers(rows, panels, methods, *, width=7.2):
                 transform=ax.transAxes,
                 ha="center",
             )
-        ax.set(
-            xscale="log",
-            yscale="log",
-            xlabel="Mean search force calls",
-            ylabel="Mean search time (s)",
-        )
-        ax.margins(x=0.38, y=0.4)
-        _plain_log_ticks(ax.xaxis, *ax.get_xlim())
-        _plain_log_ticks(ax.yaxis, *ax.get_ylim())
+        if ax.collections:
+            ax.set_xscale("log")
+            ax.set_yscale("log")
+            ax.margins(x=0.38, y=0.4)
+        else:
+            ax.set_xlim(1.0, 10.0)
+            ax.set_ylim(1.0, 10.0)
+            ax.set_xscale("log")
+            ax.set_yscale("log")
+            ax.set_xlim(1.0, 10.0)
+            ax.set_ylim(1.0, 10.0)
+        ax.set_xlabel("Mean search force calls")
+        ax.set_ylabel("Mean search time (s)")
+        _plain_log_ticks(ax.xaxis, *_log_bounds(*ax.get_xlim()))
+        _plain_log_ticks(ax.yaxis, *_log_bounds(*ax.get_ylim()))
         ax.grid(alpha=0.18)
         ax.spines[["top", "right"]].set_visible(False)
         ax = axes[1, col]
         total = summary["cases"]
-        for i, (method, count) in enumerate(summary["acceptance"].items()):
+        acceptance = list(summary["acceptance"].items())
+        for i, (method, count) in enumerate(acceptance):
             ax.barh(i, count, color=METHOD_COLORS.get(method), height=0.67)
             ax.text(count + 0.25, i, f"{count}/{total}", va="center", fontsize=8)
-        ax.set_yticks(range(len(present)), [labels[m] for m in present])
+        if acceptance:
+            ax.set_yticks(
+                range(len(acceptance)),
+                [labels.get(method, str(method)) for method, _count in acceptance],
+            )
         ax.invert_yaxis()
-        ax.set_xlim(0, total * 1.22)
+        span = float(total) * 1.22 if total else 1.0
+        ax.set_xlim(0, span if np.isfinite(span) and span > 0.0 else 1.0)
         ax.set_xlabel("Accepted saddles in the full panel")
         ax.set_title(
-            f"{'abcdefghijklmnopqrstuvwxyz'[len(panels) + col]}) "
+            f"{_panel_letter(len(panels) + col)}) "
             f"{title}: all {total} reactions",
             fontsize=9,
         )
@@ -726,13 +840,21 @@ def plot_acceptance_curves(rows, panel, title, methods, *, width=7.2):
             for r in rows
             if r["set"] == panel and r["method"] in present and r["accepted"]
         ]
-        xmin, xmax = (min(measured) / 1.3, max(measured) * 1.3) if measured else (1, 10)
+        measured = [float(v) for v in measured if _positive(v)]
+        xmin, xmax = (
+            (min(measured) / 1.3, max(measured) * 1.3) if measured else (1.0, 10.0)
+        )
         ax = axes[i]
         for method in present:
+            if total <= 0:
+                break
             values = sorted(
-                r[field]
+                float(r[field])
                 for r in rows
-                if r["set"] == panel and r["method"] == method and r["accepted"]
+                if r["set"] == panel
+                and r["method"] == method
+                and r["accepted"]
+                and _positive(r[field])
             )
             ax.step(
                 [xmin, *values, xmax],

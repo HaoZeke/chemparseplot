@@ -40,13 +40,18 @@ def dedup(matrix, energies, tol):
     ```{versionadded} 1.10.0
     ```
     """
+    matrix = np.asarray(matrix, dtype=float)
+    energies = np.asarray(energies, dtype=float).reshape(-1)
+    if matrix.ndim != 2 or len(energies) != len(matrix):  # noqa: PLR2004
+        msg = "matrix must have shape (n, d) and energies length n"
+        raise ValueError(msg)
     order = np.argsort(energies)
     rep_idx = []
     for i in order:
         if rep_idx and np.any(blue_norm2_rows(matrix[rep_idx] - matrix[i]) < tol):
             continue
         rep_idx.append(i)
-    return np.array(rep_idx)
+    return np.asarray(rep_idx, dtype=int)
 
 
 def knn_graph(matrix, k=6):
@@ -57,14 +62,22 @@ def knn_graph(matrix, k=6):
     """
     matrix = np.asarray(matrix, dtype=float)
     n = len(matrix)
-    rows, cols = [], []
+    if n == 0:
+        return coo_matrix((n, n)).tocsr()
+    rows, cols, seen = [], [], set()
+    k = max(0, min(int(k), n - 1))
     for i in range(n):
         distances = blue_norm2_rows(matrix - matrix[i])
         neighbors = np.argsort(distances)
-        for j in neighbors[neighbors != i][:k]:
-            rows += [i, j]
-            cols += [j, i]
-    data = np.ones(len(rows))
+        for raw_j in neighbors[neighbors != i][:k]:
+            j = int(raw_j)
+            for a, b in ((i, j), (j, i)):
+                if (a, b) in seen:
+                    continue
+                seen.add((a, b))
+                rows.append(a)
+                cols.append(b)
+    data = np.ones(len(rows), dtype=float)
     return coo_matrix((data, (rows, cols)), shape=(n, n)).tocsr()
 
 
@@ -87,6 +100,8 @@ def bridge_components(adjacency, matrix, weight=0.1):
         for b in range(a + 1, n_comp):
             ia = np.where(labels == a)[0]
             ib = np.where(labels == b)[0]
+            if ia.size == 0 or ib.size == 0:
+                continue
             d = pairwise_distances(matrix[ia], matrix[ib])
             i, j = np.unravel_index(int(np.argmin(d)), d.shape)
             adjacency[ia[i], ib[j]] = weight
@@ -103,10 +118,15 @@ def spectral_basins(adjacency, n_basins, rng, matrix=None):
     ```{versionadded} 1.10.0
     ```
     """
+    n = int(adjacency.shape[0])
+    if n < 2 or int(n_basins) < 1:  # noqa: PLR2004
+        return np.zeros(n, dtype=int)
     if matrix is not None:
         adjacency = bridge_components(adjacency, matrix)
     lap = laplacian(adjacency.astype(float), normed=True)
-    k = min(n_basins, adjacency.shape[0] - 1)
+    k = min(int(n_basins), adjacency.shape[0] - 1)
+    if k < 1:
+        return np.zeros(n, dtype=int)
     # Dense eigendecomposition: minima databases stay around a thousand
     # nodes, and iterative smallest-magnitude solvers are unreliable on
     # the near-singular Laplacians of disconnected graphs.
@@ -152,9 +172,12 @@ class Node:
         if self.leaf is not None:
             self.emin = level
             self.argmin = leaf
-        else:
+        elif self.children:
             self.emin = min(c.emin for c in self.children)
             self.argmin = min(self.children, key=lambda c: c.emin).argmin
+        else:
+            self.emin = level
+            self.argmin = 0
 
 
 def merge_tree(adjacency, energies, levels):
@@ -187,6 +210,8 @@ def merge_tree(adjacency, energies, levels):
                 del active[p]
             extra = sorted(s - covered, key=lambda i: energies[i])
             if not merged:
+                if not extra:
+                    continue
                 node = leaves[extra[0]]
                 for m in extra[1:]:
                     node = Node(max(energies[m], node.level), children=[node, leaves[m]])
@@ -197,8 +222,13 @@ def merge_tree(adjacency, energies, levels):
             active[s] = node
         prev_sets = new_sets
     roots = list(active.values())
+    if not roots:
+        return None
     if len(roots) > 1:
-        return Node(levels[-1], children=roots)
+        top = float(np.nanmax(np.asarray(levels, dtype=float))) if len(levels) else 0.0
+        if not np.isfinite(top):
+            top = 0.0
+        return Node(top, children=roots)
     return roots[0]
 
 
@@ -298,17 +328,29 @@ def plot_disconnectivity(
     ```
     """
     rng = rng or np.random.default_rng(11)
+    matrix = np.asarray(matrix, dtype=float)
+    energies = np.asarray(energies, dtype=float).reshape(-1)
+    ax.set_xticks([])
+    ax.set_ylabel("quenched energy")
+    ax.spines["bottom"].set_visible(False)
+    if matrix.ndim != 2 or len(energies) != len(matrix):  # noqa: PLR2004
+        msg = "matrix must have shape (n, d) and energies length n"
+        raise ValueError(msg)
     reps = dedup(matrix, energies, dedup_tol)
     m = matrix[reps]
     en = energies[reps]
+    finite = np.isfinite(en) & np.all(np.isfinite(m), axis=1)
+    m, en, reps = m[finite], en[finite], reps[finite]
+    if en.size == 0:
+        return reps, None
     adjacency = knn_graph(m, knn)
-    levels = np.linspace(en.min(), en.max(), n_levels)[1:]
+    level_count = max(int(n_levels), 2)
+    levels = np.linspace(float(en.min()), float(en.max()), level_count)[1:]
     root = merge_tree(adjacency, en, levels)
+    if root is None:
+        return reps, None
     layout(root)
     assign = spectral_basins(adjacency, n_basins, rng, matrix=m)
     colors = paint(root, assign)
     draw(ax, root, colors)
-    ax.set_xticks([])
-    ax.set_ylabel("quenched energy")
-    ax.spines["bottom"].set_visible(False)
     return reps, root

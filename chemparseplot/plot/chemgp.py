@@ -154,8 +154,11 @@ def plot_convergence_curve(
     ```
     """
     gg = _gg()
-    methods = df[color].unique()
-    palette = dict(zip(methods, _METHOD_PALETTE, strict=False))
+    methods = list(df[color].unique())
+    palette = {
+        method: _METHOD_PALETTE[index % len(_METHOD_PALETTE)]
+        for index, method in enumerate(methods)
+    }
 
     y_label = {
         "ci_force": r"CI $|F|$ (eV/$\AA$)",
@@ -632,8 +635,11 @@ def plot_energy_profile(
     ```
     """
     gg = _gg()
-    methods = df[color].unique()
-    palette = dict(zip(methods, _METHOD_PALETTE, strict=False))
+    methods = list(df[color].unique())
+    palette = {
+        method: _METHOD_PALETTE[index % len(_METHOD_PALETTE)]
+        for index, method in enumerate(methods)
+    }
 
     p = (
         gg.ggplot(df, gg.aes(x=x, y=y, color=color))
