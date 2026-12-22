@@ -93,7 +93,7 @@ def test_frame_with_energy_requires_set_energy(tmp_path: Path):
     original = con_io_mod._readcon
     con_io_mod._readcon = lambda: fake_readcon
     try:
-        with pytest.raises(ImportError, match=r"readcon>=0\.17\.1"):
+        with pytest.raises(ImportError, match=r"readcon>=0\.25\.0"):
             frame_with_energy(frame, 9.25)
     finally:
         con_io_mod._readcon = original

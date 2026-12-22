@@ -6,7 +6,7 @@
 All ``.con`` / ``.convel`` I/O in chemparseplot goes through this module.
 ``readcon`` stays an optional extra (``chemparseplot[neb]``). Import errors
 surface only when these helpers are called. Writers omit precision and leave
-canonical off, which is RoundTrip on ``readcon>=0.17.1``. Corpus selection
+canonical off, which is RoundTrip on ``readcon>=0.25.0``. Corpus selection
 opens stores read-only and decodes selected frames as they are consumed.
 
 ```{versionadded} 1.8.1
@@ -55,7 +55,7 @@ CON_SUFFIXES = (".con", ".convel")
 
 _READCON_HINT = (
     "readcon is required for CON I/O. Install with: "
-    "pip install 'chemparseplot[neb]' (readcon>=0.17.1)"
+    "pip install 'chemparseplot[neb]' (readcon>=0.25.0)"
 )
 
 

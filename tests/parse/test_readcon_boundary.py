@@ -75,7 +75,7 @@ def test_eon_modules_do_not_import_readcon_at_module_level_except_typed_files():
 @pytest.mark.pure
 def test_con_io_is_single_readcon_entry_point():
     text = (EON_PARSE / "con_io.py").read_text()
-    assert "readcon>=0.17.1" in text
+    assert "readcon>=0.25.0" in text
     assert "def read_con_frames" in text
     assert "def read_first_frame" in text
     assert "def write_con_frames" in text
