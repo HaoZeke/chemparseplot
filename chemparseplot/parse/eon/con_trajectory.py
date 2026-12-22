@@ -19,7 +19,7 @@ from chemparseplot._geometry import row_norms
 from chemparseplot.parse.eon.con_io import (
     CON_SUFFIXES,
     frame_energy_ev,
-    frame_unit_scales,
+    frame_force_scale,
     is_con_path,
     read_con_frames,
 )
@@ -115,11 +115,7 @@ def _con_fmax(frame: Any) -> float | None:
     fmax = _fmax_from_forces(_con_forces(frame))
     if fmax is None:
         return None
-    length_scale, energy_scale = frame_unit_scales(frame)
-    if not length_scale:
-        msg = "length unit scale must be nonzero"
-        raise ValueError(msg)
-    return fmax * energy_scale / length_scale
+    return fmax * frame_force_scale(frame)
 
 
 def _load_con(path: Path) -> ConTrajectory:

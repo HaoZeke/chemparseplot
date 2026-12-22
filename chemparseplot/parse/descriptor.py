@@ -25,8 +25,8 @@ import numpy as np
 from chemparseplot._geometry import path_distance
 from chemparseplot.parse.eon.con_io import (
     frame_energy_ev,
+    frame_force_scale,
     frame_positions_angstrom,
-    frame_unit_scales,
     is_con_path,
     iter_corpus_trajectories,
     read_con_frames,
@@ -162,11 +162,7 @@ def _frame_forces_ev_ang(frame: Any) -> np.ndarray:
     elif forces.ndim != 2 or forces.shape[1] != 3:  # noqa: PLR2004
         msg = f"forces must have shape (n, 3), got {forces.shape}"
         raise ValueError(msg)
-    length_scale, energy_scale = frame_unit_scales(frame)
-    if not length_scale:
-        msg = "length unit scale must be nonzero"
-        raise ValueError(msg)
-    return forces * (energy_scale / length_scale)
+    return forces * frame_force_scale(frame)
 
 
 def load_band_record(

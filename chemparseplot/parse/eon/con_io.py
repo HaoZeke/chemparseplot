@@ -28,6 +28,8 @@ __all__ = [
     "CON_SUFFIXES",
     "find_job_corpus",
     "frame_energy_ev",
+    "frame_force_scale",
+    "frame_masses_amu",
     "frame_positions_angstrom",
     "frame_unit_scales",
     "frame_with_energy",
@@ -319,6 +321,29 @@ def frame_unit_scales(frame: Any) -> tuple[float, float]:
         _unit_factor(units.get("length", "angstrom"), "angstrom"),
         _unit_factor(units.get("energy", "eV"), "eV"),
     )
+
+
+def frame_force_scale(frame: Any) -> float:
+    """Factor converting a stored force to eV/Å.
+
+    A frame that declares no force unit stores forces in its energy unit
+    divided by its length unit.
+    """
+    unit = _units(frame).get("force")
+    if unit is not None:
+        return _unit_factor(unit, "eV/angstrom")
+    length_scale, energy_scale = frame_unit_scales(frame)
+    if not length_scale:
+        msg = "length unit scale must be nonzero"
+        raise ValueError(msg)
+    return energy_scale / length_scale
+
+
+def frame_masses_amu(frame: Any) -> np.ndarray:
+    """Return atomic masses in amu using the declared mass unit."""
+    source = _units(frame).get("mass", "amu")
+    masses = np.array([atom.mass for atom in frame.atoms], dtype=float)
+    return masses * _unit_factor(source, "amu")
 
 
 def read_corpus_trajectory(

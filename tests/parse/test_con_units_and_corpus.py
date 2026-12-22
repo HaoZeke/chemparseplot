@@ -9,6 +9,8 @@ from readcon_db import ConCorpus
 
 from chemparseplot.parse.eon.con_io import (
     frame_energy_ev,
+    frame_force_scale,
+    frame_masses_amu,
     frame_positions_angstrom,
     frame_with_energy,
     iter_con_frames,
@@ -19,6 +21,7 @@ from chemparseplot.parse.eon.con_io import (
     read_first_frame,
     write_con_frames,
 )
+from chemparseplot.parse.eon.con_trajectory import load_trajectory
 from chemparseplot.parse.eon.frame_series import (
     atoms_list_from_frames,
     energies_from_frames,
@@ -128,3 +131,41 @@ def test_ordinary_con_operations_do_not_open_a_corpus(tmp_path, monkeypatch):
     np.testing.assert_allclose(frame_positions_angstrom(frame), expected)
     assert frame_energy_ev(frame) == pytest.approx(-0.5 * units.Hartree)
     assert frame_with_energy(frame, 2 * units.Hartree).energy == pytest.approx(2)
+
+
+@pytest.mark.parametrize(
+    ("declared", "expected"),
+    [
+        ({}, 1.0),
+        ({"length": "bohr", "energy": "hartree"}, units.Hartree / units.Bohr),
+        ({"length": "angstrom", "energy": "eV", "force": "eV/angstrom"}, 1.0),
+        (
+            {"length": "angstrom", "energy": "eV", "force": "hartree/bohr"},
+            units.Hartree / units.Bohr,
+        ),
+    ],
+)
+def test_forces_follow_their_declared_unit(tmp_path, declared, expected):
+    atom = readcon.Atom("H", 1.0, 2.0, 3.0, mass=1.0, fx=0.0, fy=3.0, fz=4.0)
+    frame = readcon.ConFrame(
+        [10.0] * 3, [90.0] * 3, [atom], metadata={"units": declared} if declared else {}
+    )
+    # ASE and CON use the 2014 and 2018 adjustments of the constants.
+    assert frame_force_scale(frame) == pytest.approx(expected, rel=1e-7)
+    path = write_con_frames(tmp_path / "forces.con", [frame])
+    fmax = load_trajectory(path).table["fmax"].to_list()
+    assert fmax == [pytest.approx(5 * expected, rel=1e-7)]
+
+
+@pytest.mark.parametrize(
+    ("unit", "stored"), [(None, 2.014), ("u", 2.014), ("kg", 2.014 * 1.66053906660e-27)]
+)
+def test_masses_follow_their_declared_unit(unit, stored):
+    declared = {"length": "angstrom", "energy": "eV"} | ({"mass": unit} if unit else {})
+    frame = readcon.ConFrame(
+        [10.0] * 3,
+        [90.0] * 3,
+        [readcon.Atom("H", 1.0, 2.0, 3.0, mass=stored)],
+        metadata={"units": declared},
+    )
+    assert frame_masses_amu(frame) == pytest.approx([2.014], rel=1e-10, abs=0)
