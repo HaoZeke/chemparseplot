@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from chemparseplot.parse.eon.con_io import (
     CON_SUFFIXES,
+    frame_cell_angstrom,
     frame_energy_ev,
     frame_force_scale,
     frame_masses_amu,
@@ -39,6 +40,7 @@ def _readcon():
 
 __all__ = [
     "CON_SUFFIXES",
+    "frame_cell_angstrom",
     "frame_energy_ev",
     "frame_force_scale",
     "frame_masses_amu",

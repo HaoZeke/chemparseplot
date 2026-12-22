@@ -216,6 +216,27 @@ def test_an_orbit_file_returns_every_number_and_label(tmp_path, record):
     assert again.missing == ()
 
 
+def test_an_orbit_keeps_the_orientation_of_its_cell(tmp_path, record):
+    assert record.batch.lattice_vectors is None
+    turned = [[0.0, 11.0, 0.0], [-12.0, 2.0, 0.0], [0.0, 0.0, 13.0]]
+    for i in range(NODES):
+        path = tmp_path / f"geom-{i}.con"
+        frame = read_con_frames(path)[0]
+        frame.metadata = {**frame.metadata, "lattice_vectors": turned}
+        write_con_frames(path, [frame])
+    batch = read_oracle_batch(tmp_path)
+    np.testing.assert_array_equal(batch.lattice_vectors.to("angstrom").magnitude, turned)
+    path = write_orbit(tmp_path / "orbit.con", dataclasses.replace(record, batch=batch))
+    again = read_orbit(path).batch
+    np.testing.assert_array_equal(again.lattice_vectors.to("angstrom").magnitude, turned)
+
+    straight = [[11.0, 0.0, 0.0], [2.0, 12.0, 0.0], [0.0, 0.0, 13.0]]
+    frame.metadata = {**frame.metadata, "lattice_vectors": straight}
+    write_con_frames(tmp_path / "geom-4.con", [frame])
+    with pytest.raises(ValueError, match="cell differs at node 4"):
+        read_oracle_batch(tmp_path)
+
+
 def test_the_frames_of_an_orbit_file_are_ordinary_con_frames(tmp_path, record):
     frames = read_con_frames(write_orbit(tmp_path / "orbit.con", record))
     assert [frame.frame_index for frame in frames] == list(range(NODES))

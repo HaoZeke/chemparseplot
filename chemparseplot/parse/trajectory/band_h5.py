@@ -230,29 +230,6 @@ def detect_layout(path: str | Path) -> str:
 # --- Structure discovery ----------------------------------------------------
 
 
-def _cell_from_lengths_angles(lengths, angles) -> np.ndarray:
-    a, b, c = (float(x) for x in lengths)
-    al, be, ga = (math.radians(float(x)) for x in angles)
-    sin_ga = math.sin(ga)
-    if not math.isfinite(a * b * c) or min(a, b, c) <= 0.0:
-        msg = "cell lengths must be finite and positive"
-        raise ValueError(msg)
-    if not math.isfinite(sin_ga) or abs(sin_ga) <= 1e-12:  # noqa: PLR2004
-        msg = "cell angles do not define a volume"
-        raise ValueError(msg)
-    va = np.array([a, 0.0, 0.0])
-    vb = np.array([b * math.cos(ga), b * sin_ga, 0.0])
-    cx = c * math.cos(be)
-    cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / sin_ga
-    rest = c * c - cx * cx - cy * cy
-    scale = max(c * c, 1.0)
-    if not math.isfinite(rest) or rest < -1e-6 * scale:
-        msg = "cell lengths and angles are not a consistent lattice"
-        raise ValueError(msg)
-    cz = math.sqrt(max(rest, 0.0))
-    return np.array([va, vb, [cx, cy, cz]])
-
-
 def _lengths_angles(cell: np.ndarray) -> tuple[list[float], list[float]]:
     cell = np.asarray(cell, dtype=float).reshape(3, 3)
     lengths = row_norms(cell)
@@ -271,6 +248,8 @@ def _structure_from_frame(frame) -> tuple[np.ndarray, np.ndarray | None]:
     """Atomic numbers in the writer's order (atom ids) and the cell of a frame."""
     import readcon
 
+    from chemparseplot.parse.eon.con_io import frame_cell_angstrom
+
     atoms = list(frame.atoms)
     z = np.array([readcon.symbol_to_atomic_number(a.symbol) for a in atoms], dtype=int)
     ids = np.array([int(a.atom_id) for a in atoms])
@@ -278,15 +257,7 @@ def _structure_from_frame(frame) -> tuple[np.ndarray, np.ndarray | None]:
         ordered = np.empty_like(z)
         ordered[ids] = z
         z = ordered
-    meta = getattr(frame, "metadata", None)
-    pbc = meta.get("pbc") if hasattr(meta, "get") else None
-    if pbc is not None and list(pbc) == [False, False, False]:
-        return z, None
-    # A free gprn molecule has three zero box lengths in its CON sidecar.
-    # A partially specified or explicitly periodic box is still a lattice.
-    if pbc is None and np.array_equal(frame.cell, np.zeros(3)):
-        return z, None
-    return z, _cell_from_lengths_angles(frame.cell, frame.angles)
+    return z, frame_cell_angstrom(frame)
 
 
 def discover_structure(
@@ -605,7 +576,12 @@ def _file_order(frame) -> np.ndarray:
 
 
 def _read_readcon_band(path, *, atomic_numbers=None, cell=None) -> NebBand:
-    from chemparseplot.parse.eon.con_io import read_con_frames, read_corpus_trajectory
+    from chemparseplot.parse.eon.con_io import (
+        frame_cell_angstrom,
+        frame_positions_angstrom,
+        read_con_frames,
+        read_corpus_trajectory,
+    )
 
     readcon = _readcon()
     p = Path(path)
@@ -630,7 +606,7 @@ def _read_readcon_band(path, *, atomic_numbers=None, cell=None) -> NebBand:
     have_forces = True
     for frame in frames:
         rows = _file_order(frame)
-        positions.append(np.asarray(frame.coords_array())[rows])
+        positions.append(frame_positions_angstrom(frame)[rows])
         forces = frame.forces_array() if frame.has_forces else None
         if forces is None:
             have_forces = False
@@ -643,10 +619,7 @@ def _read_readcon_band(path, *, atomic_numbers=None, cell=None) -> NebBand:
     moving = np.array([not a.is_fixed for a in atoms], dtype=bool)
     summary = dict(traj_meta or {})
     summary.update(frames[0].metadata.get("neb_summary") or {})
-    meta0 = frames[0].metadata
-    file_cell = None
-    if list(meta0.get("pbc", [True, True, True])) != [False, False, False]:
-        file_cell = _cell_from_lengths_angles(frames[0].cell, frames[0].angles)
+    file_cell = frame_cell_angstrom(frames[0])
     if atomic_numbers is not None:
         z = np.asarray(atomic_numbers, dtype=int).reshape(-1)
     if cell is not None:
@@ -717,6 +690,8 @@ def _frame(readcon, positions, forces, *, energy, z, cell, metadata, moving=None
         meta["pbc"] = [False, False, False]
     else:
         lengths, angles = _lengths_angles(cell)
+        # Lengths and angles lose the orientation that belongs to the positions.
+        meta["lattice_vectors"] = np.asarray(cell, dtype=float).reshape(3, 3).tolist()
     if energy is not None and np.isfinite(energy):
         meta["energy"] = float(energy)
     meta.setdefault("units", {"energy": "eV", "length": "angstrom"})

@@ -15,7 +15,7 @@ from chemparseplot.parse.chemgp_jsonl import (
 from chemparseplot.parse.con.trajectory import _force_stats
 from chemparseplot.parse.descriptor import _frame_forces_ev_ang
 from chemparseplot.parse.eon import con_trajectory as con_traj
-from chemparseplot.parse.eon.con_io import _lattice, frame_energy_ev
+from chemparseplot.parse.eon.con_io import frame_energy_ev
 
 
 class _Frame:
@@ -86,11 +86,6 @@ def test_gp_grid_without_meta(tmp_path: Path):
 
 def test_hdf5_byte_strings_drop_nulls():
     assert _as_column(np.array([b"OH\x00", b"H"])) == ["OH", "H"]
-
-
-def test_degenerate_gamma():
-    with pytest.raises(ValueError, match="gamma"):
-        _lattice((1.0, 1.0, 1.0), (90.0, 90.0, 180.0))
 
 
 def test_energy_ev_identity_and_bad_units():

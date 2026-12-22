@@ -27,6 +27,7 @@ batch = read_oracle_batch("batch-00012")
 | =angles= | 3 | Cell angles in degrees |
 | =atom_ids= | N | Atom identifiers of the CON files |
 | =symbols= | N | Element symbols |
+| =lattice_vectors= | 3 × 3 or =None= | Cell vectors in Å as rows, if the CON files store them |
 
 Lengths and masses follow the units that each CON frame declares.
 The reader raises a =ValueError= and names the node when an index is missing or repeated, when atoms, masses, fixed flags or the cell change between nodes, or when a number is not finite.
@@ -85,6 +86,9 @@ These metadata keys are in every frame:
 | =frame_index= | integer | Node number on the orbit grid, from 0 |
 | =tau_over_beta= | number | Imaginary time as a fraction of the full period, 0 to 1/2 |
 | =temperature_K= | number | Temperature in kelvin, equal in all frames |
+
+The cell lengths and angles of a CON file describe a cell whose first vector lies along x.
+A cell in another orientation also needs the CON key =lattice_vectors= in every frame.
 
 The first frame also contains the object =spectral_orbit=:
 

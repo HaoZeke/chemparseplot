@@ -61,7 +61,12 @@ def _require(condition: Any, message: str) -> None:
 
 @dataclass(frozen=True)
 class OracleBatch:
-    """Trajectory and energies/forces in numeric node order."""
+    """Trajectory and energies/forces in numeric node order.
+
+    ``lattice_vectors`` holds the cell vectors as rows if the geometries store
+    them. Without it, ``cell`` and ``angles`` describe a cell whose first vector
+    lies along x.
+    """
 
     positions: Quantity
     energy: Quantity
@@ -72,6 +77,7 @@ class OracleBatch:
     angles: Quantity
     atom_ids: tuple[int, ...]
     symbols: tuple[str, ...]
+    lattice_vectors: Quantity | None = None
 
 
 @dataclass(frozen=True)
@@ -206,7 +212,12 @@ def _join_nodes(nodes: Iterable[tuple[int, Any, float, np.ndarray]]) -> OracleBa
             )
         )
         length_scale, _ = frame_unit_scales(frame)
-        box = (*(np.asarray(frame.cell) * length_scale).tolist(), *frame.angles)
+        vectors = frame.metadata.get("lattice_vectors")
+        box = (
+            (np.asarray(frame.cell) * length_scale).tolist(),
+            list(frame.angles),
+            None if vectors is None else (np.asarray(vectors) * length_scale).tolist(),
+        )
         if identity is None:
             identity, cell = atoms, box
         _require(
@@ -231,16 +242,18 @@ def _join_nodes(nodes: Iterable[tuple[int, Any, float, np.ndarray]]) -> OracleBa
         all(any(flags) == all(flags) for flags in fixed),
         "spectral oracle batches require whole-atom fixed masks",
     )
+    lengths, angles, vectors = cell
     return OracleBatch(
         Q_(np.asarray(positions), "angstrom"),
         Q_(np.asarray(energy), "eV"),
         Q_(np.asarray(forces), "eV / angstrom"),
         Q_(np.asarray(masses), "amu"),
         np.asarray([not any(flags) for flags in fixed]),
-        Q_(np.asarray(cell[:_CARTESIAN_DIMENSIONS]), "angstrom"),
-        Q_(np.asarray(cell[_CARTESIAN_DIMENSIONS:]), "degree"),
+        Q_(np.asarray(lengths), "angstrom"),
+        Q_(np.asarray(angles), "degree"),
         atom_ids,
         symbols,
+        None if vectors is None else Q_(np.asarray(vectors), "angstrom"),
     )
 
 
@@ -311,6 +324,10 @@ def write_orbit(path: str | Path, record: OrbitRecord) -> Path:
     energy = batch.energy.to("eV").magnitude
     forces = batch.forces.to("eV / angstrom").magnitude
     masses = batch.masses.to("amu").magnitude
+    lattice = {}
+    if batch.lattice_vectors is not None:
+        vectors = batch.lattice_vectors.to("angstrom").magnitude
+        lattice["lattice_vectors"] = vectors.tolist()
     frames = []
     for row, (node, phase) in enumerate(zip(record.node, record.phase, strict=True)):
         atoms = [
@@ -340,6 +357,7 @@ def write_orbit(path: str | Path, record: OrbitRecord) -> Path:
                 "units": {"length": "angstrom", "energy": "eV", "mass": "amu"},
                 "tau_over_beta": float(phase),
                 "temperature_K": temperature,
+                **lattice,
                 **({} if frames else {"spectral_orbit": header}),
             },
         )

@@ -59,27 +59,25 @@ def test_basin_coordinate_with_finite_opposite_endpoints():
 
 
 def test_free_con_sidecar_preserves_atom_order_and_has_no_lattice():
-    from types import SimpleNamespace
+    readcon = pytest.importorskip("readcon")
 
     from chemparseplot.parse.trajectory.band_h5 import _structure_from_frame
 
-    frame = SimpleNamespace(
-        atoms=[
-            SimpleNamespace(symbol="H", atom_id=1),
-            SimpleNamespace(symbol="C", atom_id=0),
-        ],
-        cell=[0.0, 0.0, 0.0],
-        angles=[90.0] * 3,
-        metadata={},
-    )
-    numbers, cell = _structure_from_frame(frame)
+    atoms = [
+        readcon.Atom("H", 1.0, 0.0, 0.0, atom_id=1),
+        readcon.Atom("C", 0.0, 0.0, 0.0, atom_id=0),
+    ]
+
+    def structure(cell, **metadata):
+        frame = readcon.ConFrame(cell, [90.0] * 3, atoms, metadata=metadata)
+        return _structure_from_frame(frame)
+
+    numbers, cell = structure([0.0, 0.0, 0.0])
     np.testing.assert_array_equal(numbers, [6, 1])
     assert cell is None
-    frame.cell = [3.0, 4.0, 5.0]
-    _, cell = _structure_from_frame(frame)
-    np.testing.assert_allclose(cell, np.diag(frame.cell), atol=4e-16)
-    frame.metadata["pbc"] = [False, False, False]
-    assert _structure_from_frame(frame)[1] is None
+    lengths = [3.0, 4.0, 5.0]
+    np.testing.assert_allclose(structure(lengths)[1], np.diag(lengths), atol=4e-16)
+    assert structure(lengths, pbc=[False, False, False])[1] is None
 
 
 def test_cell_preserves_a_narrow_angle():

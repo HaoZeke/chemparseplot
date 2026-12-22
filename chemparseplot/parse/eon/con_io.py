@@ -23,10 +23,12 @@ from typing import Any
 import numpy as np
 
 from chemparseplot import please_cite
+from chemparseplot._geometry import row_norms
 
 __all__ = [
     "CON_SUFFIXES",
     "find_job_corpus",
+    "frame_cell_angstrom",
     "frame_energy_ev",
     "frame_force_scale",
     "frame_masses_amu",
@@ -52,6 +54,10 @@ __all__ = [
 ]
 
 CON_SUFFIXES = (".con", ".convel")
+
+# Volume over the product of the edge lengths. The rounding error of that
+# quotient is about 1e-15.
+_FLAT_CELL = 1e-12
 
 _READCON_HINT = (
     "readcon is required for CON I/O. Install with: "
@@ -379,10 +385,10 @@ def read_corpus_trajectory(
 def read_observation_rows(directory: str | Path) -> dict[str, Any]:
     """Every observation of an archive as arrays in the writer's atom order.
 
-    Returns ``positions`` and ``forces`` of shape ``(n, natoms, 3)``,
-    ``energies`` (NaN where a row has none), ``atomic_numbers`` and ``cell``
-    (``(3, 3)`` from the first row). *directory* is the archive directory or
-    its ``observations.rdb``.
+    Returns ``positions`` (Å) and ``forces`` of shape ``(n, natoms, 3)``,
+    ``energies`` (NaN where a row has none), ``atomic_numbers`` and ``cell``:
+    the lattice vectors (Å) of the first row, or ``None`` for a free molecule.
+    *directory* is the archive directory or its ``observations.rdb``.
 
     ```{versionadded} 1.15.0
     ```
@@ -397,7 +403,7 @@ def read_observation_rows(directory: str | Path) -> dict[str, Any]:
         for obs in reader:
             order = obs.caller_order
             frame = obs.frame
-            positions.append(np.asarray(frame.coords_array())[order])
+            positions.append(frame_positions_angstrom(frame)[order])
             frc = frame.forces_array()
             forces.append(
                 np.zeros_like(positions[-1]) if frc is None else np.asarray(frc)[order]
@@ -409,7 +415,7 @@ def read_observation_rows(directory: str | Path) -> dict[str, Any]:
                     [readcon.symbol_to_atomic_number(atoms[i].symbol) for i in order],
                     dtype=int,
                 )
-                cell = _lattice(frame.cell, frame.angles)
+                cell = frame_cell_angstrom(frame)
     if not positions:
         msg = f"observation archive {directory} is empty"
         raise ValueError(msg)
@@ -420,32 +426,6 @@ def read_observation_rows(directory: str | Path) -> dict[str, Any]:
         "atomic_numbers": z,
         "cell": cell,
     }
-
-
-def _lattice(lengths: Sequence[float], angles: Sequence[float]) -> np.ndarray:
-    import math
-
-    a, b, c = (float(x) for x in lengths)
-    al, be, ga = (math.radians(float(x)) for x in angles)
-    sg = math.sin(ga)
-    finite = all(math.isfinite(v) for v in (a, b, c, al, be, ga, sg))
-    if not finite or abs(sg) < 1e-12:  # noqa: PLR2004
-        msg = "cell angle gamma is degenerate or a length/angle is not finite"
-        raise ValueError(msg)
-    cx = c * math.cos(be)
-    cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / sg
-    rest = c * c - cx * cx - cy * cy
-    scale = max(c * c, 1.0)
-    if not math.isfinite(rest) or rest < -1e-6 * scale:
-        msg = "cell lengths and angles are not a consistent lattice"
-        raise ValueError(msg)
-    return np.array(
-        [
-            [a, 0.0, 0.0],
-            [b * math.cos(ga), b * math.sin(ga), 0.0],
-            [cx, cy, math.sqrt(max(rest, 0.0))],
-        ]
-    )
 
 
 def _units(frame: Any):
@@ -507,6 +487,27 @@ def frame_positions_angstrom(frame: Any) -> np.ndarray:
     """Return Cartesian positions in Angstrom using the declared length unit."""
     source = _units(frame).get("length", "angstrom")
     return np.asarray(frame.xyz, dtype=float) * _unit_factor(source, "angstrom")
+
+
+def frame_cell_angstrom(frame: Any) -> np.ndarray | None:
+    """Return the lattice vectors as rows in Angstrom, or None without a lattice.
+
+    A stored ``lattice_vectors`` matrix keeps the orientation that belongs to the
+    positions. It takes precedence over the lengths and angles, which put the
+    first vector along x. A frame has no lattice when ``pbc`` is false on every
+    axis, or when it has neither key and three zero lengths.
+    """
+    metadata = frame.metadata
+    periodic = metadata.get("pbc")
+    if periodic is None and metadata.get("lattice_vectors") is None:
+        periodic = frame.cell
+    if periodic is not None and not any(periodic):
+        return None
+    cell = np.asarray(frame.cell_matrix, dtype=float) * frame_unit_scales(frame)[0]
+    if not abs(np.linalg.det(cell)) > _FLAT_CELL * np.prod(row_norms(cell)):
+        msg = f"cell {frame.cell} with angles {frame.angles} encloses no volume"
+        raise ValueError(msg)
+    return cell
 
 
 def frame_with_energy(frame: Any, energy: float) -> Any:
