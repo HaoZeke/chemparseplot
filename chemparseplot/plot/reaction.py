@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-from rgsafemath import blue_norm2
 
 from chemparseplot import please_cite
 from chemparseplot._geometry import pairwise_distances
+from chemparseplot._numerics import blue_norm2
 
 WBO_COLUMNS = 3
 MIN_BOND_CHANGE_A = 0.25

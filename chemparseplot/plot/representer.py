@@ -11,7 +11,8 @@ the table is a stable section of K (Eqs. representer, interp, gram-adj).
 from __future__ import annotations
 
 import numpy as np
-from rgsafemath import blue_norm2_rows
+
+from chemparseplot._numerics import blue_norm2_rows
 
 _MAX_CONDITION = 1e12
 

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
-from rgsafemath import blue_norm2_rows as row_norms
+
+from chemparseplot._numerics import blue_norm2_rows as row_norms
 
 _MATRIX_NDIM = 2
 

@@ -58,10 +58,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
-from rgsafemath import angle_rad
 
 from chemparseplot import please_cite
 from chemparseplot._geometry import path_distance, row_norms
+from chemparseplot._numerics import angle_rad
 
 log = logging.getLogger(__name__)
 

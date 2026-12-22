@@ -29,9 +29,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from rgsafemath import blue_norm2, blue_norm2_rows
 
 from chemparseplot._geometry import pairwise_distances
+from chemparseplot._numerics import blue_norm2, blue_norm2_rows
 from chemparseplot.plot.palette import assign_element_colors
 from chemparseplot.plot.theme import RUHI_COLORS, RUHI_THEME, PlotTheme
 

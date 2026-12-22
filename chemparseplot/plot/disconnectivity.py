@@ -22,11 +22,11 @@ deeper than any recursion limit.
 from __future__ import annotations
 
 import numpy as np
-from rgsafemath import blue_norm2_rows
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components, laplacian
 
 from chemparseplot._geometry import pairwise_distances
+from chemparseplot._numerics import blue_norm2_rows
 from chemparseplot.plot.theme import RUHI_COLORS
 
 BASIN_PALETTE = [RUHI_COLORS[c] for c in ["teal", "sky", "magenta", "coral", "sunshine"]]

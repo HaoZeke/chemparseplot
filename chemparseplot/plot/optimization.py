@@ -24,8 +24,8 @@ import numpy as np
 import polars as pl
 from matplotlib.gridspec import GridSpec
 from matplotlib.layout_engine import ConstrainedLayoutEngine
-from rgsafemath import blue_norm2, dot2
 
+from chemparseplot._numerics import blue_norm2, dot2
 from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.plot.journal import (
     DEFAULT_JOURNAL,

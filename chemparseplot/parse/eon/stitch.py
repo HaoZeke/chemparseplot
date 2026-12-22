@@ -33,9 +33,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from rgsafemath import blue_norm2
 
 from chemparseplot._geometry import path_distance
+from chemparseplot._numerics import blue_norm2
 
 log = logging.getLogger(__name__)
 

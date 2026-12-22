@@ -38,9 +38,9 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter, LogLocator
-from rgsafemath import blue_norm2
 
 from chemparseplot._geometry import row_norms
+from chemparseplot._numerics import blue_norm2
 from chemparseplot.parse.surrogate.cases import CaseBoard
 from chemparseplot.parse.surrogate.model import (
     BandHistory,

@@ -19,9 +19,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from rgsafemath import blue_norm2
 
 from chemparseplot._geometry import row_norms
+from chemparseplot._numerics import blue_norm2
 from chemparseplot.parse.con.io import read_con_frames
 
 __all__ = [

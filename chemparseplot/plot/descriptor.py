@@ -24,8 +24,8 @@ import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
-from rgsafemath import blue_norm2, blue_norm2_rows, dot2
 
+from chemparseplot._numerics import blue_norm2, blue_norm2_rows, dot2
 from chemparseplot.parse.descriptor import BandRecord, load_band_record
 from chemparseplot.plot.benchmark import _plain_log_ticks, _sparse_log_ticks
 from chemparseplot.plot.journal import (

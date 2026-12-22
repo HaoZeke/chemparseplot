@@ -15,8 +15,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
-from rgsafemath import blue_norm2
 
+from chemparseplot._numerics import blue_norm2
 from chemparseplot.plot.theme import RUHI_COLORS
 
 INK = "#1C2421"

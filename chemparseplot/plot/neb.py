@@ -21,7 +21,6 @@ from matplotlib.colors import Normalize
 from matplotlib.offsetbox import AnnotationBbox, OffsetImage
 from matplotlib.patches import ArrowStyle
 from matplotlib.ticker import MaxNLocator
-from rgsafemath import blue_norm2
 from scipy import ndimage
 from scipy.interpolate import (
     CubicHermiteSpline,
@@ -33,6 +32,7 @@ from scipy.signal import savgol_filter
 from scipy.spatial import KDTree
 
 from chemparseplot import please_cite
+from chemparseplot._numerics import blue_norm2
 from chemparseplot.parse.projection import (
     compute_projection_basis,
     inverse_sd_to_ab,

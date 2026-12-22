@@ -20,11 +20,11 @@ from matplotlib import font_manager
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
-from rgsafemath import blue_norm2_rows
 from scipy.interpolate import RegularGridInterpolator
 
 from chemparseplot import please_cite
 from chemparseplot._geometry import pairwise_distances
+from chemparseplot._numerics import blue_norm2_rows
 from chemparseplot.parse.eon.contacts import _identity
 from chemparseplot.parse.projection import compute_projection_basis, project_to_sd
 from chemparseplot.plot.molecule import ELEMENT_COLORS, atom_radii

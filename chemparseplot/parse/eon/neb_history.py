@@ -15,9 +15,9 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from ase.calculators.singlepoint import SinglePointCalculator
-from rgsafemath import blue_norm2
 
 from chemparseplot import please_cite
+from chemparseplot._numerics import blue_norm2
 from chemparseplot.parse.eon import con_io
 from chemparseplot.parse.trajectory.neb import (
     compute_cumulative_distance,

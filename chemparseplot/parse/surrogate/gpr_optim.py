@@ -21,9 +21,9 @@ import re
 from pathlib import Path
 
 import numpy as np
-from rgsafemath import blue_norm2, dot2
 
 from chemparseplot._geometry import path_distance, row_norms
+from chemparseplot._numerics import blue_norm2, dot2
 from chemparseplot.parse.surrogate.model import (
     AcquisitionEvent,
     BandHistory,
