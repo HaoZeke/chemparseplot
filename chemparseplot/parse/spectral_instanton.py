@@ -21,7 +21,7 @@ from pint import Quantity
 from chemparseplot.parse.con.io import (
     _readcon,
     frame_energy_ev,
-    frame_force_scale,
+    frame_forces_ev_angstrom,
     frame_masses_amu,
     frame_positions_angstrom,
     read_con_frames,
@@ -399,12 +399,12 @@ def read_orbit(path: str | Path) -> OrbitRecord:
         for frame in frames:
             index = frame.metadata["frame_index"]
             energy = frame_energy_ev(frame)
+            forces = frame_forces_ev_angstrom(frame)
             _require(
-                energy is not None and frame.has_forces,
+                energy is not None and forces is not None,
                 f"node {index} has no energy or no forces",
             )
-            forces = np.asarray(frame.forces_array(), dtype=float)
-            yield index, frame, energy, forces * frame_force_scale(frame)
+            yield index, frame, energy, forces
 
     residual = header.get("residual")
     return OrbitRecord(

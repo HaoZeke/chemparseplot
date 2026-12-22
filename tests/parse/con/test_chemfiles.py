@@ -54,8 +54,10 @@ def test_load_chemfiles_mocked(tmp_path, monkeypatch):
             self.atoms = [0]
             self.has_forces = False
             self.has_velocities = False
-            self.forces_array = None
             self.metadata = {}
+
+        def forces_array(self):
+            return None
 
         def to_ase(self):
             return SimpleNamespace(n=1)

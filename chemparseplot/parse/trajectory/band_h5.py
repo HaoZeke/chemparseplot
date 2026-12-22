@@ -578,6 +578,8 @@ def _file_order(frame) -> np.ndarray:
 def _read_readcon_band(path, *, atomic_numbers=None, cell=None) -> NebBand:
     from chemparseplot.parse.eon.con_io import (
         frame_cell_angstrom,
+        frame_energy_ev,
+        frame_forces_ev_angstrom,
         frame_positions_angstrom,
         read_con_frames,
         read_corpus_trajectory,
@@ -607,13 +609,13 @@ def _read_readcon_band(path, *, atomic_numbers=None, cell=None) -> NebBand:
     for frame in frames:
         rows = _file_order(frame)
         positions.append(frame_positions_angstrom(frame)[rows])
-        forces = frame.forces_array() if frame.has_forces else None
+        forces = frame_forces_ev_angstrom(frame)
         if forces is None:
             have_forces = False
         else:
-            gradients.append(sign * np.asarray(forces)[rows])
-        energy = frame.metadata.get("energy")
-        energies.append(np.nan if energy is None else float(energy))
+            gradients.append(sign * forces[rows])
+        energy = frame_energy_ev(frame)
+        energies.append(np.nan if energy is None else energy)
     atoms = [frames[0].atoms[i] for i in order]
     z = np.array([readcon.symbol_to_atomic_number(a.symbol) for a in atoms], dtype=int)
     moving = np.array([not a.is_fixed for a in atoms], dtype=bool)

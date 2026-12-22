@@ -116,7 +116,7 @@ def test_band_fraction_and_force_maximum_are_scale_independent(monkeypatch, scal
             atoms=[SimpleNamespace(symbol="H"), SimpleNamespace(symbol="O")],
             xyz=np.array([[x, y, 0.0], [0.0, 0.0, 0.0]]) * scale,
             metadata={"energy": -0.5},
-            forces_array=forces,
+            forces_array=lambda: forces,
         )
         for x, y in [(0, 0), (3, 0), (3, 0), (3, 4)]
     ]

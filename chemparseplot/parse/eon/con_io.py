@@ -31,6 +31,7 @@ __all__ = [
     "frame_cell_angstrom",
     "frame_energy_ev",
     "frame_force_scale",
+    "frame_forces_ev_angstrom",
     "frame_masses_amu",
     "frame_positions_angstrom",
     "frame_unit_scales",
@@ -345,6 +346,14 @@ def frame_force_scale(frame: Any) -> float:
     return energy_scale / length_scale
 
 
+def frame_forces_ev_angstrom(frame: Any) -> np.ndarray | None:
+    """Return the stored forces in eV/Å, or None without a forces section."""
+    forces = frame.forces_array()
+    if forces is None:
+        return None
+    return np.asarray(forces, dtype=float) * frame_force_scale(frame)
+
+
 def frame_masses_amu(frame: Any) -> np.ndarray:
     """Return atomic masses in amu using the declared mass unit."""
     source = _units(frame).get("mass", "amu")
@@ -385,10 +394,10 @@ def read_corpus_trajectory(
 def read_observation_rows(directory: str | Path) -> dict[str, Any]:
     """Every observation of an archive as arrays in the writer's atom order.
 
-    Returns ``positions`` (Å) and ``forces`` of shape ``(n, natoms, 3)``,
-    ``energies`` (NaN where a row has none), ``atomic_numbers`` and ``cell``:
-    the lattice vectors (Å) of the first row, or ``None`` for a free molecule.
-    *directory* is the archive directory or its ``observations.rdb``.
+    Returns ``positions`` (Å) and ``forces`` (eV/Å) of shape ``(n, natoms, 3)``,
+    ``energies`` (eV, NaN where a row has none), ``atomic_numbers`` and
+    ``cell``: the lattice vectors (Å) of the first row, or ``None`` for a free
+    molecule. *directory* is the archive directory or its ``observations.rdb``.
 
     ```{versionadded} 1.15.0
     ```
@@ -404,11 +413,10 @@ def read_observation_rows(directory: str | Path) -> dict[str, Any]:
             order = obs.caller_order
             frame = obs.frame
             positions.append(frame_positions_angstrom(frame)[order])
-            frc = frame.forces_array()
-            forces.append(
-                np.zeros_like(positions[-1]) if frc is None else np.asarray(frc)[order]
-            )
-            energies.append(np.nan if obs.energy is None else float(obs.energy))
+            frc = frame_forces_ev_angstrom(frame)
+            forces.append(np.zeros_like(positions[-1]) if frc is None else frc[order])
+            energy = np.nan if obs.energy is None else float(obs.energy)
+            energies.append(energy * frame_unit_scales(frame)[1])
             if z is None:
                 atoms = list(frame.atoms)
                 z = np.array(

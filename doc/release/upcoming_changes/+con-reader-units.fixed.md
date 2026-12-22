@@ -1,0 +1,1 @@
+All CON readers return energies in eV and forces in eV/Å, whatever units the file declares. `frames_to_table`, `read_band`, `read_observations` and the `parallel_force` stamps of NEB frames kept the stored numbers or ignored a declared force unit, although the plots label them in eV and eV/Å. `frame_forces_ev_angstrom` gives the forces of one frame.

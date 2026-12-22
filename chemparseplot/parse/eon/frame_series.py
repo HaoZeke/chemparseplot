@@ -130,7 +130,10 @@ def neb_path_arrays(frames: Sequence[Any]) -> dict[str, Any]:
                 break
             vals.append(v)
         if ok and any(v is not None for v in vals):
-            from chemparseplot.parse.eon.con_io import frame_unit_scales
+            from chemparseplot.parse.eon.con_io import (
+                frame_force_scale,
+                frame_unit_scales,
+            )
 
             scaled = []
             for frame, value in zip(frames, vals, strict=True):
@@ -144,7 +147,7 @@ def neb_path_arrays(frames: Sequence[Any]) -> dict[str, Any]:
                 elif key == "relative_energy":
                     number *= energy_scale
                 elif key == "parallel_force":
-                    number *= energy_scale / length_scale
+                    number *= frame_force_scale(frame)
                 elif key == "lowest_eigenvalue":
                     number *= energy_scale / length_scale**2
                 scaled.append(number)

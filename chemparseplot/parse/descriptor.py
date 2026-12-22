@@ -25,7 +25,7 @@ import numpy as np
 from chemparseplot._geometry import path_distance
 from chemparseplot.parse.eon.con_io import (
     frame_energy_ev,
-    frame_force_scale,
+    frame_forces_ev_angstrom,
     frame_positions_angstrom,
     is_con_path,
     iter_corpus_trajectories,
@@ -50,7 +50,11 @@ __all__ = [
 
 @dataclass(frozen=True)
 class BandRecord:
-    """In-memory view of a reaction band loaded from ``readcon`` or ``readcon-db``."""
+    """In-memory view of a reaction band loaded from ``readcon`` or ``readcon-db``.
+
+    Positions are in Å, energies in eV and forces in eV/Å. ``arc_length`` is the
+    fraction of the path, from 0 to 1.
+    """
 
     name: str
     frames: tuple[Any, ...]
@@ -141,30 +145,6 @@ def load_band_frames(
     raise KeyError(msg)
 
 
-def _frame_forces_ev_ang(frame: Any) -> np.ndarray:
-    getter = getattr(frame, "forces_array", None)
-    arr = getter() if callable(getter) else getter
-    if arr is None:
-        arr = [
-            [
-                float(getattr(a, "fx", 0.0) or 0.0),
-                float(getattr(a, "fy", 0.0) or 0.0),
-                float(getattr(a, "fz", 0.0) or 0.0),
-            ]
-            for a in frame.atoms
-        ]
-    forces = np.asarray(arr, dtype=np.float64)
-    if forces.ndim == 1:
-        if forces.size % 3 != 0:
-            msg = "forces length is not a multiple of 3"
-            raise ValueError(msg)
-        forces = forces.reshape(-1, 3)
-    elif forces.ndim != 2 or forces.shape[1] != 3:  # noqa: PLR2004
-        msg = f"forces must have shape (n, 3), got {forces.shape}"
-        raise ValueError(msg)
-    return forces * frame_force_scale(frame)
-
-
 def load_band_record(
     source: str | Path,
     *,
@@ -185,7 +165,12 @@ def load_band_record(
     )
     if relative_energy and np.isfinite(energies[0]):
         energies = energies - energies[0]
-    forces = np.stack([_frame_forces_ev_ang(f) for f in frames], axis=0)
+    forces = np.stack(
+        [
+            np.zeros_like(xyz) if force is None else force
+            for xyz, force in zip(pos, map(frame_forces_ev_angstrom, frames), strict=True)
+        ]
+    )
     symbols = tuple(str(a.symbol) for a in frames[0].atoms)
 
     # Arc length is a fraction of the band, independent of its length unit.

@@ -79,7 +79,7 @@ def _frames(table, path, number, zero, periodic):
             energy=float(total if existing is None else existing) / energy_scale,
             relative_energy=float(relative) / energy_scale,
             reaction_coordinate=float(coordinate) / length_scale,
-            parallel_force=float(force) * length_scale / energy_scale,
+            parallel_force=float(force) / con_io.frame_force_scale(frame),
         )
         if periodic is not None:
             metadata["pbc"] = periodic

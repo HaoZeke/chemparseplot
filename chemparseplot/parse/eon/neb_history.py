@@ -173,7 +173,8 @@ def _step(band, entries, trajectory, source, metadata):
     if np.any(np.diff(distance) < 0) or (mass is not None and np.any(np.diff(mass) < 0)):
         msg = f"Decreasing reaction coordinate in band {band}"
         raise ValueError(msg)
-    force = _values(frames, "parallel_force", energy_scale / length_scale)
+    force_scale = np.array([con_io.frame_force_scale(f) for f in frames])
+    force = _values(frames, "parallel_force", force_scale)
     if force is None:
         force = compute_tangent_force(atoms, energy)
     eigen = _values(

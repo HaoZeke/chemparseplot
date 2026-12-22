@@ -47,7 +47,7 @@ def _fake_frame(
     fr.atoms = atoms
     fr.has_forces = has_forces
     fr.has_velocities = False
-    fr.forces_array = forces_arr
+    fr.forces_array = lambda: forces_arr
     fr.metadata = meta or {}
     fr.to_ase = lambda: SimpleNamespace(n=n_atoms)
     return fr
