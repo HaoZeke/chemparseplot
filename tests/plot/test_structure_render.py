@@ -46,6 +46,7 @@ from chemparseplot.plot.render import (
     _theme_hex,
     _theme_rgba,
     _water_frame,
+    align_path,
     backend_for,
     covalent_bonds,
     covalent_radius,
@@ -183,6 +184,28 @@ class TestPaths:
             [[0.0, 0.0, 0.0], [1.2, 0.0, 0.0], [0.0, 2.0, 0.0], [1.2, 1.0, 0.0]]
         )
         assert transferring_hydrogen([(symbols, first), (symbols, last)]) == 2
+
+    @pytest.mark.parametrize("angle", [0.2, 1.5, 3.0])
+    def test_the_orientation_of_a_stored_frame_does_not_matter(self, angle):
+        symbols = ["O", "C", "N", "H", "H"]
+        first = np.array(
+            [
+                [0.0, 0.0, 0.0],
+                [1.4, 0.0, 0.0],
+                [2.1, 1.2, 0.2],
+                [-0.5, 0.8, 0.0],
+                [6.0, 0.0, 0.0],
+            ]
+        )
+        last = first.copy()
+        last[3] = [1.0, 1.3, 0.1]
+        c, s = math.cos(angle), math.sin(angle)
+        turn = np.array([[c, s, 0.0], [-s, c, 0.0], [0.0, 0.0, 1.0]])
+        turned = last @ turn[:, [1, 2, 0]] + [5.0, -3.0, 2.0]
+        path = [(symbols, first), (symbols, turned)]
+        assert transferring_hydrogen(path) == 3
+        still = align_path([(symbols, first), (symbols, last)])
+        np.testing.assert_allclose(align_path(path), still, rtol=0, atol=1e-13)
 
     def test_geometric_summit_is_the_equidistant_frame(self):
         symbols = ["O", "H", "O"]

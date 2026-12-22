@@ -17,6 +17,7 @@ import numpy as np
 from ase.calculators.singlepoint import SinglePointCalculator
 
 from chemparseplot import please_cite
+from chemparseplot._geometry import rigid_fit
 from chemparseplot._numerics import blue_norm2
 from chemparseplot.parse.eon import con_io
 from chemparseplot.parse.trajectory.neb import (
@@ -300,17 +301,11 @@ def _ops_frame(atoms):
     )
 
 
-def _id_displacement(frame, reference):
-    """Match atom indices by least squares with a proper rotation in free space."""
-    target = frame.positions - frame.positions.mean(axis=0)
-    mobile = reference.positions - reference.positions.mean(axis=0)
-    left, _, right = np.linalg.svd(mobile.T @ target)
-    if np.linalg.det(left @ right) < 0:
-        left[:, -1] *= -1
-    return target - mobile @ (left @ right)
-
-
 def _aligned_delta(frame, reference):
+    n_atoms = len(frame)
+    if n_atoms == 0:
+        msg = "RMSD requires at least one atom"
+        raise ValueError(msg)
     periodic = frame if frame.pbc.any() else reference if reference.pbc.any() else None
     if periodic is not None:
         from ase.geometry import find_mic
@@ -327,14 +322,10 @@ def _aligned_delta(frame, reference):
         except ModuleNotFoundError as error:
             if error.name != "readcon_ops":
                 raise
-            delta = _id_displacement(frame, reference)
+            delta = frame.positions - rigid_fit(reference.positions, frame.positions)
         else:
             aligned = internal_motion(_ops_frame(frame), _ops_frame(reference))
             delta = frame.positions - aligned.r
-    n_atoms = len(frame)
-    if n_atoms == 0:
-        msg = "RMSD requires at least one atom"
-        raise ValueError(msg)
     rmsd = blue_norm2(delta) / np.sqrt(n_atoms)
     return float(rmsd), delta
 

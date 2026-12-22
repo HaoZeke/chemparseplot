@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from chemparseplot._numerics import blue_norm2
+from chemparseplot._numerics import angle_rad, blue_norm2
 from chemparseplot.plot.theme import RUHI_COLORS
 
 INK = "#1C2421"
@@ -335,7 +335,7 @@ def place_labels(centres, radii, segments, labels, size, *, style=None, extents=
                     _box_hits_segment(_grown(box, half + style.label_gap), p, q)
                     for p, q, half in segments
                 )
-                turn = math.acos(max(-1.0, min(1.0, float(u @ away)))) / math.pi
+                turn = angle_rad(u, away) / math.pi
                 score = (collisions + outside, crossings, ring, turn)
                 if best is None or score < best[0]:
                     best = (score, c, box)

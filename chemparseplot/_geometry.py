@@ -1,4 +1,4 @@
-"""Lengths of Cartesian displacements and rows of descriptor space."""
+"""Lengths of displacements, rows of descriptor space and rigid fits."""
 
 from __future__ import annotations
 
@@ -53,3 +53,27 @@ def path_distance(positions: np.ndarray, *, rmsd: bool = False) -> np.ndarray:
             raise ValueError(msg)
         steps /= np.sqrt(flat.shape[1] // 3)
     return np.concatenate(([0.0], np.cumsum(steps, dtype=np.longdouble).astype(float)))
+
+
+def rigid_fit(
+    positions: np.ndarray, target: np.ndarray, weights: np.ndarray | None = None
+) -> np.ndarray:
+    """``positions`` after the rigid motion that fits them best to ``target``.
+
+    Rows are atoms in one order. The weighted centroids coincide afterwards
+    and the weighted sum of squared distances is the least that a translation
+    and a proper rotation reach. Atoms of weight zero follow the others.
+
+    The singular vectors of the covariance give the best orthogonal matrix.
+    If that is a mirror, reversing the weakest direction gives the best
+    rotation (Umeyama, IEEE Trans. Pattern Anal. Mach. Intell. 13, 376 (1991),
+    doi:10.1109/34.88573).
+    """
+    weights = np.ones(len(target)) if weights is None else np.asarray(weights)
+    centre = np.average(positions, axis=0, weights=weights)
+    goal = np.average(target, axis=0, weights=weights)
+    moving = positions - centre
+    left, _, right = np.linalg.svd((weights[:, None] * moving).T @ (target - goal))
+    if np.linalg.det(left @ right) < 0:
+        left[:, -1] *= -1
+    return moving @ (left @ right) + goal
