@@ -48,7 +48,8 @@ class EONSaddleStatus(Enum):
     ```
     """
 
-    # See SaddleSearchJob.cpp for the ordering
+    # See the Status enum in MinModeSaddleSearch.h for the ordering. ARTn
+    # searches (ARTnSaddleSearch.h) use the codes of that enum and add 22.
     # (numerical_status, descriptive_string)
     GOOD = 0, "Success"
     INIT = 1, "Initial"  # Should never show up, before run
@@ -73,6 +74,10 @@ class EONSaddleStatus(Enum):
     BAD_NO_BARRIER = 17, "No forward barrier was found along minimized band"
     ZEROMODE_ABORT = 18, "Zero mode abort."
     OPTIMIZER_ERROR = 19, "Optimizer error."
+    DIMER_LOST_MODE = 20, "Dimer lost mode"
+    DIMER_RESTORED_BEST = 21, "Dimer restored best"
+    BAD_ARTN_ERROR = 22, "ARTn error"
+    KNOWN_SADDLE = 23, "Climb reached a known saddle"
     UNKNOWN = -1, "Unknown status"
 
     def __new__(cls, value, description):
