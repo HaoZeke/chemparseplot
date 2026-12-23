@@ -509,6 +509,10 @@ class TestSingleEndedHelpers:
 
 
 class TestPlotDimerModeEvolution:
+    # Two normalisations of 3.5 rounding units each, the product with one, and
+    # the coordinates of the modes below with 1.5.
+    COSINE_ERROR = 10 * 2.0**-53
+
     def test_basic(self):
         rng = np.random.default_rng(42)
         modes = [rng.standard_normal((5, 3)) for _ in range(10)]
@@ -525,17 +529,34 @@ class TestPlotDimerModeEvolution:
         assert len(ax.lines) == 0  # skipped
         plt.close(fig)
 
-    def test_zero_norm_handled(self):
+    def test_a_mode_without_direction_leaves_a_gap(self):
         fig, ax = plt.subplots()
-        modes = [np.zeros((3, 3)), np.ones((3, 3))]
+        modes = [np.zeros((3, 3)), np.ones((3, 3)), np.ones((3, 3))]
         plot_dimer_mode_evolution(ax, modes)
+        drawn = ax.lines[0].get_ydata()
+        np.testing.assert_allclose(
+            drawn, [np.nan, 1.0, 1.0], rtol=0, atol=self.COSINE_ERROR
+        )
         plt.close(fig)
 
-    def test_aligned_modes(self):
-        """Identical modes should give cos=1 for all."""
-        mode = np.array([[1.0, 0, 0], [0, 1, 0]])
+    def test_the_angle_to_the_final_mode_at_each_iteration(self):
+        """A mode and its negative are the same direction."""
+        angles = np.radians([90.0, 60.0, 180.0 - 30.0, 0.0])
+        modes = [np.array([[3 * np.cos(a), 0, 3 * np.sin(a)]]) for a in angles]
         fig, ax = plt.subplots()
-        plot_dimer_mode_evolution(ax, [mode, mode, mode])
+        plot_dimer_mode_evolution(ax, modes, iterations=[0, 1, 2, 5])
+        line = ax.lines[0]
+        assert line.get_xdata().tolist() == [0, 1, 2, 5]
+        expected = [0.0, 0.5, np.sqrt(0.75), 1.0]
+        np.testing.assert_allclose(
+            line.get_ydata(), expected, rtol=0, atol=self.COSINE_ERROR
+        )
+        plt.close(fig)
+
+    def test_iterations_of_other_modes_are_refused(self):
+        fig, ax = plt.subplots()
+        with pytest.raises(ValueError, match="dimension"):
+            plot_dimer_mode_evolution(ax, [np.ones((2, 3))] * 3, iterations=[1, 2])
         plt.close(fig)
 
 

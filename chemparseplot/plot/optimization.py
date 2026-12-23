@@ -941,12 +941,15 @@ def plot_dimer_mode_evolution(
     ax,
     mode_vectors: list[np.ndarray],
     *,
+    iterations: Sequence[int] | None = None,
     color: str = "#004D40",
 ) -> None:
     """Plot how the dimer mode aligns with the final mode over iterations.
 
     Shows the dot product of each iteration's mode vector with the
-    final converged mode, indicating rotation convergence.
+    final converged mode, indicating rotation convergence. A mode of zero
+    length has no direction and leaves a gap. Fewer than two modes, or a
+    final one of zero length, draw nothing.
 
     Parameters
     ----------
@@ -954,6 +957,8 @@ def plot_dimer_mode_evolution(
         Matplotlib axes.
     mode_vectors
         List of mode vectors per iteration. The last is the reference.
+    iterations
+        Iteration of each mode, counted from zero without it.
     color
         Line color.
     """
@@ -973,9 +978,9 @@ def plot_dimer_mode_evolution(
         if vnorm > 1e-12:  # noqa: PLR2004
             dots.append(abs(dot2(v / vnorm, ref)))
         else:
-            dots.append(0.0)
+            dots.append(np.nan)
 
-    iters = np.arange(len(dots))
+    iters = np.arange(len(dots)) if iterations is None else np.asarray(iterations)
     ax.plot(iters, dots, "o-", color=color, markersize=3, linewidth=1.5)
     ax.set_xlabel("Iteration")
     ax.set_ylabel("|cos(mode, final mode)|")

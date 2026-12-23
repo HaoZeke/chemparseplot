@@ -5882,6 +5882,7 @@ Dataclass containing the full trajectory:
 | `initial_atoms` | `Atoms` | Starting structure (`reactant.con` or `pos.con`) |
 | `saddle_atoms` | `Atoms` or `None` | Saddle point (`saddle.con`) |
 | `mode_vector` | `np.ndarray` or `None` | Eigenvector (`mode.dat`) |
+| `iteration_modes` | `dict[int, np.ndarray]` | Eigenvector after each iteration of `dat_df` that has a `mode_NNN.dat`, by iteration |
 
 #### `load_dimer_trajectory(job_dir) -> DimerTrajectoryData`
 
@@ -6997,10 +6998,18 @@ Returns the line.
 #### `plot_dimer_mode_evolution`
 
 ```text
-plot_dimer_mode_evolution(ax, mode_vectors, *, color='#004D40')
+plot_dimer_mode_evolution(ax, mode_vectors, *, iterations=None, color='#004D40')
 ```
 
 Plots alignment of per-iteration dimer mode with the final converged mode (`|cos(mode, final)|`).
+`DimerTrajectoryData.iteration_modes` holds the modes and their iterations:
+
+```python
+modes = load_dimer_trajectory(job_dir).iteration_modes
+plot_dimer_mode_evolution(ax, list(modes.values()), iterations=list(modes))
+```
+
+A mode of zero length has no direction and leaves a gap in the line.
 
 ### Module: `chemparseplot.plot.chemgp`
 

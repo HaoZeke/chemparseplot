@@ -112,6 +112,7 @@ class TestDimerTrajectoryData:
             "initial_atoms",
             "saddle_atoms",
             "mode_vector",
+            "iteration_modes",
         }
 
 
@@ -187,6 +188,56 @@ class TestLoadDimerTrajectory:
         job = self._make_job_dir(tmp_path)
         (job / "mode.dat").write_text(text)
         with pytest.raises(ValueError, match=r"mode\.dat must hold .* 3 atoms"):
+            load_dimer_trajectory(job)
+
+    def test_the_modes_of_the_iterations(self, tmp_path):
+        """Iteration 1 has no mode, 7 is left over from a longer search."""
+        from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
+
+        job = self._make_job_dir(tmp_path)
+        assert load_dimer_trajectory(job).iteration_modes == {}
+        turned = np.eye(3)[::-1]
+        np.savetxt(job / "mode_002.dat", turned)
+        np.savetxt(job / "mode_007.dat", np.ones((3, 3)))
+        (job / "mode_001.dat").write_text("")
+        modes = load_dimer_trajectory(job).iteration_modes
+        assert list(modes) == [2]
+        np.testing.assert_array_equal(modes[2], turned)
+
+    def test_the_modes_of_a_stamped_movie(self, tmp_path):
+        """More than 999 iterations take a fourth digit in the file name."""
+        import readcon
+        from ase.build import molecule
+
+        from chemparseplot.parse.eon.con_io import write_con_frames
+        from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
+
+        atoms = molecule("H2O", cell=[10, 10, 10], pbc=True)
+        frames = []
+        for iteration in (0, 998, 1000):
+            frame = readcon.ConFrame.from_ase(atoms)
+            frame.set_frame_index(iteration)
+            for name in ("step_size", "delta_e", "convergence", "eigenvalue"):
+                frame.set_scalar_metadata(name, 0.5)
+            for name in ("torque", "angle", "rotations"):
+                frame.set_scalar_metadata(name, 1.0)
+            frames.append(frame)
+            mode = np.full((3, 3), float(iteration))
+            np.savetxt(tmp_path / f"mode_{iteration:03d}.dat", mode)
+        write_con_frames(tmp_path / "climb", frames)
+        modes = load_dimer_trajectory(tmp_path).iteration_modes
+        assert {key: mode[0, 0] for key, mode in modes.items()} == {
+            0: 0.0,
+            998: 998.0,
+            1000: 1000.0,
+        }
+
+    def test_an_iteration_mode_of_other_atoms_is_refused(self, tmp_path):
+        from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
+
+        job = self._make_job_dir(tmp_path)
+        np.savetxt(job / "mode_001.dat", np.eye(3)[:2])
+        with pytest.raises(ValueError, match=r"mode_001\.dat must hold .* 3 atoms"):
             load_dimer_trajectory(job)
 
     def test_missing_climb_raises(self, tmp_path):
