@@ -52,8 +52,9 @@ __all__ = [
 class BandRecord:
     """In-memory view of a reaction band loaded from ``readcon`` or ``readcon-db``.
 
-    Positions are in Å, energies in eV and forces in eV/Å. ``arc_length`` is the
-    fraction of the path, from 0 to 1.
+    Positions are in Å, energies in eV and forces in eV/Å. An image without an
+    energy or without forces holds NaN there. ``arc_length`` is the fraction of
+    the path, from 0 to 1.
     """
 
     name: str
@@ -167,7 +168,7 @@ def load_band_record(
         energies = energies - energies[0]
     forces = np.stack(
         [
-            np.zeros_like(xyz) if force is None else force
+            np.full_like(xyz, np.nan) if force is None else force
             for xyz, force in zip(pos, map(frame_forces_ev_angstrom, frames), strict=True)
         ]
     )

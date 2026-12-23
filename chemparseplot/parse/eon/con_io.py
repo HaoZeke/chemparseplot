@@ -395,9 +395,10 @@ def read_observation_rows(directory: str | Path) -> dict[str, Any]:
     """Every observation of an archive as arrays in the writer's atom order.
 
     Returns ``positions`` (Å) and ``forces`` (eV/Å) of shape ``(n, natoms, 3)``,
-    ``energies`` (eV, NaN where a row has none), ``atomic_numbers`` and
-    ``cell``: the lattice vectors (Å) of the first row, or ``None`` for a free
-    molecule. *directory* is the archive directory or its ``observations.rdb``.
+    ``energies`` (eV), ``atomic_numbers`` and ``cell``: the lattice vectors (Å)
+    of the first row, or ``None`` for a free molecule. A row without an energy
+    or without forces holds NaN there. *directory* is the archive directory or
+    its ``observations.rdb``.
 
     ```{versionadded} 1.15.0
     ```
@@ -414,7 +415,9 @@ def read_observation_rows(directory: str | Path) -> dict[str, Any]:
             frame = obs.frame
             positions.append(frame_positions_angstrom(frame)[order])
             frc = frame_forces_ev_angstrom(frame)
-            forces.append(np.zeros_like(positions[-1]) if frc is None else frc[order])
+            forces.append(
+                np.full_like(positions[-1], np.nan) if frc is None else frc[order]
+            )
             energy = np.nan if obs.energy is None else float(obs.energy)
             energies.append(energy * frame_unit_scales(frame)[1])
             if z is None:

@@ -53,13 +53,19 @@ def _read_path_group(grp: h5py.Group) -> TrajectoryNebPath:
     """Extract arrays from an HDF5 path group.
 
     :param grp: An h5py Group containing ``images``, ``energies``,
-        ``gradients``, ``f_para``, and ``rxn_coord`` datasets.
-    :return: Named mapping with numpy arrays for each field.
+        ``f_para``, ``rxn_coord``, and usually ``gradients`` datasets.
+    :return: Named mapping with numpy arrays for each field. The gradients of
+        a band without them are NaN.
     """
+    images = np.asarray(grp["images"])
     return TrajectoryNebPath(
-        images=np.asarray(grp["images"]),
+        images=images,
         energies=np.asarray(grp["energies"]),
-        gradients=np.asarray(grp["gradients"]),
+        gradients=(
+            np.asarray(grp["gradients"])
+            if "gradients" in grp
+            else np.full(images.shape, np.nan)
+        ),
         f_para=np.asarray(grp["f_para"]),
         rxn_coord=np.asarray(grp["rxn_coord"]),
     )
@@ -92,6 +98,7 @@ def _reconstruct_atoms(
 
     Each image's positions are ``(ndof,)`` where ``ndof = 3 * n_atoms``.
     A SinglePointCalculator is attached with energy and forces (``-gradients``).
+    An image whose gradient is NaN gets an energy only.
 
     :param images: Array of shape ``(n_images, ndof)``.
     :param atomic_numbers: Optional array of shape ``(n_atoms,)``.
@@ -117,6 +124,8 @@ def _reconstruct_atoms(
     for i in range(n_images):
         positions = images[i].reshape(n_atoms, 3)
         forces = -gradients[i].reshape(n_atoms, 3)
+        if np.isnan(forces).all():
+            forces = None
         energy = float(energies[i])
 
         atoms = Atoms(
@@ -180,7 +189,7 @@ def _band_path(band) -> TrajectoryNebPath:
     gradients = (
         band.gradients.reshape(n, -1)
         if band.gradients is not None
-        else np.zeros((n, 3 * band.natoms))
+        else np.full((n, 3 * band.natoms), np.nan)
     )
     return TrajectoryNebPath(
         images=band.positions.reshape(n, -1),
@@ -404,12 +413,15 @@ def _rmsd_gradient_projection(
     With ``r = RMSD(x, ref)`` the Jacobian row is ``(x - ref) / (N r)``, taken
     in the frame the file stores (a band and its evaluations share it). The
     pair solves ``J^T g2 = g`` in the least-squares sense; a row on an
-    endpoint (``r`` or ``p`` zero) uses the other coordinate alone.
+    endpoint (``r`` or ``p`` zero) uses the other coordinate alone. A row
+    without a measured gradient (NaN) gives NaN.
     """
     n_rows, natoms = positions.shape[:2]
-    grad_r = np.zeros(n_rows)
-    grad_p = np.zeros(n_rows)
+    grad_r = np.full(n_rows, np.nan)
+    grad_p = np.full(n_rows, np.nan)
     for i in range(n_rows):
+        if not np.isfinite(gradients[i]).all():
+            continue
         x = positions[i].reshape(-1)
         cols = []
         for refpos, rmsd in ((ref, rmsd_r[i]), (prod, rmsd_p[i])):

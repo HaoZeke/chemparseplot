@@ -886,12 +886,15 @@ def rmsd_gradients(positions, grads, ref_a, ref_b):
     Solves ``g = E_a * grad(a) + E_b * grad(b)`` in least squares for each
     Cartesian gradient ``g``, with ``a = |x - x_a| / sqrt(N)`` and the same for
     ``b``: the part of the true gradient that lies in the plane the landscape
-    is drawn in. Returns ``(E_a, E_b)`` in energy per angstrom of RMSD.
+    is drawn in. Returns ``(E_a, E_b)`` in energy per angstrom of RMSD, and NaN
+    for a geometry without a measured gradient (NaN).
     """
     n = positions.shape[1] // 3
     root_n = np.sqrt(n)
-    out = np.zeros((len(positions), 2))
+    out = np.full((len(positions), 2), np.nan)
     for i, (x, g) in enumerate(zip(positions, grads, strict=True)):
+        if not np.isfinite(g).all():
+            continue
         cols = []
         for ref in (ref_a, ref_b):
             d = x - ref
@@ -955,6 +958,7 @@ def plot_reduced_landscape(
     - the GP energy surface is a fresh fit to the oracle energies and the
       in-plane gradient components in the reduced (s, d) plane, optionally
       with dashed relative variance contours; it is not the search's own model.
+      If an evaluation has no gradient, the fit uses the energies alone.
       The full fitted surface is visible by default. Relative variance
       contours describe uncertainty across the displayed grid. Pass
       ``fade_variance=0.95`` to fade cells outside the outer contour.
@@ -1087,14 +1091,15 @@ def plot_reduced_landscape(
             fade_variance_above=fade_variance,
             fade_distance_above=fade_distance,
         )
+        if surf.method.startswith("grad_"):
+            fit = "GP fitted afresh to the oracle energies and in-plane gradients"
+        else:
+            fit = "fitted afresh to the oracle energies alone"
         handles.append(
             Patch(
                 facecolor="#9aa7b0",
                 alpha=0.6,
-                label=(
-                    "energy surface: GP fitted afresh to the oracle energies and "
-                    "in-plane gradients, not the search's model"
-                ),
+                label=f"energy surface: {fit}, not the search's model",
             )
         )
         if show_variance_contours:

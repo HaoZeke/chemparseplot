@@ -141,8 +141,8 @@ class Observations:
     """Oracle evaluations: one row per evaluated configuration.
 
     ``positions`` and ``gradients`` have shape ``(n_rows, natoms, 3)`` and
-    ``energies`` shape ``(n_rows,)``. A row whose energy the writer did not
-    record holds NaN.
+    ``energies`` shape ``(n_rows,)``. A row whose energy or gradient the writer
+    did not record holds NaN there.
     """
 
     positions: np.ndarray
@@ -696,6 +696,8 @@ def _frame(readcon, positions, forces, *, energy, z, cell, metadata, moving=None
         meta["lattice_vectors"] = np.asarray(cell, dtype=float).reshape(3, 3).tolist()
     if energy is not None and np.isfinite(energy):
         meta["energy"] = float(energy)
+    if forces is not None and np.isnan(forces).all():
+        forces = None  # not measured, so the frame gets no forces section
     meta.setdefault("units", {"energy": "eV", "length": "angstrom"})
     atoms = []
     for i in range(natoms):
@@ -856,8 +858,8 @@ def write_observation_archive(obs: Observations, directory: str | Path) -> int:
     ``directory`` is the archive directory (``observations.rdb`` is created
     inside it), as gpridge's ``--gp-observation-archive`` writes it, so
     ``readcon_db.ArchiveReader(directory)`` reads the rows back in caller atom
-    order. Rows without an energy are skipped. The archive stores an
-    orthorhombic box: a non-orthorhombic cell raises ``ValueError`` and a
+    order. Rows without an energy or without forces are skipped. The archive
+    stores an orthorhombic box: a non-orthorhombic cell raises ``ValueError`` and a
     free molecule gets a box around every row with 10 angstrom padding.
 
     :return: the number of rows written.
@@ -879,9 +881,11 @@ def write_observation_archive(obs: Observations, directory: str | Path) -> int:
             msg = "the observation archive stores an orthorhombic box only"
             raise ValueError(msg)
         box = [float(x) for x in np.diag(cell)]
-    keep = np.isfinite(obs.energies)
+    keep = np.isfinite(obs.energies) & np.isfinite(obs.gradients).all(axis=(1, 2))
     if not keep.all():
-        log.warning("Skipping %d observations without an energy", int((~keep).sum()))
+        log.warning(
+            "Skipping %d observations without an energy or forces", int((~keep).sum())
+        )
     archive = observation_archive_writer(directory, obs.atomic_numbers, box)
     try:
         forces = obs.forces
@@ -902,14 +906,17 @@ def write_observation_archive(obs: Observations, directory: str | Path) -> int:
 
 
 def path_coordinates(band: NebBand) -> tuple[np.ndarray, np.ndarray]:
-    """Cumulative distance and parallel force (improved tangent) of a band."""
+    """Cumulative distance and parallel force (improved tangent) of a band.
+
+    The forces of a band without gradients are NaN.
+    """
     from chemparseplot.parse.trajectory.neb import compute_tangent_force
 
     n = band.n_images
     flat = band.positions.reshape(n, -1)
     rxn_coord = path_distance(flat)
     if band.gradients is None:
-        return rxn_coord, np.zeros(n)
+        return rxn_coord, np.full(n, np.nan)
 
     class _Image:  # the attributes compute_tangent_force reads
         calc = None

@@ -1,5 +1,6 @@
 """Surrogate-search figures: axes contents on fixture cells and synthetic tables."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib as mpl
@@ -715,6 +716,19 @@ def test_landscape_uses_the_shared_neb_functions_and_labels(baker, monkeypatch):
         "certified saddle",
     ]
     assert fig.axes[1].get_ylabel() == "energy relative to reactant (eV)"
+
+
+def test_landscape_legend_names_a_fit_to_energies_alone(baker):
+    _jax_surfaces()
+    points = baker.band.points
+    gradients = points.gradients.copy()
+    gradients[1] = np.nan
+    band = replace(baker.band, points=replace(points, gradients=gradients))
+    fig = surr.plot_reduced_landscape(band)
+    assert _flat(t.get_text() for t in fig.legends[0].get_texts())[0] == (
+        "energy surface: fitted afresh to the oracle energies alone, "
+        "not the search's model"
+    )
 
 
 def test_landscape_has_no_unexplained_marks(baker):
