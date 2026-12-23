@@ -1,6 +1,6 @@
-# AGENTS.md
+# Working on chemparseplot
 
-Working notes for changing or scripting against chemparseplot.
+Notes for changing or scripting against chemparseplot.
 The manual is published at <https://chemparseplot.rgoswami.me/>, built from Org pages under `docs/orgmode/` and MyST Markdown pages under `doc/source/`.
 `doc/source/llms.txt` is its hand-written map, served as <https://chemparseplot.rgoswami.me/llms.txt>.
 `llms-full.txt` at the repository root has the manual in one file and names what it leaves out.
@@ -26,7 +26,7 @@ Task guides with scripts that CI runs are under `skills/`.
 - `docs/orgmode/` and `docs/export.el`: the Org pages and their export to reStructuredText.
 - `doc/source/`: the Sphinx side, with `conf.py`, the MyST pages and notebooks, and `llms.txt`.
   The exported `.rst` files and `apidocs/` are generated and ignored.
-- `readme_src.org` and `readme.md`: the README and its Markdown export, which is also the PyPI description.
+- `readme_src.org` and `README.md`: the README and its Markdown export, which is also the PyPI description.
 - `scripts/llms/`: the `llms-full.txt` generator, its settings `llms.toml` and its tests.
 - `scripts/skills/run_skills.py`: the script that checks every skill and runs its examples.
 - `skills/`: the task guides `chemparseplot-orca-scan`, `chemparseplot-add-parser` and `chemparseplot-docs`.
@@ -94,11 +94,10 @@ uv run sphinx-build doc/source doc/build/html
   For an address it does not have, the site returns its home page with status 200, never a 404.
   A fetched page is only real if its title matches.
   Read the pages from the repository, or `llms-full.txt`, which the site does not publish.
-- After a change to the pages, `AGENTS.md` or `skills/`, run `python scripts/llms/build_llms.py` to rewrite `llms-full.txt`.
+- After a change to the pages or `skills/`, run `python scripts/llms/build_llms.py` to rewrite `llms-full.txt`.
   CI runs it with `--check`, which exits 1 while the file is stale.
   Its tests: `python -m unittest discover -s scripts/llms -p "test_*.py"`.
-- `readme.md` is the export of `readme_src.org` (`bash scripts/org_to_md.sh readme_src.org readme.md`), but on main the two have drifted apart.
-  Change both by hand.
+- `README.md` is the export of `readme_src.org` (`bash scripts/org_to_md.sh readme_src.org README.md`), and CI compares the two.
   Links in the README must be absolute, since PyPI shows it too.
 
 ## Changelog, commits, versions

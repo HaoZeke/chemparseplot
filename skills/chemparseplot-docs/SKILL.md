@@ -26,7 +26,7 @@ compatibility: scripts/where_is.py needs Python 3 and nothing else (checked with
 - `doc/source/contributing.md` is left out by `exclude_patterns` in `doc/source/conf.py`.
   The published guide is `docs/orgmode/dev/contributing.org`.
   `CONTRIBUTING.md` at the root is empty.
-- `readme.md` is exported from `readme_src.org` with `bash scripts/org_to_md.sh readme_src.org readme.md`.
+- `README.md` is exported from `readme_src.org` with `bash scripts/org_to_md.sh readme_src.org README.md`.
   Change both.
   The Generate README workflow pushes its export to the `readme` branch, not to main.
 

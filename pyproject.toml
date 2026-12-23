@@ -17,7 +17,7 @@ include = [
 [project]
 name = "chemparseplot"
 description = "Parsers and plotting tools for computational chemistry"
-readme = "readme.md"
+readme = "README.md"
 keywords = ["compchem", "parser", "plot"]
 license = { text = "MIT" }
 authors = [{ name = "Rohit Goswami", email = "rog32@hi.is" }]
