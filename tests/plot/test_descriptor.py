@@ -155,6 +155,56 @@ def test_profiles_sparse_ablation_and_mep_draw():
     _assert_figure(fig, 1)
 
 
+# Fractions of a straight path, and an energy along it that is steep at both ends.
+FRACTIONS = np.array([0.0, 0.15, 0.4, 0.8, 1.0])
+CUBIC = np.polynomial.Polynomial([0.0, 1.5, 2.0, -3.0])
+
+
+def _straight_band(length: float, energy=CUBIC) -> BandRecord:
+    """Two atoms that move together, with the forces of ``energy``."""
+    direction = np.array([[1.0, 2.0, 2.0], [0.0, 3.0, -4.0]])
+    direction /= np.linalg.norm(direction)
+    slopes = energy.deriv()(FRACTIONS) / length
+    return BandRecord(
+        name="line",
+        frames=(None,) * len(FRACTIONS),
+        positions=length * FRACTIONS[:, None, None] * direction,
+        energies=energy(FRACTIONS),
+        forces=-slopes[:, None, None] * direction,
+        arc_length=FRACTIONS,
+        symbols=("H", "H"),
+        metadata={},
+    )
+
+
+def _profile_curve(band: BandRecord) -> tuple[np.ndarray, np.ndarray]:
+    curve = plots.plot_mep_profile_grid([{"band": band}]).axes[0].lines[0]
+    return curve.get_xdata(), curve.get_ydata()
+
+
+@pytest.mark.parametrize("length", [0.5, 1.0, 4.0])
+def test_a_profile_has_the_slopes_of_the_measured_forces(length):
+    progress, energy = _profile_curve(_straight_band(length))
+    np.testing.assert_allclose(energy, CUBIC(progress), rtol=0, atol=1e-14)
+
+
+@pytest.mark.parametrize("missing", range(len(FRACTIONS)))
+def test_a_profile_with_a_missing_force_keeps_to_the_energies(missing):
+    line = np.polynomial.Polynomial([0.0, 2.0])
+    band = _straight_band(3.0, line)
+    band.forces[missing] = np.nan
+    progress, energy = _profile_curve(band)
+    np.testing.assert_allclose(energy, line(progress), rtol=0, atol=1e-14)
+
+
+def test_a_path_that_turns_back_has_no_direction_there():
+    band = _straight_band(1.0)
+    band.positions[2] = band.positions[0]
+    slopes = plots._force_along_path(band)
+    assert np.isnan(slopes[1])
+    assert np.isfinite(slopes[[0, 2, 3, 4]]).all()
+
+
 def test_bonding_atlas_draws_without_pandas():
     pytest.importorskip("ase")
     band = BandRecord(
