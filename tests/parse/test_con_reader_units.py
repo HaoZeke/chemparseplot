@@ -17,7 +17,11 @@ from chemparseplot.parse.con import load_con_trajectory
 from chemparseplot.parse.descriptor import load_band_record
 from chemparseplot.parse.eon.con_io import write_con_frames
 from chemparseplot.parse.eon.con_trajectory import load_trajectory
-from chemparseplot.parse.eon.frame_series import neb_path_arrays
+from chemparseplot.parse.eon.frame_series import (
+    dimer_trajectory_from_frames,
+    min_trajectory_from_frames,
+    neb_path_arrays,
+)
 from chemparseplot.parse.eon.legacy_band import read_legacy_neb_history
 from chemparseplot.parse.eon.neb_history import read_neb_history
 from chemparseplot.parse.trajectory.band_h5 import read_band, read_observations
@@ -33,6 +37,7 @@ ENERGIES = np.array([-3.0, -2.5, -2.75])
 FORCES = np.array([[[0, 3, 4 + i], [0, -3, -2.0 * i]] for i in range(3)], dtype=float)
 PATH = np.array([0.0, 0.3, 0.6])
 PARALLEL = np.array([0.25, -0.5, 0.125])
+CURVATURES = np.array([-1.5, -0.75, 0.5])
 
 NORMS = np.sqrt((FORCES**2).sum(axis=-1))
 
@@ -137,6 +142,33 @@ def test_the_force_along_a_path(frames, path):
     _close(step.parallel_force, PARALLEL)
     _close(step.distance, PATH)
     _close(step.energy, ENERGIES)
+
+
+def test_the_metrics_of_a_search(scales, frames):
+    _, length, energy, force = scales
+    for i, frame in enumerate(frames):
+        frame.metadata = {
+            **frame.metadata,
+            "frame_index": i,
+            "step_size": PATH[i] / length,
+            "delta_e": (ENERGIES[i] - ENERGIES[0]) / energy,
+            "convergence": abs(PARALLEL[i]) / force,
+            "eigenvalue": CURVATURES[i] * length**2 / energy,
+            "lowest_eigenvalue": CURVATURES[i] * length**2 / energy,
+            "torque": 0.5,
+            "angle": 5.0,
+            "rotations": 2,
+        }
+    climb = dimer_trajectory_from_frames(frames).dat_df
+    descent = min_trajectory_from_frames(frames).dat_df
+    for table in (climb, descent):
+        _close(table["step_size"], PATH)
+        _close(table["convergence"], abs(PARALLEL))
+    _close(climb["delta_e"], ENERGIES - ENERGIES[0])
+    _close(climb["eigenvalue"], CURVATURES)
+    _close(climb["torque"], [0.5] * 3)
+    _close(descent["energy"], ENERGIES)
+    _close(neb_path_arrays(frames)["lowest_eigenvalue"], CURVATURES)
 
 
 def test_a_table_beside_the_geometries_gets_the_unit_of_the_frames(

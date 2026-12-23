@@ -32,6 +32,18 @@ _COLUMN_CASTERS: dict[str, Callable[[Any], Any]] = {
     "angle": float,
 }
 
+# Powers of energy and length of each stamp that has a dimension. The torque
+# has none here: its definition differs between the rotation methods.
+_STAMP_DIMENSIONS = {
+    "reaction_coordinate": (0, 1),
+    "step_size": (0, 1),
+    "relative_energy": (1, 0),
+    "delta_e": (1, 0),
+    "eigenvalue": (1, -2),
+    "lowest_eigenvalue": (1, -2),
+}
+_FORCE_STAMPS = frozenset({"convergence", "parallel_force"})
+
 
 def coerce_metadata_value(column: str, value: Any) -> Any:
     """Coerce metadata strings back to the expected scalar type."""
@@ -121,14 +133,23 @@ def load_movie_and_table(
 
 
 def metadata_value(frame: object, key: str) -> Any:
-    """Return a typed metadata value from a readcon frame."""
+    """Return a typed metadata value from a readcon frame.
 
-    if key == "frame_index":
-        value = frame.metadata.get(key)
-        return frame.frame_index if value is None else value
+    Energies, lengths, forces and curvatures come back in eV and angstrom.
+    """
+
     if key == "energy":
         return con_io.frame_energy_ev(frame)
-    return frame.metadata.get(key)
+    value = frame.metadata.get(key)
+    if value is None:
+        return frame.frame_index if key == "frame_index" else None
+    if key in _FORCE_STAMPS:
+        return float(value) * con_io.frame_force_scale(frame)
+    if key in _STAMP_DIMENSIONS:
+        energy, length = _STAMP_DIMENSIONS[key]
+        length_scale, energy_scale = con_io.frame_unit_scales(frame)
+        return float(value) * energy_scale**energy * length_scale**length
+    return value
 
 
 def frame_rows_to_table(

@@ -96,7 +96,9 @@ def neb_path_arrays(frames: Sequence[Any]) -> dict[str, Any]:
     -------
     dict
         ``atoms_list``, ``energies``, optional ``reaction_coordinate``,
-        ``relative_energy``, ``parallel_force``, ``neb_bead``, ``frame_index``.
+        ``relative_energy``, ``parallel_force``, ``neb_bead``, ``frame_index``
+        and ``lowest_eigenvalue``, in eV and angstrom. The first three are left
+        out unless every frame has them, the others hold NaN where one has not.
     """
     if not frames:
         msg = "neb_path_arrays: empty frame sequence"
@@ -116,42 +118,13 @@ def neb_path_arrays(frames: Sequence[Any]) -> dict[str, Any]:
         "frame_index",
         "lowest_eigenvalue",
     ):
-        vals = []
-        ok = True
-        for frame in frames:
-            v = metadata_value(frame, key)
-            if v is None and key in (
-                "reaction_coordinate",
-                "relative_energy",
-                "parallel_force",
-            ):
-                # optional NEB stamps
-                ok = False
-                break
-            vals.append(v)
-        if ok and any(v is not None for v in vals):
-            from chemparseplot.parse.eon.con_io import (
-                frame_force_scale,
-                frame_unit_scales,
-            )
-
-            scaled = []
-            for frame, value in zip(frames, vals, strict=True):
-                if value is None:
-                    scaled.append(np.nan)
-                    continue
-                length_scale, energy_scale = frame_unit_scales(frame)
-                number = float(value)
-                if key == "reaction_coordinate":
-                    number *= length_scale
-                elif key == "relative_energy":
-                    number *= energy_scale
-                elif key == "parallel_force":
-                    number *= frame_force_scale(frame)
-                elif key == "lowest_eigenvalue":
-                    number *= energy_scale / length_scale**2
-                scaled.append(number)
-            result[key] = np.array(scaled, dtype=float)
+        values = [metadata_value(frame, key) for frame in frames]
+        missing = [value is None for value in values]
+        whole = key in ("reaction_coordinate", "relative_energy", "parallel_force")
+        if all(missing) or (whole and any(missing)):
+            continue
+        # numpy reads None as NaN
+        result[key] = np.array(values, dtype=float)
     return result
 
 
