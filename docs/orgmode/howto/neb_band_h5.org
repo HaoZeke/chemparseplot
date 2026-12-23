@@ -81,6 +81,11 @@ last= leaves them out.
   observation archive or =band.con= beside the file, or takes
   =atomic_numbers== and =cell==.
 
+Of =/training=, =read_observations= returns the rows that =n_rows= counts, or
+every row if the file has no count. Gradients that were not stored are NaN. A
+file whose arrays hold fewer rows than that, or a row with part of an atom, is
+refused.
+
 The default gpridge =band.h5= (schema =gprn-gp-trace/1=) holds no band and
 =read_band= says where the band is. The readers of
 =chemparseplot.parse.trajectory.hdf5= take the same files, so

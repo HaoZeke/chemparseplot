@@ -472,13 +472,16 @@ def _band_from_readcon(band_dir: Path, events) -> BandHistory:
 
 def _band_from_h5(h5_path: Path, events) -> BandHistory:
     """Band from an HDF5 file: older gpridge ``band.h5`` or ``--full-h5``."""
-    from chemparseplot.parse.trajectory.band_h5 import read_band, read_observations
+    from chemparseplot.parse.trajectory.band_h5 import (
+        _has_training,
+        read_band,
+        read_observations,
+    )
 
     band = read_band(h5_path)
-    try:
+    obs = None
+    if _has_training(h5_path):
         obs = read_observations(h5_path, atomic_numbers=band.atomic_numbers)
-    except ValueError:
-        obs = None
     return _band_history(band, obs, events)
 
 

@@ -314,15 +314,20 @@ def _resolve_structure(h5_file, natoms, *, atomic_numbers, cell, file_z, file_ce
             if c is None and file_z is None:
                 # A cell found beside a file that has no metadata belongs to it.
                 c = found[1]
+    return _checked_structure(h5_file, natoms, z, c)
+
+
+def _checked_structure(source, natoms, z, cell):
+    """One atomic number for each atom, and the lattice vectors as rows."""
     if z is not None:
         z = np.asarray(z, dtype=int).reshape(-1)
         if z.size != natoms:
-            msg = f"{z.size} atomic numbers for {natoms} atoms in {h5_file}"
+            msg = f"{z.size} atomic numbers for {natoms} atoms in {source}"
             raise ValueError(msg)
-    if c is not None:
-        c = np.asarray(c, dtype=float)
-        c = np.diag(c) if c.shape == (3,) else c.reshape(3, 3)
-    return z, c
+    if cell is not None:
+        cell = np.asarray(cell, dtype=float)
+        cell = np.diag(cell) if cell.shape == (3,) else cell.reshape(3, 3)
+    return z, cell
 
 
 # --- Readers ----------------------------------------------------------------
@@ -331,6 +336,29 @@ def _resolve_structure(h5_file, natoms, *, atomic_numbers, cell, file_z, file_ce
 def _scalar(ds) -> Any:
     value = np.asarray(ds[()])
     return value.reshape(-1)[0].item() if value.size == 1 else value
+
+
+def _stored(group, field) -> np.ndarray:
+    if field not in group:
+        msg = f"{group.name} is missing {field}"
+        raise ValueError(msg)
+    return np.asarray(group[field], dtype=float)
+
+
+def _values(group, field, size) -> np.ndarray:
+    values = _stored(group, field).reshape(-1)
+    if values.size != size or not np.isfinite(values).all():
+        msg = f"{group.name}/{field} needs {size} finite values"
+        raise ValueError(msg)
+    return values
+
+
+def _dimension(group, field, least=1) -> int:
+    value = _values(group, field, 1).item()
+    if not value.is_integer() or value < least:
+        msg = f"{group.name}/{field} must be an integer of at least {least}"
+        raise ValueError(msg)
+    return int(value)
 
 
 def _read_chemgp_band(f) -> tuple[dict, np.ndarray | None, np.ndarray | None]:
@@ -504,6 +532,42 @@ def read_band(
     return band
 
 
+def _has_training(h5_file) -> bool:
+    with _h5py().File(h5_file, "r") as f:
+        return "training" in f
+
+
+def _read_training(group) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Positions, energies and gradients of a ``/training`` group by row.
+
+    A matrix of positions has one row per evaluation, flat arrays have
+    ``dof`` values per row. ``n_rows`` tells how many rows are in use.
+    """
+    positions, energies = _stored(group, "positions"), _stored(group, "energies")
+    matrix = positions.ndim == _MATRIX_NDIM
+    dof = positions.shape[1] if matrix else _dimension(group, "dof")
+    gradients = (
+        _stored(group, "gradients")
+        if "gradients" in group
+        else np.full(positions.shape, np.nan)
+    )
+    if not dof or dof % _CARTESIAN or positions.size % dof or gradients.size % dof:
+        msg = f"{group.name} needs whole rows of Cartesian coordinates"
+        raise ValueError(msg)
+    shape = (-1, dof // _CARTESIAN, _CARTESIAN)
+    table = (positions.reshape(shape), energies.reshape(-1), gradients.reshape(shape))
+    held = [len(values) for values in table]
+    rows = _dimension(group, "n_rows", least=0) if "n_rows" in group else max(held)
+    if rows > min(held):
+        msg = f"{group.name} holds only {min(held)} of its {rows} evaluations"
+        raise ValueError(msg)
+    positions, energies, gradients = (values[:rows] for values in table)
+    if not np.isfinite(positions).all():
+        msg = f"{group.name}/positions needs finite values"
+        raise ValueError(msg)
+    return positions, energies, gradients
+
+
 def read_observations(
     h5_file: str | Path,
     *,
@@ -517,7 +581,8 @@ def read_observations(
     training set), or an HDF5 file with ``/training`` (gpridge ``--full-h5``
     as 2-D rows, older gpridge ``band.h5`` as flat rows).
 
-    :raises ValueError: for an HDF5 file without ``/training``.
+    :raises ValueError: for an HDF5 file without ``/training``, and for arrays
+        that do not hold every row or every atom.
     """
     if _is_readcon_path(h5_file):
         return _read_archive_observations(
@@ -527,15 +592,7 @@ def read_observations(
         if "training" not in f:
             msg = f"{h5_file} has no /training group of oracle evaluations"
             raise ValueError(msg)
-        t = f["training"]
-        if t["positions"].ndim == _MATRIX_NDIM:
-            n_rows, dof = t["positions"].shape
-        else:
-            dof = int(_scalar(t["dof"]))
-            n_rows = int(_scalar(t["n_rows"]))
-        positions = np.asarray(t["positions"], dtype=float).reshape(-1, dof)[:n_rows]
-        gradients = np.asarray(t["gradients"], dtype=float).reshape(-1, dof)[:n_rows]
-        energies = np.asarray(t["energies"], dtype=float).reshape(-1)[:n_rows]
+        positions, energies, gradients = _read_training(f["training"])
         file_z = file_cell = None
         if "metadata" in f:
             meta = f["metadata"]
@@ -543,19 +600,18 @@ def read_observations(
                 np.asarray(meta["atomic_numbers"]) if "atomic_numbers" in meta else None
             )
             file_cell = np.asarray(meta["cell"]) if "cell" in meta else None
-    natoms = dof // 3
     z, c = _resolve_structure(
         h5_file,
-        natoms,
+        positions.shape[1],
         atomic_numbers=atomic_numbers,
         cell=cell,
         file_z=file_z,
         file_cell=file_cell,
     )
     return Observations(
-        positions=positions.reshape(n_rows, natoms, 3),
+        positions=positions,
         energies=energies,
-        gradients=gradients.reshape(n_rows, natoms, 3),
+        gradients=gradients,
         atomic_numbers=z,
         cell=c,
     )
@@ -621,19 +677,19 @@ def _read_readcon_band(path, *, atomic_numbers=None, cell=None) -> NebBand:
     moving = np.array([not a.is_fixed for a in atoms], dtype=bool)
     summary = dict(traj_meta or {})
     summary.update(frames[0].metadata.get("neb_summary") or {})
-    file_cell = frame_cell_angstrom(frames[0])
-    if atomic_numbers is not None:
-        z = np.asarray(atomic_numbers, dtype=int).reshape(-1)
-    if cell is not None:
-        c = np.asarray(cell, dtype=float)
-        file_cell = np.diag(c) if c.shape == (3,) else c.reshape(3, 3)
+    z, c = _checked_structure(
+        path,
+        len(atoms),
+        z if atomic_numbers is None else atomic_numbers,
+        frame_cell_angstrom(frames[0]) if cell is None else cell,
+    )
     return NebBand(
         layout=READCON,
         positions=np.stack(positions),
         energies=np.array(energies),
         gradients=np.stack(gradients) if have_forces else None,
         atomic_numbers=z,
-        cell=file_cell,
+        cell=c,
         summary=summary,
         moving=moving,
     )
@@ -643,16 +699,17 @@ def _read_archive_observations(path, *, atomic_numbers=None, cell=None) -> Obser
     from chemparseplot.parse.eon.con_io import read_observation_rows
 
     rows = read_observation_rows(path)
-    z = rows["atomic_numbers"] if atomic_numbers is None else atomic_numbers
-    c = rows["cell"]
-    if cell is not None:
-        c = np.asarray(cell, dtype=float)
-        c = np.diag(c) if c.shape == (3,) else c.reshape(3, 3)
+    z, c = _checked_structure(
+        path,
+        rows["positions"].shape[1],
+        rows["atomic_numbers"] if atomic_numbers is None else atomic_numbers,
+        rows["cell"] if cell is None else cell,
+    )
     return Observations(
         positions=rows["positions"],
         energies=rows["energies"],
         gradients=-rows["forces"],
-        atomic_numbers=None if z is None else np.asarray(z, dtype=int),
+        atomic_numbers=z,
         cell=c,
     )
 
@@ -1109,11 +1166,6 @@ def convert_layout(
         raise ValueError(msg)
     band = read_band(src, atomic_numbers=atomic_numbers, cell=cell)
     obs = None
-    if not _is_readcon_path(src):
-        with _h5py().File(src, "r") as f:
-            has_training = "training" in f
-        if has_training:
-            obs = read_observations(
-                src, atomic_numbers=band.atomic_numbers, cell=band.cell
-            )
+    if not _is_readcon_path(src) and _has_training(src):
+        obs = read_observations(src, atomic_numbers=band.atomic_numbers, cell=band.cell)
     return write_band_h5(band, dst, layout=to, observations=obs)
