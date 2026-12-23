@@ -1,0 +1,1 @@
+`parse_orca_ir_spectrum` reads the infrared table of ORCA 6, which has a line of units under its column titles. The reader stopped at that line and returned an empty list. A row that starts with a mode number but cannot be read is an error now instead of the end of the table.
