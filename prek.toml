@@ -50,8 +50,8 @@ rev = "v0.9.3"
 hooks = [
   { id = "codespell", args = [
     "--skip=*.lock,*.csv",
-    # Journal abbreviations in the eOn and PLUMED citations.
-    "--ignore-words-list=equil,Mater,Commun",
+    # Journal abbreviations in the citations.
+    "--ignore-words-list=equil,Mater,Commun,Numer",
   ] },
 ]
 repo = "https://github.com/codespell-project/codespell"
