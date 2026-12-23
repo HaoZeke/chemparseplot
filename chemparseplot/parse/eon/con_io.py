@@ -630,8 +630,10 @@ def write_atoms_as_con(
 ) -> Path:
     """Convert ASE ``Atoms`` that were never a ``ConFrame`` and write CON.
 
-    Optional *energies* (eV) are attached per frame with
-    :func:`frame_with_energy`. ``from_ase`` drops displacements and spreads.
+    Optional *energies* (eV) hold one entry per structure, None for a frame
+    without an energy, and are attached with :func:`frame_with_energy`. A
+    list of another length raises ``ValueError``.
+    ``from_ase`` drops displacements and spreads.
     ASE tags become atom ids only when they are distinct and non-negative;
     otherwise ids are sequential. Two atoms of one symbol whose masses
     disagree past the reader tolerance fail at ``build``. Precision is
@@ -639,10 +641,13 @@ def write_atoms_as_con(
     multi-frame file re-parses.
     """
     readcon = _readcon()
+    if energies is not None and len(energies) != len(atoms_list):
+        msg = f"{len(energies)} energies for {len(atoms_list)} structures"
+        raise ValueError(msg)
     frames = []
     for idx, atoms in enumerate(atoms_list):
         frame = readcon.ConFrame.from_ase(atoms)
-        if energies is not None and idx < len(energies) and energies[idx] is not None:
+        if energies is not None and energies[idx] is not None:
             frame = frame_with_energy(frame, float(energies[idx]))
         set_index = getattr(frame, "set_frame_index", None)
         if callable(set_index):
