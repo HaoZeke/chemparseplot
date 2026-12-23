@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-from rgsafemath import blue_norm2
 
 from chemparseplot import please_cite
-from chemparseplot._geometry import pairwise_distances
+from chemparseplot._geometry import pairwise_distances, rigid_fit
+from chemparseplot._numerics import blue_norm2
 
 WBO_COLUMNS = 3
 MIN_BOND_CHANGE_A = 0.25
@@ -28,8 +28,6 @@ def align_reaction(atoms_list, reference=1, *, weights=None):
     Added ``weights``.
     ```
     """
-    from ase.build import minimize_rotation_and_translation  # noqa: PLC0415
-
     if weights not in (None, "mass"):
         msg = f"Unknown alignment weights {weights!r}; use None or 'mass'"
         raise ValueError(msg)
@@ -46,13 +44,8 @@ def align_reaction(atoms_list, reference=1, *, weights=None):
             raise ValueError(msg)
         frame = atoms.copy()
         frame.pbc = False
-        if weights == "mass":
-            frame.positions = _weighted_fit(
-                ref.positions, frame.positions, ref.get_masses()
-            )
-        else:
-            minimize_rotation_and_translation(ref, frame)
-        frame.positions = frame.positions @ axes.T
+        masses = ref.get_masses() if weights == "mass" else None
+        frame.positions = rigid_fit(frame.positions, ref.positions, masses) @ axes.T
         if not np.allclose(
             pairwise_distances(atoms.positions),
             pairwise_distances(frame.positions),
@@ -63,22 +56,6 @@ def align_reaction(atoms_list, reference=1, *, weights=None):
             raise ValueError(msg)
         result.append(frame)
     return result
-
-
-def _weighted_fit(target, positions, weights):
-    """Proper rotation and translation of ``positions`` onto ``target`` (Kabsch).
-
-    The weighted centroids coincide afterwards and the weighted squared
-    deviation is least among proper rotations.
-    """
-    w = np.asarray(weights, dtype=float)[:, None]
-    centre_t = (w * target).sum(axis=0) / w.sum()
-    centre_p = (w * positions).sum(axis=0) / w.sum()
-    covariance = (w * (positions - centre_p)).T @ (target - centre_t)
-    left, _, right = np.linalg.svd(covariance)
-    sign = np.sign(np.linalg.det(left @ right)) or 1.0
-    rotation = left @ np.diag([1.0, 1.0, sign]) @ right
-    return (positions - centre_p) @ rotation + centre_t
 
 
 def read_wbo(path, natoms):

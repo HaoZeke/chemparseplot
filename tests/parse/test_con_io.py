@@ -93,7 +93,7 @@ def test_frame_with_energy_requires_set_energy(tmp_path: Path):
     original = con_io_mod._readcon
     con_io_mod._readcon = lambda: fake_readcon
     try:
-        with pytest.raises(ImportError, match=r"readcon>=0\.17\.1"):
+        with pytest.raises(ImportError, match=r"readcon>=0\.25\.0"):
             frame_with_energy(frame, 9.25)
     finally:
         con_io_mod._readcon = original
@@ -148,6 +148,22 @@ def test_write_atoms_as_con_multi_frame_partial_energies(tmp_path: Path):
         energies=[2.25],
     )
     assert read_con_frames(single)[0].energy == pytest.approx(2.25)
+
+
+@pytest.mark.parametrize("energies", [[1.0], [1.0, 2.0, 3.0], []])
+def test_write_atoms_as_con_refuses_energies_of_other_structures(tmp_path, energies):
+    atoms = Atoms("H", positions=[[0.0, 0.0, 1.5]], cell=[10, 10, 10], pbc=True)
+    out = tmp_path / "atoms.con"
+    with pytest.raises(ValueError, match=f"{len(energies)} energies for 2 structures"):
+        write_atoms_as_con(out, [atoms, atoms], energies=energies)
+    assert not out.exists()
+
+
+def test_write_atoms_as_con_leaves_out_an_energy_of_none(tmp_path: Path):
+    atoms = Atoms("H", positions=[[0.0, 0.0, 1.5]], cell=[10, 10, 10], pbc=True)
+    out = tmp_path / "atoms.con"
+    write_atoms_as_con(out, [atoms, atoms], energies=[None, -3.5])
+    assert [frame.energy for frame in read_con_frames(out)] == [None, -3.5]
 
 
 def test_write_atoms_as_con_without_energies(tmp_path: Path):

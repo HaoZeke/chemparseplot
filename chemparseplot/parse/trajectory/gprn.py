@@ -21,10 +21,12 @@ from chemparseplot.parse.trajectory.band_h5 import (
     GP_TRACE_SCHEMA,
     GPRIDGE,
     NebBand,
+    _dimension,
     _h5py,
     _numeric_keys,
     _resolve_structure,
     _schema,
+    _values,
     read_band,
 )
 from chemparseplot.parse.trajectory.hdf5 import (
@@ -64,25 +66,6 @@ def load_gprn_result(h5_file: str | Path) -> TrajectoryNebResult:
 def gprn_result_to_profile_dat(h5_file: str | Path) -> np.ndarray:
     """Return image index, distance, energy, parallel force and error placeholder."""
     return _path_to_profile_dat(load_gprn_result(h5_file).path)
-
-
-def _values(group, field, size=None) -> np.ndarray:
-    if field not in group:
-        msg = f"{group.name} is missing {field}"
-        raise ValueError(msg)
-    values = np.asarray(group[field], dtype=float).reshape(-1)
-    if (size is not None and values.size != size) or not np.isfinite(values).all():
-        msg = f"{group.name}/{field} needs {size} finite values"
-        raise ValueError(msg)
-    return values
-
-
-def _dimension(group, field) -> int:
-    value = _values(group, field, 1).item()
-    if not value.is_integer() or value < 1:
-        msg = f"{group.name}/{field} must be a positive integer"
-        raise ValueError(msg)
-    return int(value)
 
 
 def _trace_band(step) -> NebBand:

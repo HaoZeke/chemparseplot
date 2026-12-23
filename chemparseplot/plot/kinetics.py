@@ -12,16 +12,23 @@ def plot_arrhenius(ax, temperature, log10_rate_per_second, **kwargs):
     """Plot base-ten log rates against inverse temperature on an existing axis.
 
     Temperature is a quantity convertible to kelvin. Passing log rates avoids
-    exponentiating very small tunneling rates. Matplotlib style arguments are
-    forwarded to the curve, including marker styles for reference measurements.
+    exponentiating very small tunneling rates. They are pure numbers, taken from
+    rates in inverse seconds, so a quantity that still has a unit is refused.
+    Matplotlib style arguments are forwarded to the curve, including marker
+    styles for reference measurements.
     """
     kelvin = np.asarray(temperature.to("kelvin").magnitude, dtype=float)
+    if hasattr(log10_rate_per_second, "to"):
+        log10_rate_per_second = log10_rate_per_second.to("").magnitude
     rates = np.asarray(log10_rate_per_second, dtype=float)
     if kelvin.ndim != 1 or kelvin.shape != rates.shape:
         msg = "temperatures and log rates must be matching one-dimensional arrays"
         raise ValueError(msg)
     if np.any(~np.isfinite(kelvin)) or np.any(kelvin <= 0):
         msg = "temperatures must be positive and finite"
+        raise ValueError(msg)
+    if not np.isfinite(rates).all():
+        msg = "log rates must be finite"
         raise ValueError(msg)
     (curve,) = ax.plot(1000 / kelvin, rates, **kwargs)
     ax.set_xlabel(r"$1000\,\mathrm{K}/T$")

@@ -187,6 +187,7 @@ Dataclass containing the full trajectory:
 | =initial_atoms= | =Atoms= | Starting structure (=reactant.con= or =pos.con=) |
 | =saddle_atoms= | =Atoms= or =None= | Saddle point (=saddle.con=) |
 | =mode_vector= | =np.ndarray= or =None= | Eigenvector (=mode.dat=) |
+| =iteration_modes= | =dict[int, np.ndarray]= | Eigenvector after each iteration of =dat_df= that has a =mode_NNN.dat=, by iteration |
 
 ** =load_dimer_trajectory(job_dir) -> DimerTrajectoryData=
 

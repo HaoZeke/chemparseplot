@@ -49,8 +49,10 @@ compare different paths between the same endpoints.
 ** Draw the plane
 
 Give each image two coordinates, its root mean square distance (RMSD)
-from the reactant and from the product. Fit a proper rotation after
-centering the atoms. The atom order is consistent in this example.
+from the reactant and from the product. =native_rmsd= centres the
+atoms and fits a proper rotation first. Periodic frames keep their
+orientation, so the block declares this molecule isolated. The atom
+order is consistent in this example.
 For a path with permuted atoms, establish their correspondence first.
 
 #+begin_export rst
@@ -71,23 +73,14 @@ For the gradient fit use =JAX_ENABLE_X64=True= when starting Python.
 from pathlib import Path
 import numpy as np
 from chemparseplot.parse.eon.con_io import read_con_as_ase
+from chemparseplot.parse.eon.neb_history import native_rmsd
 
 data = Path('docs/orgmode/tutorials/data/diels_alder')
 band = read_con_as_ase(data / "neb_path_014.con")
-xyz = np.array([a.get_positions() for a in band])
-xyz -= xyz.mean(axis=1, keepdims=True)
-
-
-def rmsd(reference):
-    # Fit a proper rotation with the same atom order in every image.
-    u, _, vt = np.linalg.svd(xyz.transpose(0, 2, 1) @ reference)
-    u[:, :, -1] *= np.linalg.det(u @ vt)[:, None]
-    error = xyz @ u @ vt - reference
-    return np.sqrt(np.mean(np.sum(error**2, axis=2), axis=1))
-
-
+for atoms in band:
+    atoms.pbc = False
+r, p = native_rmsd(band, (band[0], band[-1]))
 image, length, energy, force = np.loadtxt(data / "neb_014.dat", skiprows=1, unpack=True)
-r, p = rmsd(xyz[0]), rmsd(xyz[-1])
 #+end_src
 
 The distance travelled on a projection can differ from the length

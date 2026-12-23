@@ -16,9 +16,9 @@ from typing import Literal
 import numpy as np
 from ase import Atoms
 from ase.io import read as ase_read
-from rgsafemath import blue_norm2, dot2
 
 from chemparseplot._geometry import path_distance
+from chemparseplot._numerics import blue_norm2, dot2
 from chemparseplot.parse.neb_utils import (
     calculate_landscape_coords,
     compute_synthetic_gradients,

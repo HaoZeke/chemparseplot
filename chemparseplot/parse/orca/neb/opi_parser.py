@@ -31,8 +31,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
-from rgsafemath import blue_norm2
 
+from chemparseplot._numerics import blue_norm2
 from chemparseplot.parse.orca._opi import get_opi_output_class, opi_available
 from chemparseplot.parse.types import OrcaNebResult
 from chemparseplot.units import Q_, convert_energy_magnitude

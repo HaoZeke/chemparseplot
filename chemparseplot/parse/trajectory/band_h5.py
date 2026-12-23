@@ -58,10 +58,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
-from rgsafemath import angle_rad
 
 from chemparseplot import please_cite
 from chemparseplot._geometry import path_distance, row_norms
+from chemparseplot._numerics import angle_rad
 
 log = logging.getLogger(__name__)
 
@@ -141,8 +141,8 @@ class Observations:
     """Oracle evaluations: one row per evaluated configuration.
 
     ``positions`` and ``gradients`` have shape ``(n_rows, natoms, 3)`` and
-    ``energies`` shape ``(n_rows,)``. A row whose energy the writer did not
-    record holds NaN.
+    ``energies`` shape ``(n_rows,)``. A row whose energy or gradient the writer
+    did not record holds NaN there.
     """
 
     positions: np.ndarray
@@ -230,29 +230,6 @@ def detect_layout(path: str | Path) -> str:
 # --- Structure discovery ----------------------------------------------------
 
 
-def _cell_from_lengths_angles(lengths, angles) -> np.ndarray:
-    a, b, c = (float(x) for x in lengths)
-    al, be, ga = (math.radians(float(x)) for x in angles)
-    sin_ga = math.sin(ga)
-    if not math.isfinite(a * b * c) or min(a, b, c) <= 0.0:
-        msg = "cell lengths must be finite and positive"
-        raise ValueError(msg)
-    if not math.isfinite(sin_ga) or abs(sin_ga) <= 1e-12:  # noqa: PLR2004
-        msg = "cell angles do not define a volume"
-        raise ValueError(msg)
-    va = np.array([a, 0.0, 0.0])
-    vb = np.array([b * math.cos(ga), b * sin_ga, 0.0])
-    cx = c * math.cos(be)
-    cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / sin_ga
-    rest = c * c - cx * cx - cy * cy
-    scale = max(c * c, 1.0)
-    if not math.isfinite(rest) or rest < -1e-6 * scale:
-        msg = "cell lengths and angles are not a consistent lattice"
-        raise ValueError(msg)
-    cz = math.sqrt(max(rest, 0.0))
-    return np.array([va, vb, [cx, cy, cz]])
-
-
 def _lengths_angles(cell: np.ndarray) -> tuple[list[float], list[float]]:
     cell = np.asarray(cell, dtype=float).reshape(3, 3)
     lengths = row_norms(cell)
@@ -271,6 +248,8 @@ def _structure_from_frame(frame) -> tuple[np.ndarray, np.ndarray | None]:
     """Atomic numbers in the writer's order (atom ids) and the cell of a frame."""
     import readcon
 
+    from chemparseplot.parse.eon.con_io import frame_cell_angstrom
+
     atoms = list(frame.atoms)
     z = np.array([readcon.symbol_to_atomic_number(a.symbol) for a in atoms], dtype=int)
     ids = np.array([int(a.atom_id) for a in atoms])
@@ -278,15 +257,7 @@ def _structure_from_frame(frame) -> tuple[np.ndarray, np.ndarray | None]:
         ordered = np.empty_like(z)
         ordered[ids] = z
         z = ordered
-    meta = getattr(frame, "metadata", None)
-    pbc = meta.get("pbc") if hasattr(meta, "get") else None
-    if pbc is not None and list(pbc) == [False, False, False]:
-        return z, None
-    # A free gprn molecule has three zero box lengths in its CON sidecar.
-    # A partially specified or explicitly periodic box is still a lattice.
-    if pbc is None and np.array_equal(frame.cell, np.zeros(3)):
-        return z, None
-    return z, _cell_from_lengths_angles(frame.cell, frame.angles)
+    return z, frame_cell_angstrom(frame)
 
 
 def discover_structure(
@@ -343,15 +314,20 @@ def _resolve_structure(h5_file, natoms, *, atomic_numbers, cell, file_z, file_ce
             if c is None and file_z is None:
                 # A cell found beside a file that has no metadata belongs to it.
                 c = found[1]
+    return _checked_structure(h5_file, natoms, z, c)
+
+
+def _checked_structure(source, natoms, z, cell):
+    """One atomic number for each atom, and the lattice vectors as rows."""
     if z is not None:
         z = np.asarray(z, dtype=int).reshape(-1)
         if z.size != natoms:
-            msg = f"{z.size} atomic numbers for {natoms} atoms in {h5_file}"
+            msg = f"{z.size} atomic numbers for {natoms} atoms in {source}"
             raise ValueError(msg)
-    if c is not None:
-        c = np.asarray(c, dtype=float)
-        c = np.diag(c) if c.shape == (3,) else c.reshape(3, 3)
-    return z, c
+    if cell is not None:
+        cell = np.asarray(cell, dtype=float)
+        cell = np.diag(cell) if cell.shape == (3,) else cell.reshape(3, 3)
+    return z, cell
 
 
 # --- Readers ----------------------------------------------------------------
@@ -360,6 +336,29 @@ def _resolve_structure(h5_file, natoms, *, atomic_numbers, cell, file_z, file_ce
 def _scalar(ds) -> Any:
     value = np.asarray(ds[()])
     return value.reshape(-1)[0].item() if value.size == 1 else value
+
+
+def _stored(group, field) -> np.ndarray:
+    if field not in group:
+        msg = f"{group.name} is missing {field}"
+        raise ValueError(msg)
+    return np.asarray(group[field], dtype=float)
+
+
+def _values(group, field, size) -> np.ndarray:
+    values = _stored(group, field).reshape(-1)
+    if values.size != size or not np.isfinite(values).all():
+        msg = f"{group.name}/{field} needs {size} finite values"
+        raise ValueError(msg)
+    return values
+
+
+def _dimension(group, field, least=1) -> int:
+    value = _values(group, field, 1).item()
+    if not value.is_integer() or value < least:
+        msg = f"{group.name}/{field} must be an integer of at least {least}"
+        raise ValueError(msg)
+    return int(value)
 
 
 def _read_chemgp_band(f) -> tuple[dict, np.ndarray | None, np.ndarray | None]:
@@ -533,6 +532,42 @@ def read_band(
     return band
 
 
+def _has_training(h5_file) -> bool:
+    with _h5py().File(h5_file, "r") as f:
+        return "training" in f
+
+
+def _read_training(group) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Positions, energies and gradients of a ``/training`` group by row.
+
+    A matrix of positions has one row per evaluation, flat arrays have
+    ``dof`` values per row. ``n_rows`` tells how many rows are in use.
+    """
+    positions, energies = _stored(group, "positions"), _stored(group, "energies")
+    matrix = positions.ndim == _MATRIX_NDIM
+    dof = positions.shape[1] if matrix else _dimension(group, "dof")
+    gradients = (
+        _stored(group, "gradients")
+        if "gradients" in group
+        else np.full(positions.shape, np.nan)
+    )
+    if not dof or dof % _CARTESIAN or positions.size % dof or gradients.size % dof:
+        msg = f"{group.name} needs whole rows of Cartesian coordinates"
+        raise ValueError(msg)
+    shape = (-1, dof // _CARTESIAN, _CARTESIAN)
+    table = (positions.reshape(shape), energies.reshape(-1), gradients.reshape(shape))
+    held = [len(values) for values in table]
+    rows = _dimension(group, "n_rows", least=0) if "n_rows" in group else max(held)
+    if rows > min(held):
+        msg = f"{group.name} holds only {min(held)} of its {rows} evaluations"
+        raise ValueError(msg)
+    positions, energies, gradients = (values[:rows] for values in table)
+    if not np.isfinite(positions).all():
+        msg = f"{group.name}/positions needs finite values"
+        raise ValueError(msg)
+    return positions, energies, gradients
+
+
 def read_observations(
     h5_file: str | Path,
     *,
@@ -546,7 +581,8 @@ def read_observations(
     training set), or an HDF5 file with ``/training`` (gpridge ``--full-h5``
     as 2-D rows, older gpridge ``band.h5`` as flat rows).
 
-    :raises ValueError: for an HDF5 file without ``/training``.
+    :raises ValueError: for an HDF5 file without ``/training``, and for arrays
+        that do not hold every row or every atom.
     """
     if _is_readcon_path(h5_file):
         return _read_archive_observations(
@@ -556,15 +592,7 @@ def read_observations(
         if "training" not in f:
             msg = f"{h5_file} has no /training group of oracle evaluations"
             raise ValueError(msg)
-        t = f["training"]
-        if t["positions"].ndim == _MATRIX_NDIM:
-            n_rows, dof = t["positions"].shape
-        else:
-            dof = int(_scalar(t["dof"]))
-            n_rows = int(_scalar(t["n_rows"]))
-        positions = np.asarray(t["positions"], dtype=float).reshape(-1, dof)[:n_rows]
-        gradients = np.asarray(t["gradients"], dtype=float).reshape(-1, dof)[:n_rows]
-        energies = np.asarray(t["energies"], dtype=float).reshape(-1)[:n_rows]
+        positions, energies, gradients = _read_training(f["training"])
         file_z = file_cell = None
         if "metadata" in f:
             meta = f["metadata"]
@@ -572,19 +600,18 @@ def read_observations(
                 np.asarray(meta["atomic_numbers"]) if "atomic_numbers" in meta else None
             )
             file_cell = np.asarray(meta["cell"]) if "cell" in meta else None
-    natoms = dof // 3
     z, c = _resolve_structure(
         h5_file,
-        natoms,
+        positions.shape[1],
         atomic_numbers=atomic_numbers,
         cell=cell,
         file_z=file_z,
         file_cell=file_cell,
     )
     return Observations(
-        positions=positions.reshape(n_rows, natoms, 3),
+        positions=positions,
         energies=energies,
-        gradients=gradients.reshape(n_rows, natoms, 3),
+        gradients=gradients,
         atomic_numbers=z,
         cell=c,
     )
@@ -605,7 +632,14 @@ def _file_order(frame) -> np.ndarray:
 
 
 def _read_readcon_band(path, *, atomic_numbers=None, cell=None) -> NebBand:
-    from chemparseplot.parse.eon.con_io import read_con_frames, read_corpus_trajectory
+    from chemparseplot.parse.eon.con_io import (
+        frame_cell_angstrom,
+        frame_energy_ev,
+        frame_forces_ev_angstrom,
+        frame_positions_angstrom,
+        read_con_frames,
+        read_corpus_trajectory,
+    )
 
     readcon = _readcon()
     p = Path(path)
@@ -630,35 +664,32 @@ def _read_readcon_band(path, *, atomic_numbers=None, cell=None) -> NebBand:
     have_forces = True
     for frame in frames:
         rows = _file_order(frame)
-        positions.append(np.asarray(frame.coords_array())[rows])
-        forces = frame.forces_array() if frame.has_forces else None
+        positions.append(frame_positions_angstrom(frame)[rows])
+        forces = frame_forces_ev_angstrom(frame)
         if forces is None:
             have_forces = False
         else:
-            gradients.append(sign * np.asarray(forces)[rows])
-        energy = frame.metadata.get("energy")
-        energies.append(np.nan if energy is None else float(energy))
+            gradients.append(sign * forces[rows])
+        energy = frame_energy_ev(frame)
+        energies.append(np.nan if energy is None else energy)
     atoms = [frames[0].atoms[i] for i in order]
     z = np.array([readcon.symbol_to_atomic_number(a.symbol) for a in atoms], dtype=int)
     moving = np.array([not a.is_fixed for a in atoms], dtype=bool)
     summary = dict(traj_meta or {})
     summary.update(frames[0].metadata.get("neb_summary") or {})
-    meta0 = frames[0].metadata
-    file_cell = None
-    if list(meta0.get("pbc", [True, True, True])) != [False, False, False]:
-        file_cell = _cell_from_lengths_angles(frames[0].cell, frames[0].angles)
-    if atomic_numbers is not None:
-        z = np.asarray(atomic_numbers, dtype=int).reshape(-1)
-    if cell is not None:
-        c = np.asarray(cell, dtype=float)
-        file_cell = np.diag(c) if c.shape == (3,) else c.reshape(3, 3)
+    z, c = _checked_structure(
+        path,
+        len(atoms),
+        z if atomic_numbers is None else atomic_numbers,
+        frame_cell_angstrom(frames[0]) if cell is None else cell,
+    )
     return NebBand(
         layout=READCON,
         positions=np.stack(positions),
         energies=np.array(energies),
         gradients=np.stack(gradients) if have_forces else None,
         atomic_numbers=z,
-        cell=file_cell,
+        cell=c,
         summary=summary,
         moving=moving,
     )
@@ -668,16 +699,17 @@ def _read_archive_observations(path, *, atomic_numbers=None, cell=None) -> Obser
     from chemparseplot.parse.eon.con_io import read_observation_rows
 
     rows = read_observation_rows(path)
-    z = rows["atomic_numbers"] if atomic_numbers is None else atomic_numbers
-    c = rows["cell"]
-    if cell is not None:
-        c = np.asarray(cell, dtype=float)
-        c = np.diag(c) if c.shape == (3,) else c.reshape(3, 3)
+    z, c = _checked_structure(
+        path,
+        rows["positions"].shape[1],
+        rows["atomic_numbers"] if atomic_numbers is None else atomic_numbers,
+        rows["cell"] if cell is None else cell,
+    )
     return Observations(
         positions=rows["positions"],
         energies=rows["energies"],
         gradients=-rows["forces"],
-        atomic_numbers=None if z is None else np.asarray(z, dtype=int),
+        atomic_numbers=z,
         cell=c,
     )
 
@@ -717,8 +749,12 @@ def _frame(readcon, positions, forces, *, energy, z, cell, metadata, moving=None
         meta["pbc"] = [False, False, False]
     else:
         lengths, angles = _lengths_angles(cell)
+        # Lengths and angles lose the orientation that belongs to the positions.
+        meta["lattice_vectors"] = np.asarray(cell, dtype=float).reshape(3, 3).tolist()
     if energy is not None and np.isfinite(energy):
         meta["energy"] = float(energy)
+    if forces is not None and np.isnan(forces).all():
+        forces = None  # not measured, so the frame gets no forces section
     meta.setdefault("units", {"energy": "eV", "length": "angstrom"})
     atoms = []
     for i in range(natoms):
@@ -879,8 +915,8 @@ def write_observation_archive(obs: Observations, directory: str | Path) -> int:
     ``directory`` is the archive directory (``observations.rdb`` is created
     inside it), as gpridge's ``--gp-observation-archive`` writes it, so
     ``readcon_db.ArchiveReader(directory)`` reads the rows back in caller atom
-    order. Rows without an energy are skipped. The archive stores an
-    orthorhombic box: a non-orthorhombic cell raises ``ValueError`` and a
+    order. Rows without an energy or without forces are skipped. The archive
+    stores an orthorhombic box: a non-orthorhombic cell raises ``ValueError`` and a
     free molecule gets a box around every row with 10 angstrom padding.
 
     :return: the number of rows written.
@@ -902,9 +938,11 @@ def write_observation_archive(obs: Observations, directory: str | Path) -> int:
             msg = "the observation archive stores an orthorhombic box only"
             raise ValueError(msg)
         box = [float(x) for x in np.diag(cell)]
-    keep = np.isfinite(obs.energies)
+    keep = np.isfinite(obs.energies) & np.isfinite(obs.gradients).all(axis=(1, 2))
     if not keep.all():
-        log.warning("Skipping %d observations without an energy", int((~keep).sum()))
+        log.warning(
+            "Skipping %d observations without an energy or forces", int((~keep).sum())
+        )
     archive = observation_archive_writer(directory, obs.atomic_numbers, box)
     try:
         forces = obs.forces
@@ -925,14 +963,17 @@ def write_observation_archive(obs: Observations, directory: str | Path) -> int:
 
 
 def path_coordinates(band: NebBand) -> tuple[np.ndarray, np.ndarray]:
-    """Cumulative distance and parallel force (improved tangent) of a band."""
+    """Cumulative distance and parallel force (improved tangent) of a band.
+
+    The forces of a band without gradients are NaN.
+    """
     from chemparseplot.parse.trajectory.neb import compute_tangent_force
 
     n = band.n_images
     flat = band.positions.reshape(n, -1)
     rxn_coord = path_distance(flat)
     if band.gradients is None:
-        return rxn_coord, np.zeros(n)
+        return rxn_coord, np.full(n, np.nan)
 
     class _Image:  # the attributes compute_tangent_force reads
         calc = None
@@ -1125,11 +1166,6 @@ def convert_layout(
         raise ValueError(msg)
     band = read_band(src, atomic_numbers=atomic_numbers, cell=cell)
     obs = None
-    if not _is_readcon_path(src):
-        with _h5py().File(src, "r") as f:
-            has_training = "training" in f
-        if has_training:
-            obs = read_observations(
-                src, atomic_numbers=band.atomic_numbers, cell=band.cell
-            )
+    if not _is_readcon_path(src) and _has_training(src):
+        obs = read_observations(src, atomic_numbers=band.atomic_numbers, cell=band.cell)
     return write_band_h5(band, dst, layout=to, observations=obs)

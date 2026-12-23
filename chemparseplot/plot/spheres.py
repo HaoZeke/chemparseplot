@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import numpy as np
 from matplotlib.colors import to_rgba_array
-from rgsafemath import blue_norm2, blue_norm2_rows
 
 from chemparseplot import please_cite
+from chemparseplot._numerics import blue_norm2, blue_norm2_rows
 
 
 def _draw_sticks(centers, radii, palette, pairs, radius, pixels, zbuffer, key, half):

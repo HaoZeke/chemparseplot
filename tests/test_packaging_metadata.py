@@ -12,8 +12,8 @@ def test_readcon_spec_three_floor_is_declared_for_reader_extras():
     metadata = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     extras = metadata["project"]["optional-dependencies"]
 
-    assert "readcon>=0.17.1" in extras["neb"]
-    assert "readcon>=0.17.1" in extras["test"]
+    assert "readcon>=0.25.0" in extras["neb"]
+    assert "readcon>=0.25.0" in extras["test"]
 
 
 def test_built_wheel_preserves_readcon_floor(tmp_path):
@@ -22,11 +22,11 @@ def test_built_wheel_preserves_readcon_floor(tmp_path):
 Name: chemparseplot
 Version: 1.16.0
 Provides-Extra: all
-Requires-Dist: readcon>=0.17.1; extra == 'all'
+Requires-Dist: readcon>=0.25.0; extra == 'all'
 Provides-Extra: neb
-Requires-Dist: readcon>=0.17.1; extra == 'neb'
+Requires-Dist: readcon>=0.25.0; extra == 'neb'
 Provides-Extra: test
-Requires-Dist: readcon>=0.17.1; extra == 'test'
+Requires-Dist: readcon>=0.25.0; extra == 'test'
 """
     with ZipFile(wheel, "w") as archive:
         archive.writestr("chemparseplot-1.16.0.dist-info/METADATA", metadata)
@@ -40,7 +40,7 @@ def test_built_wheel_rejects_old_readcon_floor(tmp_path):
 Name: chemparseplot
 Version: 1.16.0
 Provides-Extra: all
-Requires-Dist: readcon>=0.17.1; extra == 'all'
+Requires-Dist: readcon>=0.25.0; extra == 'all'
 Provides-Extra: neb
 Requires-Dist: readcon>=0.14.7; extra == 'neb'
 Provides-Extra: test
@@ -49,5 +49,5 @@ Requires-Dist: readcon>=0.14.7; extra == 'test'
     with ZipFile(wheel, "w") as archive:
         archive.writestr("chemparseplot-1.16.0.dist-info/METADATA", metadata)
 
-    with pytest.raises(ValueError, match=r"readcon>=0\.17\.1"):
+    with pytest.raises(ValueError, match=r"readcon>=0\.25\.0"):
         check_wheel_metadata(wheel)

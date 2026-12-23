@@ -27,9 +27,9 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
-from rgsafemath import blue_norm2
 
 from chemparseplot._geometry import pairwise_distances
+from chemparseplot._numerics import blue_norm2
 from chemparseplot.plot.theme import RUHI_THEME
 
 ARM_MARKERS = ["o", "^", "s", "P", "X"]

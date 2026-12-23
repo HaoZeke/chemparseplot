@@ -6,7 +6,7 @@
 All ``.con`` / ``.convel`` I/O in chemparseplot goes through this module.
 ``readcon`` stays an optional extra (``chemparseplot[neb]``). Import errors
 surface only when these helpers are called. Writers omit precision and leave
-canonical off, which is RoundTrip on ``readcon>=0.17.1``. Corpus selection
+canonical off, which is RoundTrip on ``readcon>=0.25.0``. Corpus selection
 opens stores read-only and decodes selected frames as they are consumed.
 
 ```{versionadded} 1.8.1
@@ -23,11 +23,16 @@ from typing import Any
 import numpy as np
 
 from chemparseplot import please_cite
+from chemparseplot._geometry import row_norms
 
 __all__ = [
     "CON_SUFFIXES",
     "find_job_corpus",
+    "frame_cell_angstrom",
     "frame_energy_ev",
+    "frame_force_scale",
+    "frame_forces_ev_angstrom",
+    "frame_masses_amu",
     "frame_positions_angstrom",
     "frame_unit_scales",
     "frame_with_energy",
@@ -51,9 +56,13 @@ __all__ = [
 
 CON_SUFFIXES = (".con", ".convel")
 
+# Volume over the product of the edge lengths. The rounding error of that
+# quotient is about 1e-15.
+_FLAT_CELL = 1e-12
+
 _READCON_HINT = (
     "readcon is required for CON I/O. Install with: "
-    "pip install 'chemparseplot[neb]' (readcon>=0.17.1)"
+    "pip install 'chemparseplot[neb]' (readcon>=0.25.0)"
 )
 
 
@@ -321,6 +330,37 @@ def frame_unit_scales(frame: Any) -> tuple[float, float]:
     )
 
 
+def frame_force_scale(frame: Any) -> float:
+    """Factor converting a stored force to eV/Å.
+
+    A frame that declares no force unit stores forces in its energy unit
+    divided by its length unit.
+    """
+    unit = _units(frame).get("force")
+    if unit is not None:
+        return _unit_factor(unit, "eV/angstrom")
+    length_scale, energy_scale = frame_unit_scales(frame)
+    if not length_scale:
+        msg = "length unit scale must be nonzero"
+        raise ValueError(msg)
+    return energy_scale / length_scale
+
+
+def frame_forces_ev_angstrom(frame: Any) -> np.ndarray | None:
+    """Return the stored forces in eV/Å, or None without a forces section."""
+    forces = frame.forces_array()
+    if forces is None:
+        return None
+    return np.asarray(forces, dtype=float) * frame_force_scale(frame)
+
+
+def frame_masses_amu(frame: Any) -> np.ndarray:
+    """Return atomic masses in amu using the declared mass unit."""
+    source = _units(frame).get("mass", "amu")
+    masses = np.array([atom.mass for atom in frame.atoms], dtype=float)
+    return masses * _unit_factor(source, "amu")
+
+
 def read_corpus_trajectory(
     path: str | Path, trajectory: int | None = None
 ) -> tuple[list[Any], dict[str, Any] | None]:
@@ -354,9 +394,10 @@ def read_corpus_trajectory(
 def read_observation_rows(directory: str | Path) -> dict[str, Any]:
     """Every observation of an archive as arrays in the writer's atom order.
 
-    Returns ``positions`` and ``forces`` of shape ``(n, natoms, 3)``,
-    ``energies`` (NaN where a row has none), ``atomic_numbers`` and ``cell``
-    (``(3, 3)`` from the first row). *directory* is the archive directory or
+    Returns ``positions`` (Å) and ``forces`` (eV/Å) of shape ``(n, natoms, 3)``,
+    ``energies`` (eV), ``atomic_numbers`` and ``cell``: the lattice vectors (Å)
+    of the first row, or ``None`` for a free molecule. A row without an energy
+    or without forces holds NaN there. *directory* is the archive directory or
     its ``observations.rdb``.
 
     ```{versionadded} 1.15.0
@@ -372,19 +413,20 @@ def read_observation_rows(directory: str | Path) -> dict[str, Any]:
         for obs in reader:
             order = obs.caller_order
             frame = obs.frame
-            positions.append(np.asarray(frame.coords_array())[order])
-            frc = frame.forces_array()
+            positions.append(frame_positions_angstrom(frame)[order])
+            frc = frame_forces_ev_angstrom(frame)
             forces.append(
-                np.zeros_like(positions[-1]) if frc is None else np.asarray(frc)[order]
+                np.full_like(positions[-1], np.nan) if frc is None else frc[order]
             )
-            energies.append(np.nan if obs.energy is None else float(obs.energy))
+            energy = np.nan if obs.energy is None else float(obs.energy)
+            energies.append(energy * frame_unit_scales(frame)[1])
             if z is None:
                 atoms = list(frame.atoms)
                 z = np.array(
                     [readcon.symbol_to_atomic_number(atoms[i].symbol) for i in order],
                     dtype=int,
                 )
-                cell = _lattice(frame.cell, frame.angles)
+                cell = frame_cell_angstrom(frame)
     if not positions:
         msg = f"observation archive {directory} is empty"
         raise ValueError(msg)
@@ -395,32 +437,6 @@ def read_observation_rows(directory: str | Path) -> dict[str, Any]:
         "atomic_numbers": z,
         "cell": cell,
     }
-
-
-def _lattice(lengths: Sequence[float], angles: Sequence[float]) -> np.ndarray:
-    import math
-
-    a, b, c = (float(x) for x in lengths)
-    al, be, ga = (math.radians(float(x)) for x in angles)
-    sg = math.sin(ga)
-    finite = all(math.isfinite(v) for v in (a, b, c, al, be, ga, sg))
-    if not finite or abs(sg) < 1e-12:  # noqa: PLR2004
-        msg = "cell angle gamma is degenerate or a length/angle is not finite"
-        raise ValueError(msg)
-    cx = c * math.cos(be)
-    cy = c * (math.cos(al) - math.cos(be) * math.cos(ga)) / sg
-    rest = c * c - cx * cx - cy * cy
-    scale = max(c * c, 1.0)
-    if not math.isfinite(rest) or rest < -1e-6 * scale:
-        msg = "cell lengths and angles are not a consistent lattice"
-        raise ValueError(msg)
-    return np.array(
-        [
-            [a, 0.0, 0.0],
-            [b * math.cos(ga), b * math.sin(ga), 0.0],
-            [cx, cy, math.sqrt(max(rest, 0.0))],
-        ]
-    )
 
 
 def _units(frame: Any):
@@ -482,6 +498,27 @@ def frame_positions_angstrom(frame: Any) -> np.ndarray:
     """Return Cartesian positions in Angstrom using the declared length unit."""
     source = _units(frame).get("length", "angstrom")
     return np.asarray(frame.xyz, dtype=float) * _unit_factor(source, "angstrom")
+
+
+def frame_cell_angstrom(frame: Any) -> np.ndarray | None:
+    """Return the lattice vectors as rows in Angstrom, or None without a lattice.
+
+    A stored ``lattice_vectors`` matrix keeps the orientation that belongs to the
+    positions. It takes precedence over the lengths and angles, which put the
+    first vector along x. A frame has no lattice when ``pbc`` is false on every
+    axis, or when it has neither key and three zero lengths.
+    """
+    metadata = frame.metadata
+    periodic = metadata.get("pbc")
+    if periodic is None and metadata.get("lattice_vectors") is None:
+        periodic = frame.cell
+    if periodic is not None and not any(periodic):
+        return None
+    cell = np.asarray(frame.cell_matrix, dtype=float) * frame_unit_scales(frame)[0]
+    if not abs(np.linalg.det(cell)) > _FLAT_CELL * np.prod(row_norms(cell)):
+        msg = f"cell {frame.cell} with angles {frame.angles} encloses no volume"
+        raise ValueError(msg)
+    return cell
 
 
 def frame_with_energy(frame: Any, energy: float) -> Any:
@@ -593,8 +630,10 @@ def write_atoms_as_con(
 ) -> Path:
     """Convert ASE ``Atoms`` that were never a ``ConFrame`` and write CON.
 
-    Optional *energies* (eV) are attached per frame with
-    :func:`frame_with_energy`. ``from_ase`` drops displacements and spreads.
+    Optional *energies* (eV) hold one entry per structure, None for a frame
+    without an energy, and are attached with :func:`frame_with_energy`. A
+    list of another length raises ``ValueError``.
+    ``from_ase`` drops displacements and spreads.
     ASE tags become atom ids only when they are distinct and non-negative;
     otherwise ids are sequential. Two atoms of one symbol whose masses
     disagree past the reader tolerance fail at ``build``. Precision is
@@ -602,10 +641,13 @@ def write_atoms_as_con(
     multi-frame file re-parses.
     """
     readcon = _readcon()
+    if energies is not None and len(energies) != len(atoms_list):
+        msg = f"{len(energies)} energies for {len(atoms_list)} structures"
+        raise ValueError(msg)
     frames = []
     for idx, atoms in enumerate(atoms_list):
         frame = readcon.ConFrame.from_ase(atoms)
-        if energies is not None and idx < len(energies) and energies[idx] is not None:
+        if energies is not None and energies[idx] is not None:
             frame = frame_with_energy(frame, float(energies[idx]))
         set_index = getattr(frame, "set_frame_index", None)
         if callable(set_index):

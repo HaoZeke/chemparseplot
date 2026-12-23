@@ -10,6 +10,7 @@ import numpy as np
 
 from chemparseplot import please_cite
 from chemparseplot.basetypes import DimerOpt, MolGeom, SaddleMeasure, SpinID
+from chemparseplot.parse.eon._results import result_entries
 
 try:
     from rgpycrumbs.parsers.bless import BLESS_LOG
@@ -48,7 +49,8 @@ class EONSaddleStatus(Enum):
     ```
     """
 
-    # See SaddleSearchJob.cpp for the ordering
+    # See the Status enum in MinModeSaddleSearch.h for the ordering. ARTn
+    # searches (ARTnSaddleSearch.h) use the codes of that enum and add 22.
     # (numerical_status, descriptive_string)
     GOOD = 0, "Success"
     INIT = 1, "Initial"  # Should never show up, before run
@@ -73,6 +75,10 @@ class EONSaddleStatus(Enum):
     BAD_NO_BARRIER = 17, "No forward barrier was found along minimized band"
     ZEROMODE_ABORT = 18, "Zero mode abort."
     OPTIMIZER_ERROR = 19, "Optimizer error."
+    DIMER_LOST_MODE = 20, "Dimer lost mode"
+    DIMER_RESTORED_BEST = 21, "Dimer restored best"
+    BAD_ARTN_ERROR = 22, "ARTn error"
+    KNOWN_SADDLE = 23, "Climb reached a known saddle"
     UNKNOWN = -1, "Unknown status"
 
     def __new__(cls, value, description):
@@ -116,19 +122,10 @@ def _read_results_dat(eresp: Path) -> EonSaddleResults | None:
     Returns:
         Parsed results data, or ``None`` if the file does not exist.
     """
-    respth = eresp / "results.dat"
-    if not respth.exists():
+    entries = result_entries(eresp)
+    if entries is None:
         return None
-
-    # eOn writes value first for result fields and key first for timings.
-    data = {}
-    for line in respth.read_text().splitlines():
-        fields = line.split()
-        match fields:
-            case ["time_seconds", value]:
-                data["time_seconds"] = value
-            case [value, key]:
-                data[key] = value
+    data = dict(entries)
 
     try:
         status = EONSaddleStatus.from_value(int(data["termination_reason"]))
@@ -148,7 +145,7 @@ def _read_results_dat(eresp: Path) -> EonSaddleResults | None:
             time_seconds=float(data["time_seconds"]) if "time_seconds" in data else None,
         )
     except (ValueError, KeyError) as exc:
-        msg = f"Invalid or missing saddle result in {respth}: {exc}"
+        msg = f"Invalid or missing saddle result in {eresp / 'results.dat'}: {exc}"
         raise ValueError(msg) from exc
 
 

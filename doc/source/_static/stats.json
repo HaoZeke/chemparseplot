@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_utc": "2026-12-17T00:25:14Z",
+  "updated_utc": "2026-12-21T13:44:30Z",
   "project": {
     "name": "chemparseplot",
     "slug": "chemparseplot",
@@ -12,28 +12,28 @@
     "chemparseplot": {
       "name": "chemparseplot",
       "url": "https://pypi.org/project/chemparseplot/",
-      "latest_version": "1.17.0",
-      "releases": 50,
-      "last_day": 109,
-      "last_week": 370,
-      "last_month": 1624,
-      "downloads": 7917,
+      "latest_version": "1.19.0",
+      "releases": 57,
+      "last_day": 376,
+      "last_week": 1543,
+      "last_month": 2698,
+      "downloads": 9254,
       "status": "ok",
-      "fetched_at": "2026-12-17T00:25:14Z"
+      "fetched_at": "2026-12-21T13:44:30Z"
     }
   },
   "conda_forge": {
     "chemparseplot": {
       "name": "chemparseplot",
       "url": "https://anaconda.org/conda-forge/chemparseplot",
-      "downloads": 2335,
+      "downloads": 2386,
       "latest_version": "1.16.0",
       "versions": 9,
       "platforms": [
         "noarch"
       ],
       "status": "ok",
-      "fetched_at": "2026-12-17T00:25:14Z"
+      "fetched_at": "2026-12-21T13:44:30Z"
     }
   },
   "npm": {},
@@ -45,12 +45,12 @@
     "forks": 0,
     "watchers": 1,
     "open_issues": 0,
-    "release_count": 27,
-    "latest_tag": "v1.17.0",
-    "release_downloads": 104,
+    "release_count": 34,
+    "latest_tag": "v1.19.0",
+    "release_downloads": 141,
     "contributors": 2,
     "status": "ok",
-    "fetched_at": "2026-12-17T00:25:14Z"
+    "fetched_at": "2026-12-21T13:44:30Z"
   },
   "scholarly": {
     "works": [
@@ -63,7 +63,7 @@
         "openalex_citations": 0,
         "citations": 0,
         "status": "ok",
-        "fetched_at": "2026-12-17T00:25:14Z"
+        "fetched_at": "2026-12-21T13:44:30Z"
       },
       {
         "doi": "10.1016/j.mex.2026.103851",
@@ -74,7 +74,7 @@
         "openalex_citations": 7,
         "citations": 7,
         "status": "ok",
-        "fetched_at": "2026-12-17T00:25:14Z"
+        "fetched_at": "2026-12-21T13:44:30Z"
       }
     ],
     "zenodo": [
@@ -83,17 +83,17 @@
         "doi": "10.5281/zenodo.18529752",
         "label": "Zenodo Concept Archive",
         "note": "all versions",
-        "unique_downloads": 69,
-        "unique_views": 715,
+        "unique_downloads": 73,
+        "unique_views": 831,
         "status": "ok",
-        "fetched_at": "2026-12-17T00:25:14Z"
+        "fetched_at": "2026-12-21T13:44:30Z"
       }
     ],
     "total_citations": 7,
-    "zenodo_downloads": 69,
-    "zenodo_views": 715,
+    "zenodo_downloads": 73,
+    "zenodo_views": 831,
     "status": "ok",
-    "fetched_at": "2026-12-17T00:25:14Z"
+    "fetched_at": "2026-12-21T13:44:30Z"
   },
   "antics": {
     "mode": "share",
@@ -101,48 +101,53 @@
     "embed": false,
     "domain": "chemparseplot.rgoswami.me",
     "dashboard_url": "https://antics.turtletech.us/share/4ebf8910-96ea-4d5a-94be-3dc59139b108",
-    "visitor_days": 102163,
-    "pageviews": 533589,
+    "visitor_days": 102309,
+    "pageviews": 422574,
     "top_pages": [
       {
         "label": "Crawler",
-        "visitors": 95430,
-        "pageviews": 506963
-      },
-      {
-        "label": "/reference/apidocs",
-        "visitors": 1117,
-        "pageviews": 3400
+        "visitors": 95551,
+        "pageviews": 394766
       },
       {
         "label": "/_sources/apidocs",
-        "visitors": 1017,
-        "pageviews": 2340
+        "visitors": 1604,
+        "pageviews": 3569
+      },
+      {
+        "label": "/reference/apidocs",
+        "visitors": 796,
+        "pageviews": 2897
       },
       {
         "label": "/tutorials/apidocs",
-        "visitors": 267,
-        "pageviews": 1931
+        "visitors": 265,
+        "pageviews": 1926
       },
       {
         "label": "/explanation/apidocs",
-        "visitors": 334,
-        "pageviews": 1755
+        "visitors": 282,
+        "pageviews": 1649
       }
     ],
     "top_sources": [
       {
         "label": "Direct",
-        "visitors": 102144,
-        "pageviews": 532948
+        "visitors": 102288,
+        "pageviews": 421700
       },
       {
         "label": "www.google.com",
-        "visitors": 19,
-        "pageviews": 721
+        "visitors": 20,
+        "pageviews": 982
       },
       {
         "label": "pychum.rgoswami.me",
+        "visitors": 1,
+        "pageviews": 1
+      },
+      {
+        "label": "bing.com",
         "visitors": 1,
         "pageviews": 1
       }
@@ -150,42 +155,42 @@
     "top_countries": [
       {
         "label": "SG",
-        "visitors": 1538,
-        "pageviews": 225964
+        "visitors": 1194,
+        "pageviews": 169164
       },
       {
         "label": "CN",
-        "visitors": 1553,
-        "pageviews": 203334
+        "visitors": 1342,
+        "pageviews": 148475
       },
       {
         "label": "US",
-        "visitors": 42668,
-        "pageviews": 43773
+        "visitors": 41683,
+        "pageviews": 42696
       },
       {
         "label": "BR",
-        "visitors": 8614,
-        "pageviews": 9071
+        "visitors": 8251,
+        "pageviews": 8641
       },
       {
         "label": "VN",
-        "visitors": 6045,
-        "pageviews": 6572
+        "visitors": 6277,
+        "pageviews": 6781
       }
     ],
     "status": "ok",
-    "fetched_at": "2026-12-17T00:25:14Z",
+    "fetched_at": "2026-12-21T13:44:30Z",
     "title": "ChemParsePlot"
   },
   "ecosystems": [],
   "totals": {
-    "all_downloads": 10425,
+    "all_downloads": 11854,
     "crates_downloads": 0,
-    "pypi_downloads": 7917,
-    "conda_forge_downloads": 2335,
-    "github_release_downloads": 104,
-    "zenodo_downloads": 69,
+    "pypi_downloads": 9254,
+    "conda_forge_downloads": 2386,
+    "github_release_downloads": 141,
+    "zenodo_downloads": 73,
     "citations": 7
   },
   "history": [
@@ -224,6 +229,18 @@
       "citations": 7,
       "antics_visitor_days": 102163,
       "antics_pageviews": 533589
+    },
+    {
+      "date": "2026-12-21",
+      "all_downloads": 11854,
+      "crates_downloads": 0,
+      "pypi_downloads": 9254,
+      "conda_forge_downloads": 2386,
+      "github_releases": 141,
+      "github_stars": 3,
+      "citations": 7,
+      "antics_visitor_days": 102309,
+      "antics_pageviews": 422574
     }
   ]
 }

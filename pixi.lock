@@ -151,7 +151,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/30/34/7fb055831d4dd5aa9994cc296b61e341f4cd5221c8119b15b0617c721c61/imageio-2.38.2-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/d1/e53f93d1c9aa896c5ac3519fe96f159a04b7f2c141ffe44c5791014ea0ac/platformdirs-4.14.10-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/31/25/3e0c352386630803355bd2308ace4234f1f1e96053a54a1da33346601926/rgsafemath-0.9.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/31/76/bbf4cc15bd54c5408e57af80fe0eb9727e2311bb52c1f4b2e9c7ac1cc9a9/rgsafemath-0.10.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/38/06/14603f50a8424cbb276163059b1de82159e50843f487ce322fc65b2ceed9/coverage-7.18.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/3f/fc/0a927d03596f10033d4c46170e06428475e2c805dcd374c1ddb605c561cf/parso-0.8.8-py2.py3-none-any.whl
@@ -260,7 +260,7 @@ environments:
       - pypi: ./
       - pypi: https://files.pythonhosted.org/packages/27/cd/c883e1a7c447479d6e13985565080e3fea88ab5a107c21684c813dba1875/flexcache-0.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/d1/e53f93d1c9aa896c5ac3519fe96f159a04b7f2c141ffe44c5791014ea0ac/platformdirs-4.14.10-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/31/25/3e0c352386630803355bd2308ace4234f1f1e96053a54a1da33346601926/rgsafemath-0.9.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/31/76/bbf4cc15bd54c5408e57af80fe0eb9727e2311bb52c1f4b2e9c7ac1cc9a9/rgsafemath-0.10.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/50/84/552bf5352f9df857a123c34e198b033632dfd37fcb29408072dd562b0bcf/rgpycrumbs-1.17.2-py3-none-any.whl
@@ -415,7 +415,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/30/34/7fb055831d4dd5aa9994cc296b61e341f4cd5221c8119b15b0617c721c61/imageio-2.38.2-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/d1/e53f93d1c9aa896c5ac3519fe96f159a04b7f2c141ffe44c5791014ea0ac/platformdirs-4.14.10-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/31/25/3e0c352386630803355bd2308ace4234f1f1e96053a54a1da33346601926/rgsafemath-0.9.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/31/76/bbf4cc15bd54c5408e57af80fe0eb9727e2311bb52c1f4b2e9c7ac1cc9a9/rgsafemath-0.10.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/38/06/14603f50a8424cbb276163059b1de82159e50843f487ce322fc65b2ceed9/coverage-7.18.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/3f/fc/0a927d03596f10033d4c46170e06428475e2c805dcd374c1ddb605c561cf/parso-0.8.8-py2.py3-none-any.whl
@@ -624,7 +624,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/30/34/7fb055831d4dd5aa9994cc296b61e341f4cd5221c8119b15b0617c721c61/imageio-2.38.2-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/d1/e53f93d1c9aa896c5ac3519fe96f159a04b7f2c141ffe44c5791014ea0ac/platformdirs-4.14.10-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/31/25/3e0c352386630803355bd2308ace4234f1f1e96053a54a1da33346601926/rgsafemath-0.9.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/31/76/bbf4cc15bd54c5408e57af80fe0eb9727e2311bb52c1f4b2e9c7ac1cc9a9/rgsafemath-0.10.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/38/06/14603f50a8424cbb276163059b1de82159e50843f487ce322fc65b2ceed9/coverage-7.18.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/3f/fc/0a927d03596f10033d4c46170e06428475e2c805dcd374c1ddb605c561cf/parso-0.8.8-py2.py3-none-any.whl
@@ -833,7 +833,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/30/34/7fb055831d4dd5aa9994cc296b61e341f4cd5221c8119b15b0617c721c61/imageio-2.38.2-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/30/d1/e53f93d1c9aa896c5ac3519fe96f159a04b7f2c141ffe44c5791014ea0ac/platformdirs-4.14.10-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/31/25/3e0c352386630803355bd2308ace4234f1f1e96053a54a1da33346601926/rgsafemath-0.9.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/31/76/bbf4cc15bd54c5408e57af80fe0eb9727e2311bb52c1f4b2e9c7ac1cc9a9/rgsafemath-0.10.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/38/06/14603f50a8424cbb276163059b1de82159e50843f487ce322fc65b2ceed9/coverage-7.18.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/3f/fc/0a927d03596f10033d4c46170e06428475e2c805dcd374c1ddb605c561cf/parso-0.8.8-py2.py3-none-any.whl
@@ -2754,7 +2754,7 @@ packages:
   requires_dist:
   - numpy>=1.26.2
   - pint>=0.22
-  - rgsafemath>=0.9
+  - rgsafemath>=0.10.1
   - ase>=3.22 ; extra == 'all'
   - cmcrameri>=1.7 ; extra == 'all'
   - h5py>=3.0 ; extra == 'all'
@@ -2764,7 +2764,7 @@ packages:
   - polars>=0.20 ; extra == 'all'
   - pydseamslib>=2.11.1 ; extra == 'all'
   - readcon-db>=0.3.1 ; extra == 'all'
-  - readcon>=0.17.1 ; extra == 'all'
+  - readcon>=0.25.0 ; extra == 'all'
   - resvg-py>=0.5.0 ; extra == 'all'
   - rgconf>=0.6.0 ; extra == 'all'
   - rgpycrumbs>=1.17.2,<2 ; extra == 'all'
@@ -2787,7 +2787,7 @@ packages:
   - plotnine>=0.13 ; extra == 'doc'
   - polars>=0.20 ; extra == 'doc'
   - readcon-db>=0.3.1 ; extra == 'doc'
-  - readcon>=0.17.1 ; extra == 'doc'
+  - readcon>=0.25.0 ; extra == 'doc'
   - rgconf>=0.6.0 ; extra == 'doc'
   - rgpycrumbs>=1.17.2,<2 ; extra == 'doc'
   - scipy>=1.11 ; extra == 'doc'
@@ -2806,7 +2806,7 @@ packages:
   - h5py>=3.0 ; extra == 'neb'
   - polars>=0.20 ; extra == 'neb'
   - readcon-db>=0.3.1 ; extra == 'neb'
-  - readcon>=0.17.1 ; extra == 'neb'
+  - readcon>=0.25.0 ; extra == 'neb'
   - rgconf>=0.6.0 ; extra == 'neb'
   - orca-pi>=0.1.0 ; extra == 'opi'
   - cmcrameri>=1.7 ; extra == 'plot'
@@ -2828,7 +2828,7 @@ packages:
   - pytest-cov>=4.1.0 ; extra == 'test'
   - pytest>=7.4.3 ; extra == 'test'
   - readcon-db>=0.3.1 ; extra == 'test'
-  - readcon>=0.17.1 ; extra == 'test'
+  - readcon>=0.25.0 ; extra == 'test'
   - rgconf>=0.6.0 ; extra == 'test'
   - rgpycrumbs>=1.17.2,<2 ; extra == 'test'
   - scipy>=1.11 ; extra == 'test'
@@ -3228,10 +3228,10 @@ packages:
   version: 4.14.10
   sha256: 07e98f10d92bf06a67da3ed7c0ddaf972b44d2325294e42e63bf7ac56eb98207
   requires_python: '>=3.11'
-- pypi: https://files.pythonhosted.org/packages/31/25/3e0c352386630803355bd2308ace4234f1f1e96053a54a1da33346601926/rgsafemath-0.9.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+- pypi: https://files.pythonhosted.org/packages/31/76/bbf4cc15bd54c5408e57af80fe0eb9727e2311bb52c1f4b2e9c7ac1cc9a9/rgsafemath-0.10.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
   name: rgsafemath
-  version: 0.9.0
-  sha256: 4fdec1bbb87b9c4c588e020934dc5d2dbea144ba3bcab26806ef583c33cba065
+  version: 0.10.1
+  sha256: 76b5af0f3c49e1ddf7d800df614db2b044ee128805e98b002fe4d302a02448c2
   requires_dist:
   - numpy>=1.24
   - pytest>=8.0 ; extra == 'test'

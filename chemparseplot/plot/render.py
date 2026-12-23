@@ -29,9 +29,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
-from rgsafemath import blue_norm2, blue_norm2_rows
 
-from chemparseplot._geometry import pairwise_distances
+from chemparseplot._geometry import pairwise_distances, rigid_fit
+from chemparseplot._numerics import angle_rad, blue_norm2, blue_norm2_rows
 from chemparseplot.plot.palette import assign_element_colors
 from chemparseplot.plot.theme import RUHI_COLORS, RUHI_THEME, PlotTheme
 
@@ -237,6 +237,16 @@ def covalent_bonds(symbols: list[str], positions: np.ndarray) -> list[tuple[int,
     return pairs
 
 
+def _points_at(oh: np.ndarray, oo: np.ndarray) -> bool:
+    """True when the acceptor is in reach and near the direction of the O-H bond.
+
+    ``oo`` runs from the donor to the acceptor. A vector of length zero has no
+    direction and gives False.
+    """
+    beta_max = math.radians(HBOND_BETA_MAX_DEG)
+    return blue_norm2(oo) <= HBOND_OO_MAX_A and angle_rad(oh, oo) <= beta_max
+
+
 def hydrogen_bonds(symbols: list[str], positions: np.ndarray) -> list[tuple[int, int]]:
     """Kumar O-H...O contacts that are not themselves covalent bonds.
 
@@ -245,40 +255,18 @@ def hydrogen_bonds(symbols: list[str], positions: np.ndarray) -> list[tuple[int,
     covalent = {frozenset(pair) for pair in covalent_bonds(symbols, positions)}
     oxygens = [i for i, symbol in enumerate(symbols) if symbol == "O"]
     hydrogens = [i for i, symbol in enumerate(symbols) if symbol == "H"]
-    beta_max = np.deg2rad(HBOND_BETA_MAX_DEG)
     found: list[tuple[int, int]] = []
     for donor in oxygens:
         for hydrogen in hydrogens:
             if frozenset((donor, hydrogen)) not in covalent:
                 continue
             oh = positions[hydrogen] - positions[donor]
-            dist_oh = float(blue_norm2(oh))
-            if dist_oh == 0.0:
-                continue
-            oh_hat = oh / dist_oh
             for acceptor in oxygens:
                 if acceptor == donor or frozenset((hydrogen, acceptor)) in covalent:
                     continue
-                oo = positions[acceptor] - positions[donor]
-                dist = float(blue_norm2(oo))
-                if dist > HBOND_OO_MAX_A or dist == 0.0:
-                    continue
-                beta = float(np.arccos(np.clip(np.dot(oh_hat, oo / dist), -1.0, 1.0)))
-                if beta <= beta_max:
+                if _points_at(oh, positions[acceptor] - positions[donor]):
                     found.append((hydrogen, acceptor))
     return found
-
-
-def kabsch(mobile: np.ndarray, target: np.ndarray) -> np.ndarray:
-    """Rotation that maps ``mobile`` onto ``target``. Each array is (N, 3)."""
-    h = (mobile - mobile.mean(0)).T @ (target - target.mean(0))
-    _u, _, vt = np.linalg.svd(h)
-    rot = vt.T @ _u.T
-    if np.linalg.det(rot) < 0.0:
-        vt = vt.copy()
-        vt[-1] *= -1.0
-        rot = vt.T @ _u.T
-    return rot
 
 
 def inertia_rotation(positions: np.ndarray, masses: np.ndarray) -> np.ndarray:
@@ -320,11 +308,8 @@ def transferring_hydrogen(frames: list[tuple[list[str], np.ndarray]]) -> int:
     if not heavy.any():
         msg = "A path needs at least one atom heavier than hydrogen"
         raise ValueError(msg)
-    target = frames[0][1][heavy]
-    last = frames[-1][1]
-    rot = kabsch(last[heavy], target)
-    aligned = (last - last[heavy].mean(0)) @ rot + target.mean(0)
-    delta = blue_norm2_rows(aligned - frames[0][1])
+    first = frames[0][1]
+    delta = blue_norm2_rows(rigid_fit(frames[-1][1], first, heavy) - first)
     if not np.isfinite(delta).all():
         msg = "Path coordinates must be finite"
         raise ValueError(msg)
@@ -336,17 +321,14 @@ def transferring_hydrogen(frames: list[tuple[list[str], np.ndarray]]) -> int:
 
 
 def align_path(frames: list[tuple[list[str], np.ndarray]]) -> list[np.ndarray]:
-    """Kabsch every frame onto the first, then one inertia rotation for all."""
+    """Fit every frame to the first, then apply one inertia rotation to all."""
     symbols = frames[0][0]
     from ase.data import atomic_numbers
 
     heavy = np.array([atomic_numbers[s] > HYDROGEN_Z for s in symbols])
-    target = frames[0][1][heavy]
-    aligned = [frames[0][1]]
-    for _, pos in frames[1:]:
-        rot = kabsch(pos[heavy], target)
-        aligned.append((pos - pos[heavy].mean(0)) @ rot + target.mean(0))
-    rot = inertia_rotation(aligned[0][heavy], _masses(symbols)[heavy])
+    first = frames[0][1]
+    aligned = [first, *(rigid_fit(pos, first, heavy) for _, pos in frames[1:])]
+    rot = inertia_rotation(first[heavy], _masses(symbols)[heavy])
     return [pos @ rot for pos in aligned]
 
 
@@ -605,26 +587,17 @@ def _periodic_hbonds(symbols, positions, molecules, edges):
         bonds.append((oxygen, h2))
     oxygens = [oxygen for oxygen, _, _ in molecules]
     hbonds: list[tuple[int, int]] = []
-    beta_max = np.deg2rad(HBOND_BETA_MAX_DEG)
     symbols = list(symbols)
     for oxygen, h1, h2 in molecules:
         donor = positions[oxygen]
         for hydrogen in (h1, h2):
             oh = positions[hydrogen] - donor
-            dist_oh = float(blue_norm2(oh))
-            if not math.isfinite(dist_oh) or dist_oh == 0.0:
-                continue
-            oh_hat = oh / dist_oh
             for acceptor in oxygens:
                 if acceptor == oxygen:
                     continue
                 oo = positions[acceptor] - donor
                 oo -= edges * np.round(oo / edges)
-                dist = float(blue_norm2(oo))
-                if dist > HBOND_OO_MAX_A or dist == 0.0:
-                    continue
-                beta = float(np.arccos(np.clip(np.dot(oh_hat, oo / dist), -1.0, 1.0)))
-                if beta > beta_max:
+                if not _points_at(oh, oo):
                     continue
                 image = donor + oo
                 # Closer than the shortest bond we draw, so this is the

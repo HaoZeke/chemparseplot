@@ -17,7 +17,7 @@ include = [
 [project]
 name = "chemparseplot"
 description = "Parsers and plotting tools for computational chemistry"
-readme = "readme.md"
+readme = "README.md"
 keywords = ["compchem", "parser", "plot"]
 license = { text = "MIT" }
 authors = [{ name = "Rohit Goswami", email = "rog32@hi.is" }]
@@ -31,7 +31,7 @@ classifiers = [
   "Programming Language :: Python :: Implementation :: CPython",
 ]
 dynamic = ["version"]
-dependencies = ["numpy>=1.26.2", "pint>=0.22", "rgsafemath>=0.9"]
+dependencies = ["numpy>=1.26.2", "pint>=0.22", "rgsafemath>=0.10.1"]
 
 [project.optional-dependencies]
 doc = [
@@ -61,7 +61,7 @@ neb = [
   "ase>=3.22",
   "h5py>=3.0",
   "polars>=0.20",
-  "readcon>=0.17.1",
+  "readcon>=0.25.0",
   "readcon-db>=0.3.1",
   "rgconf>=0.6.0",
 ]
@@ -86,7 +86,7 @@ test = [
   "polars>=0.20",
   "pytest>=7.4.3",
   "pytest-cov>=4.1.0",
-  "readcon>=0.17.1",
+  "readcon>=0.25.0",
   "readcon-db>=0.3.1",
   "rgconf>=0.6.0",
   "rgpycrumbs>=1.17.2,<2",

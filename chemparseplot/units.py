@@ -24,6 +24,7 @@ __all__ = [
     "Q_",
     "as_energy_quantity",
     "convert_energy_magnitude",
+    "energy_label",
     "energy_quantity",
     "normalize_energy_unit",
     "ureg",
@@ -126,6 +127,18 @@ def as_energy_quantity(values: Any, unit: str = "eV"):
 def energy_quantity(values: Any, unit: str = "eV"):
     """Alias of :func:`as_energy_quantity`."""
     return as_energy_quantity(values, unit)
+
+
+def energy_label(energy: Any) -> str:
+    """Return the unit of an energy ``Quantity`` as an axis label writes it.
+
+    A quantity of another dimension raises ``pint.DimensionalityError``.
+    """
+    presentation = _PINT_TO_ENERGY_UNIT.get(str(energy.units))
+    if presentation is not None:
+        return presentation
+    energy.to("eV")
+    return f"{energy.units:~}"
 
 
 def convert_energy_magnitude(

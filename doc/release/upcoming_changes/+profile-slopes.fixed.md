@@ -1,0 +1,1 @@
+The curves of `plot_mep_profile_grid` have the slopes of the measured forces. The horizontal axis is a fraction of the path, but the slopes were taken per angstrom, so a path of 4 Å was drawn four times too flat at its images. The two end images were always drawn flat.

@@ -1,0 +1,1 @@
+`load_dimer_trajectory` reads the mode that eOn writes after every iteration (`mode_NNN.dat`) into `DimerTrajectoryData.iteration_modes`, and `plot_dimer_mode_evolution` takes their `iterations` and a `label`. A mode of zero length leaves a gap in that plot; it was drawn as perpendicular to the final mode.

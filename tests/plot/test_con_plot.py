@@ -42,7 +42,7 @@ def _fake_frame(energy=None, forces=None, frame_index=None, atoms=None):
         atoms=atoms_list,
         has_forces=forces is not None,
         has_velocities=False,
-        forces_array=forces,
+        forces_array=lambda: forces,
         metadata={},
     )
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 _READCON_REQUIREMENT = re.compile(
-    r"^readcon>=0\.17\.1;\s*extra\s*==\s*['\"](?P<extra>all|neb|test)['\"]$",
+    r"^readcon>=0\.25\.0;\s*extra\s*==\s*['\"](?P<extra>all|neb|test)['\"]$",
     re.IGNORECASE,
 )
 
@@ -36,7 +36,7 @@ def check_wheel_metadata(wheel: Path) -> None:
     missing = {"all", "neb", "test"} - found
     if missing:
         names = ", ".join(sorted(missing))
-        error = f"{wheel} lacks readcon>=0.17.1 for extra(s): {names}"
+        error = f"{wheel} lacks readcon>=0.25.0 for extra(s): {names}"
         raise ValueError(error)
 
 

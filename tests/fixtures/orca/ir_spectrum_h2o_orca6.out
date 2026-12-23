@@ -1,0 +1,16 @@
+-----------
+IR SPECTRUM
+-----------
+
+ Mode   freq       eps      Int      T**2         TX        TY        TZ
+       cm**-1   L/(mol*cm) km/mol    a.u.
+----------------------------------------------------------------------------
+  6:   1799.16   0.015829   79.99  0.002746  ( 0.000000 -0.000000  0.052398)
+  7:   3812.06   0.000010    0.05  0.000001  ( 0.000000  0.000000 -0.000913)
+  8:   3945.44   0.001808    9.13  0.000143  (-0.000000 -0.011957  0.000000)
+
+* The epsilon (eps) is given for a Dirac delta lineshape.
+** The dipole moment derivative (T) already includes vibrational overlap.
+
+The first frequency considered to be a vibration is 6
+The total number of vibrations considered is 3

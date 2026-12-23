@@ -24,8 +24,9 @@ import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
-from rgsafemath import blue_norm2, blue_norm2_rows, dot2
 
+from chemparseplot._geometry import path_distance
+from chemparseplot._numerics import blue_norm2, blue_norm2_rows, dot2
 from chemparseplot.parse.descriptor import BandRecord, load_band_record
 from chemparseplot.plot.benchmark import _plain_log_ticks, _sparse_log_ticks
 from chemparseplot.plot.journal import (
@@ -383,13 +384,39 @@ def plot_paired_neb_costs(
 # ---------------------------------------------------------------------------
 
 
+def _force_along_path(band: BandRecord) -> np.ndarray:
+    """Force along the path per unit of ``band.arc_length`` at every image.
+
+    The direction at an image is the chord between its neighbours, and at an
+    end the chord to its only neighbour. An image without forces, or whose
+    neighbours coincide, gives NaN.
+    """
+    n = len(band.positions)
+    along = np.full(n, np.nan)
+    path = np.asarray(band.positions, dtype=float).reshape(n, -1)
+    forces = np.asarray(band.forces, dtype=float).reshape(path.shape)
+    for i in range(n):
+        chord = path[min(i + 1, n - 1)] - path[max(i - 1, 0)]
+        length = blue_norm2(chord)
+        if length > 0:
+            along[i] = dot2(forces[i], chord / length)
+    # ``arc_length`` is a fraction of the path, the forces are per angstrom.
+    span = band.arc_length[-1] - band.arc_length[0]
+    return along * (path_distance(path)[-1] / span) if span > 0 else along
+
+
 def plot_mep_profile_grid(
     panels: Sequence[Mapping[str, Any]],
     *,
     journal: str | JournalPreset = "natcompsci",
     theme: str = "ruhi",
 ) -> Figure:
-    """Plot force-informed Hermite NEB profiles from ``readcon-db`` or ``.con``."""
+    """Plot force-informed Hermite NEB profiles from ``readcon-db`` or ``.con``.
+
+    The slope of a curve at an image is minus the measured force along the
+    chord between its neighbours. A band with a missing force is interpolated
+    through its energies alone.
+    """
     _apply_theme_and_journal(journal, theme)
     if len(panels) == 0:
         fig, ax0 = journal_figure(journal, "double", nrows=1, ncols=1, height=cm(5.6))
@@ -410,26 +437,14 @@ def plot_mep_profile_grid(
             if isinstance(spec.get("band"), BandRecord)
             else load_band_record(spec["source"], key=spec.get("key"))
         )
-        # Tangential force projection along segment chord for Hermite slope
-        n_img = len(band.energies)
-        if n_img == 0:
+        if len(band.energies) == 0:
             ax.text(0.5, 0.5, "Empty band", transform=ax.transAxes, ha="center")
             ax.set_axis_off()
             continue
-        f_tan = np.zeros(n_img)
-        positions_ok = len(band.positions) >= n_img and len(band.forces) >= n_img
-        if positions_ok:
-            for i in range(1, n_img - 1):
-                t_vec = np.asarray(band.positions[i + 1], dtype=float)
-                t_vec = t_vec - np.asarray(band.positions[i - 1], dtype=float)
-                tn = float(blue_norm2(t_vec))
-                if tn > 1e-12 and np.isfinite(tn):
-                    force_i = np.asarray(band.forces[i], dtype=float)
-                    f_tan[i] = dot2(force_i, t_vec / tn)
         plot_neb_profile(
             band.arc_length,
             band.energies,
-            f_tan,
+            _force_along_path(band),
             ax=ax,
             journal=journal,
             color=spec.get("color", DESCRIPTOR_PALETTE["teal"]),

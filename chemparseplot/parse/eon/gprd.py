@@ -1,6 +1,7 @@
 import logging
 import os
 import typing
+from collections.abc import Iterator
 
 import ase
 import ase.io as aseio
@@ -141,6 +142,52 @@ def get_atoms_from_hdf5(
     return atoms
 
 
+def _open_run(hdf5_file: str) -> h5py.File | None:
+    """Open a record for reading, or log why it cannot be read."""
+    try:
+        return h5py.File(hdf5_file, "r")
+    except FileNotFoundError:
+        log.error("HDF5 file '%s' not found.", hdf5_file)
+    except Exception as e:
+        log.error("Error opening HDF5 file: %s", e)
+    return None
+
+
+def _initial_structure(path: str) -> ase.Atoms | None:
+    """Read the initial structure, or log why it cannot be read."""
+    try:
+        return aseio.read(path)
+    except FileNotFoundError:
+        log.error("Initial structure file '%s' not found.", path)
+    except Exception as e:
+        log.error("Error reading initial structure file: %s", e)
+    return None
+
+
+def _ordered_keys(run: h5py.File, name: str) -> list[str]:
+    """The keys of a loop in the order of their number."""
+    keys = [str(number) for number in sorted(int(key) for key in run[name])]
+    log.info("Available %s keys: %s", name, keys)
+    return keys
+
+
+def _evaluated_steps(
+    loop: h5py.Group, keys: list[str], init: ase.Atoms
+) -> Iterator[tuple[str, ase.Atoms]]:
+    """The steps with a stored energy and gradient, and their structures."""
+    for key in keys:
+        try:
+            atoms = get_atoms_from_hdf5(init, loop[key])
+            # The calculator reads the record now, while it is open.
+            atoms.get_potential_energy()
+        except KeyError as e:
+            log.warning("Skipping key %s due to missing data: %s", key, e)
+        except Exception as e:
+            log.error("Error processing key %s: %s", key, e)
+        else:
+            yield key, atoms
+
+
 def create_geom_traj_from_hdf5(
     hdf5_file: str,
     output_traj_file: str,
@@ -169,61 +216,17 @@ def create_geom_traj_from_hdf5(
             "outer_loop".
     """
 
-    try:
-        f = h5py.File(hdf5_file, "r")
-    except FileNotFoundError:
-        log.error("HDF5 file '%s' not found.", hdf5_file)
+    run = _open_run(hdf5_file)
+    if run is None:
         return
-    except Exception as e:
-        log.error("Error opening HDF5 file: %s", e)
-        return
-
-    outer_loop_keys = [
-        str(x) for x in np.sort([int(x) for x in f[outer_loop_group_name].keys()])
-    ]
-    log.info("Available outer loop keys: %s", outer_loop_keys)
-
-    try:
-        init = aseio.read(initial_structure_file)
-    except FileNotFoundError:
-        log.error(
-            "Initial structure file '%s' not found.",
-            initial_structure_file,
-        )
-        f.close()
-        return
-    except Exception as e:
-        log.error("Error reading initial structure file: %s", e)
-        f.close()
-        return
-
-    traj = Trajectory(output_traj_file, "w")
-
-    for key in outer_loop_keys:
-        try:
-            # Create atoms object directly here
-            atoms = init.copy()
-            calculator = HDF5Calculator(from_hdf5=f[outer_loop_group_name][key])
-            atoms.calc = calculator
-            atoms.set_positions(
-                f[outer_loop_group_name][key]["positions"][:].reshape(-1, 3)
-            )
-
-            # Trigger calculation of energy and forces
-            atoms.get_potential_energy()
-
-            traj.write(atoms)
-        except KeyError as e:
-            log.warning(
-                "Skipping key %s due to missing data: %s",
-                key,
-                e,
-            )
-        except Exception as e:
-            log.error("Error processing key %s: %s", key, e)
-
-    f.close()
-    traj.close()
+    with run:
+        keys = _ordered_keys(run, outer_loop_group_name)
+        init = _initial_structure(initial_structure_file)
+        if init is None:
+            return
+        with Trajectory(output_traj_file, "w") as traj:
+            for _, atoms in _evaluated_steps(run[outer_loop_group_name], keys, init):
+                traj.write(atoms)
     log.info(
         "Trajectory file '%s' created successfully.",
         output_traj_file,
@@ -256,70 +259,39 @@ def create_nwchem_trajectory(
             Defaults to "outer_loop".
     """
 
-    try:
-        f = h5py.File(hdf5_file, "r")
-    except FileNotFoundError:
-        log.error("HDF5 file '%s' not found.", hdf5_file)
+    run = _open_run(hdf5_file)
+    if run is None:
         return
-    except Exception as e:
-        log.error("Error opening HDF5 file: %s", e)
-        return
-
-    outer_loop_keys = [
-        str(x) for x in np.sort([int(x) for x in f[outer_loop_group_name].keys()])
-    ]
-    log.info("Available outer loop keys: %s", outer_loop_keys)
-
-    traj = Trajectory(output_traj_file, "w")
-
-    try:
+    with run:
+        keys = _ordered_keys(run, outer_loop_group_name)
         nwchem_path = os.environ["NWCHEM_COMMAND"]
-    except KeyError:
-        f.close()
-        traj.close()
-        raise
-    memory = "2 gb"
-    nwchem_kwargs = {
-        "command": f"{nwchem_path} PREFIX.nwi > PREFIX.nwo",  # codespell:ignore nwo
-        "memory": memory,
-        "scf": {
-            "nopen": mult - 1,
-            "thresh": 1e-8,
-            "maxiter": 200,
-        },
-        "basis": "3-21G",
-        "task": "gradient",
-    }
-    if mult == _DOUBLET_MULT:
-        nwchem_kwargs["scf"]["uhf"] = None  # switch to unrestricted calculation
+        nwchem_kwargs = {
+            "command": f"{nwchem_path} PREFIX.nwi > PREFIX.nwo",  # codespell:ignore nwo
+            "memory": "2 gb",
+            "scf": {
+                "nopen": mult - 1,
+                "thresh": 1e-8,
+                "maxiter": 200,
+            },
+            "basis": "3-21G",
+            "task": "gradient",
+        }
+        if mult == _DOUBLET_MULT:
+            nwchem_kwargs["scf"]["uhf"] = None  # switch to unrestricted calculation
 
-    for key in outer_loop_keys:
-        try:
-            # Create a copy of the template atoms
-            atoms = template_atoms.copy()
-
-            # Set positions from the HDF5 file
-            atoms.positions = f[outer_loop_group_name][key]["positions"][()].reshape(
-                -1, 3
-            )
-
-            # Assign calculator and calculate energy and forces
-            atoms.calc = NWChem(**nwchem_kwargs)
-            log.info("Calculating for %s", key)
-            atoms.get_potential_energy()
-
-            # Write to trajectory
-            traj.write(atoms)
-
-        except KeyError as e:
-            log.warning(
-                "Skipping key %s due to missing data: %s",
-                key,
-                e,
-            )
-
-    f.close()
-    traj.close()
+        with Trajectory(output_traj_file, "w") as traj:
+            for key in keys:
+                atoms = template_atoms.copy()
+                try:
+                    positions = run[outer_loop_group_name][key]["positions"][()]
+                except KeyError as e:
+                    log.warning("Skipping key %s due to missing data: %s", key, e)
+                    continue
+                atoms.positions = positions.reshape(-1, 3)
+                atoms.calc = NWChem(**nwchem_kwargs)
+                log.info("Calculating for %s", key)
+                atoms.get_potential_energy()
+                traj.write(atoms)
     log.info(
         "NWChem trajectory file '%s' created successfully.",
         output_traj_file,
@@ -361,89 +333,36 @@ def create_full_traj_from_hdf5(
             Defaults to "outer_loop".
     """
 
-    try:
-        f = h5py.File(hdf5_file, "r")
-    except FileNotFoundError:
-        log.error("HDF5 file '%s' not found.", hdf5_file)
+    run = _open_run(hdf5_file)
+    if run is None:
         return
-    except Exception as e:
-        log.error("Error opening HDF5 file: %s", e)
-        return
-
-    outer_loop_keys = [
-        str(x) for x in np.sort([int(x) for x in f[outer_loop_group_name].keys()])
-    ]
-
-    inner_loop_keys = [
-        str(x) for x in np.sort([int(x) for x in f[inner_loop_group_name].keys()])
-    ]
-
-    log.info("Available inner loop keys: %s", inner_loop_keys)
-    log.info("Available outer loop keys: %s", outer_loop_keys)
-
-    try:
-        init = aseio.read(initial_structure_file)
-    except FileNotFoundError:
-        log.error(
-            "Initial structure file '%s' not found.",
-            initial_structure_file,
-        )
-        f.close()
-        return
-    except Exception as e:
-        log.error("Error reading initial structure file: %s", e)
-        f.close()
-        return
-
-    traj = Trajectory(output_traj_file, "w")
-
-    # Generate the initial rotation stuff here
-    # Basically the number of keys, + 1
-    for idx, key in enumerate(inner_loop_keys):
-        atoms = init.copy()
-        iloop_dat = f[inner_loop_group_name][key]
-        calculator = HDF5CalculatorDimerMidpoint(from_hdf5=iloop_dat, natms=len(atoms))
-        atoms.calc = calculator
-        atoms.set_positions(iloop_dat["positions"][: len(atoms) * 3].reshape(-1, 3))
-
-        # Trigger calculation of energy and forces
-        atoms.get_potential_energy()
-        traj.write(atoms)
-
-        # Do it again for the first step
-        if idx == 0:
-            traj.write(atoms)
-
-    for idx, key in enumerate(outer_loop_keys):
-        try:
-            # Create atoms object directly here
-            atoms = init.copy()
-            calculator = HDF5Calculator(from_hdf5=f[outer_loop_group_name][key])
-            atoms.calc = calculator
-            atoms.set_positions(
-                f[outer_loop_group_name][key]["positions"][:].reshape(-1, 3)
-            )
-
-            # Trigger calculation of energy and forces
-            atoms.get_potential_energy()
-
-            traj.write(atoms)
-            # Now for the final calculation done to finish the run
-            if idx == len(outer_loop_keys) - 1:
-                # Just write it one more time, same thing
+    with run:
+        outer_keys = _ordered_keys(run, outer_loop_group_name)
+        inner_keys = _ordered_keys(run, inner_loop_group_name)
+        init = _initial_structure(initial_structure_file)
+        if init is None:
+            return
+        with Trajectory(output_traj_file, "w") as traj:
+            # The first midpoint was evaluated once more before the rotations.
+            for key in inner_keys[:1] + inner_keys:
+                rotation = run[inner_loop_group_name][key]
+                atoms = init.copy()
+                atoms.calc = HDF5CalculatorDimerMidpoint(
+                    from_hdf5=rotation, natms=len(atoms)
+                )
+                atoms.set_positions(
+                    rotation["positions"][: len(atoms) * 3].reshape(-1, 3)
+                )
+                # The calculator reads the record now, while it is open.
+                atoms.get_potential_energy()
                 traj.write(atoms)
-
-        except KeyError as e:
-            log.warning(
-                "Skipping key %s due to missing data: %s",
-                key,
-                e,
-            )
-        except Exception as e:
-            log.error("Error processing key %s: %s", key, e)
-
-    f.close()
-    traj.close()
+            for key, atoms in _evaluated_steps(
+                run[outer_loop_group_name], outer_keys, init
+            ):
+                traj.write(atoms)
+                # A finished run evaluated its last step once more.
+                if key == outer_keys[-1]:
+                    traj.write(atoms)
     log.info(
         "Trajectory file '%s' created successfully.",
         output_traj_file,

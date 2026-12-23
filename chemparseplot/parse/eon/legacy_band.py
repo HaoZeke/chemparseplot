@@ -11,6 +11,7 @@ import numpy as np
 
 from chemparseplot import please_cite
 from chemparseplot.parse.eon import con_io
+from chemparseplot.parse.eon._results import result_entries
 from chemparseplot.parse.eon.neb_history import NebStep, read_neb_history
 
 _COLUMNS = ["img", "rxn_coord", "energy", "f_para"]
@@ -30,15 +31,10 @@ def _index(directory, pattern):
 
 
 def _zero(directory):
-    path = directory / "results.dat"
-    if path.is_file():
-        values = [
-            fields[0]
-            for line in path.read_text(encoding="utf-8").splitlines()
-            if (fields := line.split())[1:] == ["energy_reference"]
-        ]
-        if len(values) == 1:
-            return float(values[0])
+    entries = result_entries(directory) or []
+    values = [value for key, value in entries if key == "energy_reference"]
+    if len(values) == 1:
+        return float(values[0])
     msg = "Supply energy_reference in eV or one energy_reference entry in results.dat"
     raise ValueError(msg)
 
@@ -79,7 +75,7 @@ def _frames(table, path, number, zero, periodic):
             energy=float(total if existing is None else existing) / energy_scale,
             relative_energy=float(relative) / energy_scale,
             reaction_coordinate=float(coordinate) / length_scale,
-            parallel_force=float(force) * length_scale / energy_scale,
+            parallel_force=float(force) / con_io.frame_force_scale(frame),
         )
         if periodic is not None:
             metadata["pbc"] = periodic

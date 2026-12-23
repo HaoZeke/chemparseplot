@@ -29,9 +29,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
-from rgsafemath import blue_norm2, blue_norm2_rows
 
 from chemparseplot import please_cite
+from chemparseplot._numerics import blue_norm2, blue_norm2_rows
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

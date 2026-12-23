@@ -67,6 +67,25 @@ a workstation and on a headless compute node. An explicit request for
 an optional renderer requires that package. This makes a misspelt or
 missing backend visible when reproducing a figure.
 
+** Distances and angles
+
+[[https://rgsafemath.rgoswami.me/][rgsafemath]] computes the norms, angles and dot products. It is a core
+dependency with a compiled module. On a platform where that module does
+not load, NumPy versions of the same functions take over, and the
+parsers and plots keep working. Both sets meet the rounding bounds in
+=tests/test_numerics_fallback.py=. =BACKEND= names the set in use.
+
+#+begin_src python
+from chemparseplot._numerics import BACKEND, blue_norm2
+
+assert BACKEND in {"rgsafemath", "numpy"}
+# Neither set squares 3 * 2**700, which would overflow.
+assert blue_norm2([3 * 2.0**700, 4 * 2.0**700]) == 5 * 2.0**700
+#+end_src
+
+A new module of this package imports these functions from
+=chemparseplot._numerics=, never from the library itself.
+
 * Related
 
 - [[file:orca_neb_design.org][ORCA energies and projected work]]

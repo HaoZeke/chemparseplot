@@ -1,6 +1,26 @@
+# Cocogitto settings: commit types and the version step each one asks for.
+# towncrier writes CHANGELOG.md, so no changelog is generated here.
 from_latest_tag = true
 ignore_merge_commits = true
 tag_prefix = "v"
 branch_whitelist = ["main", "develop"]
 disable_changelog = true
 disable_bump_commit = true
+
+[commit_types]
+feat = { changelog_title = "Added", bump_minor = true }
+fix = { changelog_title = "Fixed", bump_patch = true }
+security = { changelog_title = "Security", bump_patch = true }
+perf = { changelog_title = "Changed", bump_patch = true }
+refactor = { changelog_title = "Changed" }
+docs = { changelog_title = "Documentation" }
+test = { changelog_title = "Tests" }
+build = { changelog_title = "Build" }
+ci = { changelog_title = "Continuous integration" }
+style = { changelog_title = "Style", omit_from_changelog = true }
+chore = { changelog_title = "Maintenance", omit_from_changelog = true }
+release = { changelog_title = "Releases", omit_from_changelog = true }
+revert = { changelog_title = "Reverted", bump_patch = true }
+
+[changelog]
+path = "CHANGELOG.md"

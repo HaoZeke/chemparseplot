@@ -19,7 +19,7 @@ from chemparseplot._geometry import row_norms
 from chemparseplot.parse.eon.con_io import (
     CON_SUFFIXES,
     frame_energy_ev,
-    frame_unit_scales,
+    frame_forces_ev_angstrom,
     is_con_path,
     read_con_frames,
 )
@@ -32,9 +32,9 @@ class ConTrajectory:
     """One loaded trajectory.
 
     ``energies`` are per-frame totals in eV (NaN when the frame has none).
-    ``table`` is a polars frame whose ``fmax`` column comes from ``frame.frc``
-    when a forces section is present. ``frames`` are ``ConFrame`` objects for
-    ``source == "con"`` and ASE ``Atoms`` otherwise.
+    ``table`` is a polars frame. Its ``fmax`` column holds the largest force on
+    an atom in eV/Å, or null for a frame without forces. ``frames`` are
+    ``ConFrame`` objects for ``source == "con"`` and ASE ``Atoms`` otherwise.
     """
 
     path: Path
@@ -103,25 +103,6 @@ def _table(energies: list[float], fmax: list[float | None]):
     )
 
 
-def _con_forces(frame: Any):
-    raw = getattr(frame, "frc", None)
-    if raw is None:
-        getter = getattr(frame, "forces_array", None)
-        raw = getter() if callable(getter) else getter
-    return raw
-
-
-def _con_fmax(frame: Any) -> float | None:
-    fmax = _fmax_from_forces(_con_forces(frame))
-    if fmax is None:
-        return None
-    length_scale, energy_scale = frame_unit_scales(frame)
-    if not length_scale:
-        msg = "length unit scale must be nonzero"
-        raise ValueError(msg)
-    return fmax * energy_scale / length_scale
-
-
 def _load_con(path: Path) -> ConTrajectory:
     frames = read_con_frames(path)
     energies = []
@@ -130,7 +111,7 @@ def _load_con(path: Path) -> ConTrajectory:
         energies.append(
             float("nan") if value is None or not np.isfinite(value) else float(value)
         )
-    fmax = [_con_fmax(frame) for frame in frames]
+    fmax = [_fmax_from_forces(frame_forces_ev_angstrom(frame)) for frame in frames]
     return ConTrajectory(
         path=path,
         source="con",
@@ -163,8 +144,8 @@ def load_trajectory(path: str | Path) -> ConTrajectory:
     """Load *path* for plotting.
 
     ``.con`` and ``.convel`` use :func:`chemparseplot.parse.eon.con_io.read_con_frames`.
-    Every other suffix uses ``ase.io.read``. ``fmax`` is the maximum per-atom
-    force norm from ``frame.frc`` when that column exists.
+    Every other suffix uses ``ase.io.read``. Energies are in eV and ``fmax``,
+    the largest force on an atom, in eV/Å.
     """
     file_path = Path(path)
     if is_con_path(file_path) or file_path.suffix.lower() in CON_SUFFIXES:

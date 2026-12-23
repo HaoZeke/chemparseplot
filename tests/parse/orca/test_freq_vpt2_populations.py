@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from math import pi
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,7 @@ from chemparseplot.parse.orca.migration import (
 )
 from chemparseplot.parse.orca.populations import parse_orca_populations as pp
 from chemparseplot.parse.orca.vpt2 import parse_orca_vpt2_fundamentals as pvpt2
+from chemparseplot.units import Q_
 
 FIX = Path(__file__).resolve().parents[2] / "fixtures" / "orca"
 
@@ -89,6 +91,62 @@ def test_ir_spectrum_text():
     assert m0.freq_cm1 > 0
     assert m0.intensity_km_mol >= 0
     assert len(m0.dipole) == 3
+
+
+def test_ir_spectrum_of_orca_6():
+    # Hartree-Fock, 3-21G. ORCA 6 prints a line of units under the titles.
+    modes = parse_orca_ir_spectrum(FIX / "ir_spectrum_h2o_orca6.out", backend="text")
+    assert modes == [
+        IrSpectrumMode(6, 1799.16, 79.99, (0.0, 0.0, 0.052398), 0.015829),
+        IrSpectrumMode(7, 3812.06, 0.05, (0.0, 0.0, -0.000913), 0.000010),
+        IrSpectrumMode(8, 3945.44, 9.13, (0.0, -0.011957, 0.0), 0.001808),
+    ]
+
+
+def test_the_intensity_of_orca_6_follows_from_the_dipole_in_atomic_units():
+    """The integrated absorption is 2 pi^2 N_A nu |T|^2 / (3 eps0 h c)."""
+    per_wavenumber = (
+        2
+        * pi**2
+        * Q_(1, "avogadro_constant * elementary_charge**2 * bohr**2")
+        / Q_(3, "vacuum_permittivity * planck_constant * speed_of_light")
+    )
+    factor = (per_wavenumber * Q_(1, "1/cm")).to("km/mol").magnitude
+    for mode in parse_orca_ir_spectrum(FIX / "ir_spectrum_h2o_orca6.out", backend="text"):
+        square = sum(t * t for t in mode.dipole)
+        # Half a unit in the last printed digit of each number.
+        rounding = 0.005 + factor * (
+            0.005 * square
+            + mode.freq_cm1 * sum(2 * abs(t) * 5e-7 + 2.5e-13 for t in mode.dipole)
+        )
+        assert mode.intensity_km_mol == pytest.approx(
+            factor * mode.freq_cm1 * square, abs=rounding, rel=0
+        )
+
+
+def test_the_intensity_of_orca_4_is_the_square_of_the_dipole():
+    for mode in parse_orca_ir_spectrum(FIX / "ir_spectrum_h2o.out", backend="text"):
+        assert mode.eps is None
+        rounding = 5e-7 + sum(2 * abs(t) * 5e-7 + 2.5e-13 for t in mode.dipole)
+        assert mode.intensity_km_mol == pytest.approx(
+            sum(t * t for t in mode.dipole), abs=rounding, rel=0
+        )
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "  7:   3812.06   0.000010    0.05  0.000001  ( 0.000000 -0.000913)",
+        "  7:   3812.06   ********    0.05  0.000001  ( 0.000000  0.000000 -0.000913)",
+        "  7:   3812.06",
+    ],
+)
+def test_a_broken_ir_row_is_an_error(row):
+    lines = (FIX / "ir_spectrum_h2o_orca6.out").read_text().splitlines()
+    (place,) = (i for i, line in enumerate(lines) if line.startswith("  7:"))
+    lines[place] = row
+    with pytest.raises(ValueError, match="Cannot read the IR row '7:"):
+        freq_mod._parse_ir_text("\n".join(lines))
 
 
 def test_ir_spectrum_manual_line_fallback():
@@ -302,15 +360,15 @@ def test_ir_header_without_data_timeout():
     assert freq_mod._parse_ir_text(text) == []
 
 
-def test_ir_text_break_on_short_fallback_line():
+def test_ir_text_refuses_a_short_fallback_line():
     text = """
 IR SPECTRUM
  Mode freq T2 TX TY TZ
 ---
    1: 10.0 1.0
 """
-    # short cleaned line should break
-    assert freq_mod._parse_ir_text(text) == []
+    with pytest.raises(ValueError, match="Cannot read the IR row"):
+        freq_mod._parse_ir_text(text)
 
 
 def test_ir_auto_without_opi_uses_text(monkeypatch):

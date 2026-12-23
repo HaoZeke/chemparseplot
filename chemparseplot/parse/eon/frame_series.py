@@ -13,6 +13,7 @@ are adapters into this wire format; this module does not invent a second schema.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from typing import Any
 
@@ -21,6 +22,7 @@ import polars as pl
 from ase import Atoms
 
 from chemparseplot.parse.eon._trajectory_common import (
+    coerce_metadata_value,
     frame_rows_to_table,
     metadata_value,
 )
@@ -32,6 +34,8 @@ from chemparseplot.parse.eon.min_trajectory import (
     MinTrajectoryData,
     table_from_min_metadata,
 )
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "atoms_list_from_frames",
@@ -96,7 +100,9 @@ def neb_path_arrays(frames: Sequence[Any]) -> dict[str, Any]:
     -------
     dict
         ``atoms_list``, ``energies``, optional ``reaction_coordinate``,
-        ``relative_energy``, ``parallel_force``, ``neb_bead``, ``frame_index``.
+        ``relative_energy``, ``parallel_force``, ``neb_bead``, ``frame_index``
+        and ``lowest_eigenvalue``, in eV and angstrom. The first three are left
+        out unless every frame has them, the others hold NaN where one has not.
     """
     if not frames:
         msg = "neb_path_arrays: empty frame sequence"
@@ -116,59 +122,51 @@ def neb_path_arrays(frames: Sequence[Any]) -> dict[str, Any]:
         "frame_index",
         "lowest_eigenvalue",
     ):
-        vals = []
-        ok = True
-        for frame in frames:
-            v = metadata_value(frame, key)
-            if v is None and key in (
-                "reaction_coordinate",
-                "relative_energy",
-                "parallel_force",
-            ):
-                # optional NEB stamps
-                ok = False
-                break
-            vals.append(v)
-        if ok and any(v is not None for v in vals):
-            from chemparseplot.parse.eon.con_io import frame_unit_scales
-
-            scaled = []
-            for frame, value in zip(frames, vals, strict=True):
-                if value is None:
-                    scaled.append(np.nan)
-                    continue
-                length_scale, energy_scale = frame_unit_scales(frame)
-                number = float(value)
-                if key == "reaction_coordinate":
-                    number *= length_scale
-                elif key == "relative_energy":
-                    number *= energy_scale
-                elif key == "parallel_force":
-                    number *= energy_scale / length_scale
-                elif key == "lowest_eigenvalue":
-                    number *= energy_scale / length_scale**2
-                scaled.append(number)
-            result[key] = np.array(scaled, dtype=float)
+        values = [metadata_value(frame, key) for frame in frames]
+        missing = [value is None for value in values]
+        whole = key in ("reaction_coordinate", "relative_energy", "parallel_force")
+        if all(missing) or (whole and any(missing)):
+            continue
+        # numpy reads None as NaN
+        result[key] = np.array(values, dtype=float)
     return result
 
 
+def _recorded(frames: Sequence[Any], columns: Sequence[str]) -> pl.DataFrame:
+    """Each metric by frame, NaN (null for a count) where a frame has no stamp."""
+    table = pl.DataFrame(
+        {
+            column: pl.Series(
+                [
+                    coerce_metadata_value(column, metadata_value(frame, column))
+                    for frame in frames
+                ],
+                dtype=pl.Int64 if column == "rotations" else pl.Float64,
+            )
+            for column in columns
+        }
+    )
+    absent = [column for column in columns if table[column].null_count()]
+    if absent:
+        log.warning("Frames without a record of: %s", ", ".join(absent))
+    return table.with_columns(pl.col(pl.Float64).fill_null(float("nan")))
+
+
 def min_trajectory_from_frames(frames: Sequence[Any]) -> MinTrajectoryData:
-    """Build :class:`MinTrajectoryData` from stamped minimization ConFrames."""
+    """Build :class:`MinTrajectoryData` from minimization ConFrames.
+
+    A step size or convergence measure that a frame does not record is NaN.
+    """
     if not frames:
         msg = "min_trajectory_from_frames: empty frame sequence"
         raise ValueError(msg)
     atoms_list = atoms_list_from_frames(frames)
     dat_df = table_from_min_metadata(list(frames))
     if dat_df.is_empty():
-        # Minimal table from energy + sequential iteration
-        energies = energies_from_frames(frames)
-        dat_df = pl.DataFrame(
-            {
-                "iteration": list(range(len(frames))),
-                "step_size": [0.0] * len(frames),
-                "convergence": [0.0] * len(frames),
-                "energy": energies.tolist(),
-            }
+        dat_df = _recorded(frames, ("step_size", "convergence")).select(
+            pl.Series("iteration", range(len(frames))),
+            pl.all(),
+            pl.Series("energy", energies_from_frames(frames)),
         )
     return MinTrajectoryData(
         atoms_list=atoms_list,
@@ -179,7 +177,10 @@ def min_trajectory_from_frames(frames: Sequence[Any]) -> MinTrajectoryData:
 
 
 def dimer_trajectory_from_frames(frames: Sequence[Any]) -> DimerTrajectoryData:
-    """Build :class:`DimerTrajectoryData` from stamped climb ConFrames."""
+    """Build :class:`DimerTrajectoryData` from climb ConFrames.
+
+    A metric that a frame does not record is NaN, a number of rotations null.
+    """
     if not frames:
         msg = "dimer_trajectory_from_frames: empty frame sequence"
         raise ValueError(msg)
@@ -187,18 +188,18 @@ def dimer_trajectory_from_frames(frames: Sequence[Any]) -> DimerTrajectoryData:
     dat_df = table_from_dimer_metadata(list(frames))
     if dat_df.is_empty():
         energies = energies_from_frames(frames)
-        e0 = float(energies[0])
-        dat_df = pl.DataFrame(
-            {
-                "iteration": list(range(len(frames))),
-                "step_size": [0.0] * len(frames),
-                "delta_e": (energies - e0).tolist(),
-                "convergence": [0.0] * len(frames),
-                "eigenvalue": [0.0] * len(frames),
-                "torque": [0.0] * len(frames),
-                "angle": [0.0] * len(frames),
-                "rotations": [0] * len(frames),
-            }
+        dat_df = _recorded(
+            frames,
+            ("step_size", "convergence", "eigenvalue", "torque", "angle", "rotations"),
+        ).select(
+            pl.Series("iteration", range(len(frames))),
+            "step_size",
+            pl.Series("delta_e", energies - energies[0]),
+            "convergence",
+            "eigenvalue",
+            "torque",
+            "angle",
+            "rotations",
         )
     return DimerTrajectoryData(
         atoms_list=atoms_list,

@@ -13,16 +13,14 @@ from chemparseplot.parse.chemgp_jsonl import (
     parse_gp_quality_jsonl,
 )
 from chemparseplot.parse.con.trajectory import _force_stats
-from chemparseplot.parse.descriptor import _frame_forces_ev_ang
 from chemparseplot.parse.eon import con_trajectory as con_traj
-from chemparseplot.parse.eon.con_io import _lattice, frame_energy_ev
+from chemparseplot.parse.eon.con_io import frame_energy_ev, frame_forces_ev_angstrom
 
 
 class _Frame:
-    def __init__(self, energy=1.0, units=None, forces=None, frc=None):
+    def __init__(self, energy=1.0, units=None, forces=None):
         self.energy = energy
         self.metadata = {"energy": energy, "units": units or {}}
-        self.frc = frc
         self._forces = forces
 
     def forces_array(self):
@@ -88,11 +86,6 @@ def test_hdf5_byte_strings_drop_nulls():
     assert _as_column(np.array([b"OH\x00", b"H"])) == ["OH", "H"]
 
 
-def test_degenerate_gamma():
-    with pytest.raises(ValueError, match="gamma"):
-        _lattice((1.0, 1.0, 1.0), (90.0, 90.0, 180.0))
-
-
 def test_energy_ev_identity_and_bad_units():
     assert frame_energy_ev(_Frame(energy=2.5)) == 2.5
     frame = _Frame(energy=1.0)
@@ -103,9 +96,9 @@ def test_energy_ev_identity_and_bad_units():
 
 def test_force_stats_invokes_method():
     frame = _Frame(forces=np.array([[0.0, 3.0, 4.0]]))
-    frame.has_forces = True
     fmax, frms = _force_stats(frame)
     assert fmax == 5.0 and frms == 5.0
+    assert _force_stats(_Frame()) == (None, None)
 
 
 def test_forces_honor_unit_scales(monkeypatch):
@@ -116,11 +109,11 @@ def test_forces_honor_unit_scales(monkeypatch):
         ],
     )
     frame = _Frame(units={"length": "bohr", "energy": "hartree"}, forces=np.ones((1, 3)))
-    assert np.allclose(_frame_forces_ev_ang(frame), 2.0)
+    assert np.allclose(frame_forces_ev_angstrom(frame), 2.0)
 
 
 def test_con_load_reports_ev(monkeypatch):
-    frame = _Frame(energy=1.0, frc=np.array([3.0, 0.0, 4.0]))
+    frame = _Frame(energy=1.0, forces=np.array([[3.0, 0.0, 4.0]]))
     monkeypatch.setattr(con_traj, "read_con_frames", lambda path: [frame])
     monkeypatch.setattr(con_traj, "frame_energy_ev", lambda frame: 9.0)
     monkeypatch.setattr(con_traj, "_table", lambda energies, fmax: {"fmax": fmax})

@@ -27,7 +27,11 @@ from chemparseplot.parse.con.chemfiles import (
 )
 from chemparseplot.parse.con.io import (
     CON_SUFFIXES,
+    frame_cell_angstrom,
     frame_energy_ev,
+    frame_force_scale,
+    frame_forces_ev_angstrom,
+    frame_masses_amu,
     frame_positions_angstrom,
     frame_with_energy,
     frame_with_positions,
@@ -52,7 +56,11 @@ __all__ = [
     "CON_SUFFIXES",
     "ConTrajectory",
     "chemfiles_available",
+    "frame_cell_angstrom",
     "frame_energy_ev",
+    "frame_force_scale",
+    "frame_forces_ev_angstrom",
+    "frame_masses_amu",
     "frame_positions_angstrom",
     "frame_with_energy",
     "frame_with_positions",

@@ -138,8 +138,8 @@ def extract_orca_geomscan_energy(
 def load_trajectory(path: str):
     """Load a ``.con`` / ``.convel`` file, or an ASE trajectory of another suffix.
 
-    ``.con`` goes through :mod:`chemparseplot.parse.eon.con_io`. ``fmax`` comes
-    from ``frame.frc`` when a forces section is present. The extxyz reader in
+    ``.con`` goes through :mod:`chemparseplot.parse.eon.con_io`. Energies are in
+    eV and ``fmax``, the largest force on an atom, in eV/Å. The extxyz reader in
     :mod:`chemparseplot.parse.trajectory.neb` is a different function.
     """
     from chemparseplot.parse.eon.con_trajectory import load_trajectory as _load

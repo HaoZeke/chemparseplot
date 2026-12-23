@@ -1,7 +1,8 @@
 import logging
 
 import numpy as np
-from rgsafemath import blue_norm2_rows
+
+from chemparseplot._numerics import blue_norm2_rows
 
 log = logging.getLogger(__name__)
 

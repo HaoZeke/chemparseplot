@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from itertools import takewhile
 from pathlib import Path
 from typing import Literal
 
@@ -33,6 +34,7 @@ _Backend = Literal["auto", "opi", "text"]
 _VIB_HDR = re.compile(r"VIBRATIONAL FREQUENCIES")
 _IR_HDR = re.compile(r"IR SPECTRUM")
 _VIB_LINE = re.compile(r"^\s*(\d+):\s+(-?\d+\.?\d*)\s+cm\*\*-1(.*)$")
+_IR_ROW = re.compile(r"^\s*\d+:?\s")
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +48,12 @@ class VibMode:
 
 @dataclass(frozen=True, slots=True)
 class IrSpectrumMode:
-    """One IR spectrum row (freq + intensity + dipole derivatives)."""
+    """One IR spectrum row (freq + intensity + dipole derivatives).
+
+    ORCA 6 prints ``eps`` in L/(mol cm) and the three components of ``dipole``
+    in atomic units. The tables of ORCA 4 have no ``eps``, and the squares of the
+    components add up to the intensity in km/mol.
+    """
 
     mode: int
     freq_cm1: float
@@ -57,12 +64,12 @@ class IrSpectrumMode:
 
 # A short string with no newline is probed as a path. The gaps are how far
 # a table header may sit above its first data row. An ORCA IR row is mode,
-# frequency, epsilon, intensity, then the dipole. A shorter row is mode,
-# frequency, intensity, and three dipole components.
+# frequency, epsilon, intensity, T**2, then the dipole. T**2 may be missing. A
+# shorter row is mode, frequency, intensity, and three dipole components.
 _PATH_PROBE_MAX = 4096
 _VIB_HEADER_GAP = 20
 _IR_HEADER_GAP = 30
-_IR_ORCA_SCALARS = 4
+_IR_ORCA_SCALARS = (4, 5)
 _IR_FALLBACK_FIELDS = 6
 
 
@@ -119,7 +126,7 @@ def _ir_mode_from_orca_line(raw_line: str) -> IrSpectrumMode:
     left, right = raw_line.split("(", maxsplit=1)
     tx, ty, tz = (float(part) for part in right.split(")", maxsplit=1)[0].split())
     parts = left.replace(":", "").split()
-    if len(parts) < _IR_ORCA_SCALARS:
+    if len(parts) not in _IR_ORCA_SCALARS:
         msg = "IR row has no epsilon and intensity before the dipole"
         raise ValueError(msg)
     return IrSpectrumMode(
@@ -134,8 +141,8 @@ def _ir_mode_from_orca_line(raw_line: str) -> IrSpectrumMode:
 def _ir_mode_from_tokens(raw_line: str) -> IrSpectrumMode:
     """Parse a shorter row: mode, frequency, intensity, then the dipole."""
     cleaned = raw_line.replace(":", " ").replace("(", " ").replace(")", " ").split()
-    if len(cleaned) < _IR_FALLBACK_FIELDS:
-        msg = "IR row is shorter than mode, frequency, intensity, and a dipole"
+    if len(cleaned) != _IR_FALLBACK_FIELDS:
+        msg = "IR row is not mode, frequency, intensity, and a dipole"
         raise ValueError(msg)
     return IrSpectrumMode(
         mode=int(cleaned[0]),
@@ -146,42 +153,28 @@ def _ir_mode_from_tokens(raw_line: str) -> IrSpectrumMode:
     )
 
 
+def _ir_mode(raw_line: str) -> IrSpectrumMode:
+    try:
+        return _ir_mode_from_orca_line(raw_line)
+    except ValueError:
+        pass
+    try:
+        return _ir_mode_from_tokens(raw_line)
+    except ValueError as err:
+        msg = f"Cannot read the IR row {raw_line.strip()!r}"
+        raise ValueError(msg) from err
+
+
 def _parse_ir_text(text: str) -> list[IrSpectrumMode]:
+    """Rows of the first IR table, wherever its column titles and units end."""
     lines = text.splitlines()
-    out: list[IrSpectrumMode] = []
     for i, line in enumerate(lines):
         if not _IR_HDR.search(line):
             continue
-        j = i + 1
-        while (
-            j < len(lines)
-            and "Mode" not in lines[j]
-            and not re.match(r"^\s*\d+:", lines[j])
-        ):
-            j += 1
-            if j - i > _IR_HEADER_GAP:
-                break
-        if j < len(lines) and "Mode" in lines[j]:
-            j += 1
-        while j < len(lines) and set(lines[j].strip()) <= {"-", "="}:
-            j += 1
-        while j < len(lines):
-            raw_line = lines[j]
-            if raw_line.strip() == "" or set(raw_line.strip()) <= {"-"}:
-                break
-            if not re.match(r"^\s*\d+", raw_line):
-                break
-            try:
-                out.append(_ir_mode_from_orca_line(raw_line))
-            except ValueError:
-                try:
-                    out.append(_ir_mode_from_tokens(raw_line))
-                except ValueError:
-                    break
-            j += 1
-        if out:
-            break
-    return out
+        for j in range(i + 1, min(i + 2 + _IR_HEADER_GAP, len(lines))):
+            if _IR_ROW.match(lines[j]):
+                return [_ir_mode(row) for row in takewhile(_IR_ROW.match, lines[j:])]
+    return []
 
 
 def _parse_ir_opi(basename: str, working_dir: Path) -> list[IrSpectrumMode]:
@@ -213,7 +206,14 @@ def parse_orca_ir_spectrum(
     basename: str | None = None,
     working_dir: str | Path | None = None,
 ) -> list[IrSpectrumMode]:
-    """Parse IR SPECTRUM (text) or OPI ``Output.get_ir`` when configured."""
+    """Parse IR SPECTRUM (text) or OPI ``Output.get_ir`` when configured.
+
+    Returns:
+        One entry for each mode, empty when the output has no IR table.
+
+    Raises:
+        ValueError: If a row of the table cannot be read.
+    """
     if backend in ("auto", "opi") and basename is not None:
         if opi_available():
             wd = Path(working_dir) if working_dir is not None else Path.cwd()

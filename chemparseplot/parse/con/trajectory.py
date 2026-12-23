@@ -19,10 +19,14 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from rgsafemath import blue_norm2
 
 from chemparseplot._geometry import row_norms
-from chemparseplot.parse.con.io import read_con_frames
+from chemparseplot._numerics import blue_norm2
+from chemparseplot.parse.con.io import (
+    frame_energy_ev,
+    frame_forces_ev_angstrom,
+    read_con_frames,
+)
 
 __all__ = [
     "ConTrajectory",
@@ -61,19 +65,10 @@ def _metadata_dict(frame: Any) -> dict[str, Any]:
 
 
 def _force_stats(frame: Any) -> tuple[float | None, float | None]:
-    if not getattr(frame, "has_forces", False):
+    forces = frame_forces_ev_angstrom(frame)
+    if forces is None or forces.size == 0 or not np.isfinite(forces).all():
         return None, None
-    forces = getattr(frame, "forces_array", None)
-    if callable(forces):
-        forces = forces()
-    if forces is None:
-        forces = getattr(frame, "frc", None)
-    if forces is None:
-        return None, None
-    arr = np.asarray(forces, dtype=float)
-    if arr.size == 0 or arr.size % 3 != 0 or not np.isfinite(arr).all():
-        return None, None
-    norms = row_norms(arr.reshape(-1, 3))
+    norms = row_norms(forces)
     return float(np.max(norms)), float(blue_norm2(norms) / np.sqrt(norms.size))
 
 
@@ -82,8 +77,9 @@ def frames_to_table(frames: list[Any]):
 
     Columns always include ``frame_index`` (fallback to enumeration) and
     ``n_atoms``. Energy / force stats / NEB ids / time are filled when the
-    frame carries them. Extra string metadata keys are promoted to columns
-    when present on any frame.
+    frame carries them. ``energy`` is in eV. ``fmax`` and ``frms``, the largest
+    and the root mean square force on an atom, are in eV/Å. Other metadata keys
+    become columns with the stored values when present on any frame.
     """
     import polars as pl
 
@@ -97,7 +93,7 @@ def frames_to_table(frames: list[Any]):
         n_atoms = len(atoms) if atoms is not None else None
         row: dict[str, Any] = {
             "frame_index": _frame_field(frame, "frame_index"),
-            "energy": _frame_field(frame, "energy"),
+            "energy": frame_energy_ev(frame),
             "neb_bead": _frame_field(frame, "neb_bead"),
             "neb_band": _frame_field(frame, "neb_band"),
             "time": _frame_field(frame, "time"),
@@ -112,12 +108,6 @@ def frames_to_table(frames: list[Any]):
         }
         if row["frame_index"] is None:
             row["frame_index"] = i
-        # Prefer first-class energy over metadata string duplicate.
-        if row["energy"] is None and "energy" in meta:
-            try:
-                row["energy"] = float(meta["energy"])
-            except (TypeError, ValueError):
-                pass
         for key, val in meta.items():
             if key in row and row[key] is not None:
                 continue
@@ -182,7 +172,7 @@ class ConTrajectory:
 
     @property
     def energies(self) -> np.ndarray:
-        """Energy column as float array (NaN where missing)."""
+        """Energies in eV as a float array (NaN where missing)."""
         if self.table is None or getattr(self.table, "is_empty", lambda: True)():
             return np.full(self.n_frames, np.nan)
         if "energy" not in self.table.columns:
@@ -190,7 +180,7 @@ class ConTrajectory:
         return np.asarray(self.table["energy"].to_numpy(), dtype=float)
 
     def with_energies(self, energies: list[float] | np.ndarray) -> ConTrajectory:
-        """Return a copy with per-frame energies set on frames and table."""
+        """Return a copy with per-frame energies in eV set on frames and table."""
         from chemparseplot.parse.con.io import frame_with_energy
 
         if len(energies) != len(self.frames):

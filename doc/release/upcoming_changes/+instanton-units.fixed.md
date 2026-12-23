@@ -1,0 +1,1 @@
+Readers of CON frames follow the declared units of masses and forces. `read_oracle_batch` labelled every mass as amu, and force tables ignored `units.force`. Orbit and Arrhenius plots now refuse data that contradict their axes: imaginary times out of order or outside one period, values that are not finite, and quantities of another dimension.

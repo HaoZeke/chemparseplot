@@ -5,7 +5,7 @@ on:
     branches: [main, develop]
     paths:
       - readme_src.org
-      - readme.md
+      - README.md
       - scripts/org_to_md.*
       - .github/workflows/ci_readme.yml
 
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   check-readme:
-    name: Compare readme.md with the Org export
+    name: Compare README.md with the Org export
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -25,5 +25,5 @@ jobs:
           version: "30.2"
       - name: Check the published README
         run: |
-          bash scripts/org_to_md.sh readme_src.org readme.md
-          git diff --exit-code -- readme.md
+          bash scripts/org_to_md.sh readme_src.org README.md
+          git diff --exit-code -- README.md
