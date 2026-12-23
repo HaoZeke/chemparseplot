@@ -1,1 +1,0 @@
-`EONSaddleStatus` names the four newer codes of eOn: a dimer that lost its mode, a dimer that returned to its best point, an ARTn error, and a climb that reached a known saddle. They were reported as `UNKNOWN`.

@@ -2,6 +2,43 @@
 
 <!-- towncrier release notes start -->
 
+## [1.20.0](https://github.com/HaoZeke/chemparseplot/tree/v1.20.0) - 2026-12-23
+
+### Removed
+
+- `chemparseplot.plot.render.kabsch`. Only the structure strips called it, and they applied its rotation the wrong way round. They now use the rigid fit of the other path plots.
+
+### Added
+
+- Compute distances, angles and dot products where the compiled `rgsafemath` module does not load. NumPy versions of its functions then take over. They meet the same rounding bounds and return the same special values.
+- Keep a spectral instanton orbit in one CON file. `parse.spectral_instanton.write_orbit` and `read_orbit` store the measured energies and forces of each node with its imaginary time, the temperature, the energy zero, the coefficient convention, the residual and the size of the fluctuation grid. An unfinished trial lists the nodes it lacks. The [format](https://chemparseplot.rgoswami.me/reference/spectral_orbit.html) has a version number.
+- `load_dimer_trajectory` reads the mode that eOn writes after every iteration (`mode_NNN.dat`) into `DimerTrajectoryData.iteration_modes`, and `plot_dimer_mode_evolution` takes their `iterations` and a `label`. A mode of zero length leaves a gap in that plot; it was drawn as perpendicular to the final mode.
+
+### Changed
+
+- Require rgsafemath 0.10.1. In version 0.9.0 angles below about 1e-154 radians lose digits, and at 1e-162 they become zero.
+- The `neb` and `test` extras ask for `readcon` 0.25 or newer. The `readcon-db` release they name already needed it, so no installation changes.
+
+### Fixed
+
+- A geometry without recorded forces reads as NaN instead of zero force in band records, stored evaluations and HDF5 bands. A profile through such a band follows the energies and has no flat spots at the missing images. A landscape whose evaluations lack a gradient fits the energies alone, and its legend says so. `write_observation_archive` leaves such rows out.
+- A step size, convergence measure, eigenvalue, torque, angle or number of rotations that the frames of a minimization or saddle search do not record is missing in the table instead of zero, and a recorded one is kept when another is absent. The energy profile leaves out the eigenvalue panel when no eigenvalue is recorded, and `plot_single_ended_convergence` raises when there is nothing to draw.
+- All CON readers return energies in eV and forces in eV/Å, whatever units the file declares. `frames_to_table`, `read_band`, `read_observations` and the `parallel_force` stamps of NEB frames kept the stored numbers or ignored a declared force unit, although the plots label them in eV and eV/Å. `frame_forces_ev_angstrom` gives the forces of one frame.
+- Readers of CON frames follow the declared units of masses and forces. `read_oracle_batch` labelled every mass as amu, and force tables ignored `units.force`. Orbit and Arrhenius plots now refuse data that contradict their axes: imaginary times out of order or outside one period, values that are not finite, and quantities of another dimension.
+- Readers of bands, observation archives and spectral orbits keep the orientation of a cell that the CON file stores as `lattice_vectors`, and follow the length unit the file declares. They built the cell from its lengths and angles, which turned it against the atoms. `write_band_con` now stores the vectors too. `frame_cell_angstrom` gives the cell of one frame.
+- Structure renders of a path fit every frame to the first one. They applied the inverse rotation, so a frame stored in another orientation was turned further away, and the wrong hydrogen could be marked as the one that transfers. All rigid fits now share one function.
+- The curves of `plot_mep_profile_grid` have the slopes of the measured forces. The horizontal axis is a fraction of the path, but the slopes were taken per angstrom, so a path of 4 Å was drawn four times too flat at its images. The two end images were always drawn flat.
+- The step sizes, energies, forces and eigenvalues stamped on the frames of a minimization or saddle search are read in eV and angstrom from files that declare other units, as the plots of these searches label them.
+- The trajectories of a Gaussian process dimer close the HDF5 record and the trajectory file when a step fails, and `create_nwchem_trajectory` no longer leaves an empty trajectory behind when `NWCHEM_COMMAND` is not set.
+- `EONSaddleStatus` names the four newer codes of eOn: a dimer that lost its mode, a dimer that returned to its best point, an ARTn error, and a climb that reached a known saddle. They were reported as `UNKNOWN`.
+- `extract_energy_data` refuses an ORCA surface table with a row that it cannot read, such as one with `nan`. It returned the rows above that one as if they were the whole scan. A table over two scanned coordinates is refused as well; its three columns were read as pairs, which gave wrong distances and energies.
+- `load_dimer_trajectory` refuses a `mode.dat` that does not hold one row for each atom. A file of another structure was accepted as long as its number of values was divisible by three.
+- `min_e_result` reads the energy of a minimization from eOn 2.13 and later. These clients write the number of the final status, and the reader looked for its name, so every successful run gave `None`. It also reads energies in exponent form and refuses a table without a status or an energy. One reader of `results.dat` now serves minimizations, saddle searches and old bands.
+- `parse_orca_ir_spectrum` reads the infrared table of ORCA 6, which has a line of units under its column titles. The reader stopped at that line and returned an empty list. A row that starts with a mode number but cannot be read is an error now instead of the end of the table.
+- `read_observations` returns the evaluations that `n_rows` counts from two-dimensional arrays too, and reads gradients that were not stored as NaN. Arrays with too few rows, partial atoms and missing fields are refused with the name of the group. A search whose stored evaluations cannot be read raises instead of being drawn as one without evaluations. Atomic numbers that do not fit the atoms of a CON band or an observation archive are refused.
+- `write_atoms_as_con` refuses a list of energies whose length differs from the number of structures. A shorter list left the last frames without an energy, and the rest of a longer one was dropped.
+
+
 ## [1.19.0](https://github.com/HaoZeke/chemparseplot/tree/v1.19.0) - 2026-12-20
 
 ### Added

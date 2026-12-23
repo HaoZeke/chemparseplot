@@ -1,1 +1,0 @@
-Readers of bands, observation archives and spectral orbits keep the orientation of a cell that the CON file stores as `lattice_vectors`, and follow the length unit the file declares. They built the cell from its lengths and angles, which turned it against the atoms. `write_band_con` now stores the vectors too. `frame_cell_angstrom` gives the cell of one frame.

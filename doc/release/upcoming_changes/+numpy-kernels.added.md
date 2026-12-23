@@ -1,1 +1,0 @@
-Compute distances, angles and dot products where the compiled `rgsafemath` module does not load. NumPy versions of its functions then take over. They meet the same rounding bounds and return the same special values.

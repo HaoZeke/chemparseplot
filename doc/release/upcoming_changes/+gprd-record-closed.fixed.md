@@ -1,1 +1,0 @@
-The trajectories of a Gaussian process dimer close the HDF5 record and the trajectory file when a step fails, and `create_nwchem_trajectory` no longer leaves an empty trajectory behind when `NWCHEM_COMMAND` is not set.

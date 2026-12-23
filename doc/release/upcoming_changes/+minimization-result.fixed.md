@@ -1,1 +1,0 @@
-`min_e_result` reads the energy of a minimization from eOn 2.13 and later. These clients write the number of the final status, and the reader looked for its name, so every successful run gave `None`. It also reads energies in exponent form and refuses a table without a status or an energy. One reader of `results.dat` now serves minimizations, saddle searches and old bands.

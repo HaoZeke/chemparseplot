@@ -1,1 +1,0 @@
-A geometry without recorded forces reads as NaN instead of zero force in band records, stored evaluations and HDF5 bands. A profile through such a band follows the energies and has no flat spots at the missing images. A landscape whose evaluations lack a gradient fits the energies alone, and its legend says so. `write_observation_archive` leaves such rows out.

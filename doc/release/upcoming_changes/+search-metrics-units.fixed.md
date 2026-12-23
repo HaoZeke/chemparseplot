@@ -1,1 +1,0 @@
-The step sizes, energies, forces and eigenvalues stamped on the frames of a minimization or saddle search are read in eV and angstrom from files that declare other units, as the plots of these searches label them.
