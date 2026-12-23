@@ -553,6 +553,13 @@ class TestPlotDimerModeEvolution:
         )
         plt.close(fig)
 
+    def test_the_legend_names_each_search(self):
+        fig, ax = plt.subplots()
+        for label in ("dimer", "Lanczos"):
+            plot_dimer_mode_evolution(ax, [np.ones((2, 3))] * 2, label=label)
+        assert ax.get_legend_handles_labels()[1] == ["dimer", "Lanczos"]
+        plt.close(fig)
+
     def test_iterations_of_other_modes_are_refused(self):
         fig, ax = plt.subplots()
         with pytest.raises(ValueError, match="dimension"):

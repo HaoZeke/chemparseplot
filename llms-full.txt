@@ -6998,7 +6998,9 @@ Returns the line.
 #### `plot_dimer_mode_evolution`
 
 ```text
-plot_dimer_mode_evolution(ax, mode_vectors, *, iterations=None, color='#004D40')
+plot_dimer_mode_evolution(
+    ax, mode_vectors, *, iterations=None, color='#004D40', label=None,
+)
 ```
 
 Plots alignment of per-iteration dimer mode with the final converged mode (`|cos(mode, final)|`).

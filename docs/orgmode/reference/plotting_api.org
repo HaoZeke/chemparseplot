@@ -1054,7 +1054,9 @@ Returns the line.
 ** =plot_dimer_mode_evolution=
 
 #+begin_example
-plot_dimer_mode_evolution(ax, mode_vectors, *, iterations=None, color='#004D40')
+plot_dimer_mode_evolution(
+    ax, mode_vectors, *, iterations=None, color='#004D40', label=None,
+)
 #+end_example
 
 Plots alignment of per-iteration dimer mode with the final converged mode (=|cos(mode, final)|=).

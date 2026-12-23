@@ -943,6 +943,7 @@ def plot_dimer_mode_evolution(
     *,
     iterations: Sequence[int] | None = None,
     color: str = "#004D40",
+    label: str | None = None,
 ) -> None:
     """Plot how the dimer mode aligns with the final mode over iterations.
 
@@ -961,6 +962,8 @@ def plot_dimer_mode_evolution(
         Iteration of each mode, counted from zero without it.
     color
         Line color.
+    label
+        Legend entry of the line.
     """
     if len(mode_vectors) < 2:  # noqa: PLR2004
         return
@@ -981,7 +984,7 @@ def plot_dimer_mode_evolution(
             dots.append(np.nan)
 
     iters = np.arange(len(dots)) if iterations is None else np.asarray(iterations)
-    ax.plot(iters, dots, "o-", color=color, markersize=3, linewidth=1.5)
+    ax.plot(iters, dots, "o-", color=color, label=label, markersize=3, linewidth=1.5)
     ax.set_xlabel("Iteration")
     ax.set_ylabel("|cos(mode, final mode)|")
     ax.set_ylim(-0.05, 1.05)
