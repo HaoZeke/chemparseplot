@@ -1,1 +1,1 @@
-Structure renders of a path fit every frame to the first one. They applied the inverse rotation, so a frame stored in another orientation was turned further away, and the wrong hydrogen could be marked as the one that transfers. `plot.render.kabsch` is gone. All rigid fits now share one function.
+Structure renders of a path fit every frame to the first one. They applied the inverse rotation, so a frame stored in another orientation was turned further away, and the wrong hydrogen could be marked as the one that transfers. All rigid fits now share one function.
