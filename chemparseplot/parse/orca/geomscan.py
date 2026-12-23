@@ -11,16 +11,49 @@ end
 *xyzfile 0 1 h2_base.xyz
 """
 
+import math
 import re
+from itertools import takewhile
 
-import chemparseplot.parse.converter as conv
-import chemparseplot.parse.patterns as pat
+import numpy as np
+
 from chemparseplot.units import Q_
 
 _SCAN = re.compile(
     r"^\s*(Bond|Angle|Dihedral)\s*\([\d,\s]+\)\s*:\s*range\s*=",
     re.MULTILINE | re.IGNORECASE,
 )
+
+
+def _number(field: str) -> float | None:
+    try:
+        return float(field)
+    except ValueError:
+        return None
+
+
+def _surface_rows(text: str) -> list[list[float]]:
+    """Rows of the surface table at the start of ``text``.
+
+    ORCA closes the table with a blank line, so each line above it has to be a
+    row. The list is empty when no number follows the heading.
+    """
+    lines = list(takewhile(str.strip, text.lstrip().splitlines()))
+    if not lines or _number(lines[0].split()[0]) is None:
+        return []
+    coordinates = len(lines[0].split()) - 1
+    if coordinates > 1:
+        msg = f"The surface table scans {coordinates} coordinates instead of one"
+        raise ValueError(msg)
+    rows = []
+    for line in lines:
+        match [_number(field) for field in line.split()]:
+            case [float(x), float(y)] if math.isfinite(x) and math.isfinite(y):
+                rows.append([x, y])
+            case _:
+                msg = f"Cannot read {line.strip()!r} as a row of the surface table"
+                raise ValueError(msg)
+    return rows
 
 
 def extract_energy_data(
@@ -39,16 +72,22 @@ def extract_energy_data(
 
     Returns:
         Scan coordinates and hartree energies, empty for an absent table.
+
+    Raises:
+        ValueError: If the table scans several coordinates, or if a line in it is
+            not a coordinate and a finite energy.
     """
-    pattern = rf"Calculated Surface.*?{re.escape(energy_type)}.*?" + pat.TWO_COL_NUM
-    match = re.search(pattern, data, re.MULTILINE)
+    rows: list[list[float]] = []
+    prefix = data
+    for heading in re.finditer(rf"Calculated Surface.*?{re.escape(energy_type)}.*", data):
+        rows = _surface_rows(data[heading.end() :])
+        if rows:
+            prefix = data[: heading.start()]
+            break
     if coordinate_unit is None:
-        prefix = data[: match.start()] if match else data
         scans = _SCAN.findall(prefix)
         coordinate_unit = "bohr"
         if scans:
             coordinate_unit = "angstrom" if scans[-1].lower() == "bond" else "degree"
-    if not match:
-        return Q_([], coordinate_unit), Q_([], "hartree")
-    values = conv.np_txt(match.group("twocolnum")).reshape(-1, 2)
+    values = np.array(rows, dtype=float).reshape(-1, 2)
     return Q_(values[:, 0], coordinate_unit), Q_(values[:, 1], "hartree")

@@ -1,0 +1,1 @@
+`extract_energy_data` refuses an ORCA surface table with a row that it cannot read, such as one with `nan`. It returned the rows above that one as if they were the whole scan. A table over two scanned coordinates is refused as well; its three columns were read as pairs, which gave wrong distances and energies.
