@@ -7614,22 +7614,22 @@ Machine-readable snapshot (including longitudinal history): [stats.json](https:/
 
 | Metric | Value | Scope |
 |---|---|---|
-| **Total Downloads** | **10,425** | PyPI + conda-forge + GitHub + Zenodo |
-| **GitHub Community** | **3 stars \| 0 forks** | 27 releases (v1.17.0) |
+| **Total Downloads** | **11,854** | PyPI + conda-forge + GitHub + Zenodo |
+| **GitHub Community** | **3 stars \| 0 forks** | 34 releases (v1.19.0) |
 | **Scholarly Citations** | **7** | 2 tracked DOI(s) |
-| **Docs Traffic (30d)** | **533,589 views** | 102,163 visitor-days (Antics) |
+| **Docs Traffic (30d)** | **422,574 views** | 102,309 visitor-days (Antics) |
 
 ![Bar chart of chemparseplot cumulative downloads by distribution channel](/_static/adoption_summary.svg)
 
-*Cumulative tracked downloads as of 2026-12-17 UTC (updated weekly via GitHub Actions).*
+*Cumulative tracked downloads as of 2026-12-21 UTC (updated weekly via GitHub Actions).*
 
 ### Package Registries & Releases
 
 | Channel | Package / Artifact | Latest | Total Downloads | Recent / Notes |
 |---|---|---|---|---|
-| [PyPI](https://pypi.org/project/chemparseplot/) | `chemparseplot` | `1.17.0` | 7,917 | 1,624 (30d), 50 releases |
-| [conda-forge](https://anaconda.org/conda-forge/chemparseplot) | `chemparseplot` | `1.16.0` | 2,335 | 9 versions (noarch) |
-| [GitHub Releases](https://github.com/HaoZeke/chemparseplot/releases) | `Release assets & installers` | `v1.17.0` | 104 | 27 tagged releases |
+| [PyPI](https://pypi.org/project/chemparseplot/) | `chemparseplot` | `1.19.0` | 9,254 | 2,698 (30d), 57 releases |
+| [conda-forge](https://anaconda.org/conda-forge/chemparseplot) | `chemparseplot` | `1.16.0` | 2,386 | 9 versions (noarch) |
+| [GitHub Releases](https://github.com/HaoZeke/chemparseplot/releases) | `Release assets & installers` | `v1.19.0` | 141 | 34 tagged releases |
 
 ### Scholarly Impact & Reproducibility Archives
 
@@ -7637,7 +7637,7 @@ Machine-readable snapshot (including longitudinal history): [stats.json](https:/
 |---|---|---|---|
 | chemparseplot (Zenodo) | [doi:10.5281/zenodo.18529752](https://doi.org/10.5281/zenodo.18529752) | 0 (Crossref) / 0 (OpenAlex) | paper |
 | Two-dimensional RMSD projections | [doi:10.1016/j.mex.2026.103851](https://doi.org/10.1016/j.mex.2026.103851) | 3 (Crossref) / 7 (OpenAlex) | paper |
-| Zenodo Concept Archive | [doi:10.5281/zenodo.18529752](https://doi.org/10.5281/zenodo.18529752) | 69 unique downloads | 715 unique views all versions |
+| Zenodo Concept Archive | [doi:10.5281/zenodo.18529752](https://doi.org/10.5281/zenodo.18529752) | 73 unique downloads | 831 unique views all versions |
 
 ### Documentation Traffic
 
@@ -7645,21 +7645,21 @@ Documentation pages on `chemparseplot.rgoswami.me` use cookieless, privacy-respe
 
 | Metric (30d snapshot) | Count |
 |---|---|
-| Visitor-days | 102,163 |
-| Pageviews | 533,589 |
+| Visitor-days | 102,309 |
+| Pageviews | 422,574 |
 
 | Top Documentation Pages | Visitor-days | Pageviews |
 |---|---|---|
-| `Crawler` | 95,430 | 506,963 |
-| `/reference/apidocs` | 1,117 | 3,400 |
-| `/_sources/apidocs` | 1,017 | 2,340 |
-| `/tutorials/apidocs` | 267 | 1,931 |
-| `/explanation/apidocs` | 334 | 1,755 |
+| `Crawler` | 95,551 | 394,766 |
+| `/_sources/apidocs` | 1,604 | 3,569 |
+| `/reference/apidocs` | 796 | 2,897 |
+| `/tutorials/apidocs` | 265 | 1,926 |
+| `/explanation/apidocs` | 282 | 1,649 |
 
 ### Updating These Statistics
 
 This page and `doc/source/_static/stats.json` are regenerated automatically each week by `.github/workflows/update_stats.yml` using `TurtleTech-ehf/meerkat`.
-Last updated: **2026-12-17T00:25:14Z**.
+Last updated: **2026-12-21T13:44:30Z**.
 
 ## Overview
 
