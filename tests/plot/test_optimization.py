@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: MIT
 """Smoke tests for optimization plot functions."""
 
+from types import SimpleNamespace
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -408,12 +410,48 @@ class TestSingleEndedHelpers:
             lambda fig, output, *, dpi: None,
         )
 
-        trajs = [
-            type("Traj", (), {"dat_df": object()})(),
-            type("Traj", (), {"dat_df": object()})(),
-        ]
+        table = pl.DataFrame({"iteration": [1], "step_size": [0.1], "convergence": [0.5]})
+        trajs = [SimpleNamespace(dat_df=table)] * 2
         plot_single_ended_convergence(trajs, ["one", "two"], tmp_path / "conv.pdf", 100)
         assert len(calls) == 2
+
+    def test_a_metric_that_no_search_records_has_no_panel(self, monkeypatch, tmp_path):
+        drawn = {}
+        monkeypatch.setattr(
+            "chemparseplot.plot.optimization.save_standard_figure",
+            lambda fig, _output, *, dpi: drawn.update(axes=len(fig.axes), dpi=dpi),
+        )
+        missing = [float("nan")] * 3
+        table = pl.DataFrame(
+            {"iteration": [0, 1, 2], "delta_e": [0.0, 0.1, 0.2], "eigenvalue": missing}
+        )
+        plot_single_ended_profile(
+            [SimpleNamespace(dat_df=table)],
+            ["climb"],
+            tmp_path / "profile.pdf",
+            100,
+            energy_unit="eV",
+            energy_column="delta_e",
+            title="Energy vs Iteration",
+            eigen_column="eigenvalue",
+        )
+        assert drawn == {"axes": 1, "dpi": 100}
+
+    def test_convergence_needs_a_record_of_it(self, tmp_path):
+        missing = [float("nan")] * 3
+        table = pl.DataFrame(
+            {"iteration": [0, 1, 2], "step_size": missing, "convergence": missing}
+        )
+        bare = SimpleNamespace(dat_df=table)
+        out = tmp_path / "convergence.pdf"
+        with pytest.raises(ValueError, match="No trajectory records a convergence"):
+            plot_single_ended_convergence([bare], ["bare"], out, 100)
+        assert not out.exists()
+        stamped = SimpleNamespace(
+            dat_df=table.with_columns(pl.Series("convergence", [1.0, 0.1, 0.01]))
+        )
+        plot_single_ended_convergence([bare, stamped], ["bare", "stamped"], out, 100)
+        assert out.stat().st_size > 0
 
     def test_create_landscape_axes_returns_optional_strip_axis(self):
         fig, ax, ax_strip = create_landscape_axes(dpi=100, has_strip=True, theme=None)

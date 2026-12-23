@@ -282,6 +282,13 @@ def save_standard_figure(fig, output: Path, *, dpi: int) -> None:
     plt.close(fig)
 
 
+def _records(table, column: str | None) -> bool:
+    """True when ``column`` holds at least one finite value."""
+    if not column or column not in table.columns:
+        return False
+    return bool(np.isfinite(np.asarray(table[column].to_numpy(), dtype=float)).any())
+
+
 def plot_single_ended_profile(
     trajs,
     labels,
@@ -301,7 +308,8 @@ def plot_single_ended_profile(
     which :func:`~chemparseplot.plot.journal.apply_style` sets. As in
     :func:`plot_convergence_panel`, a marker shows the last iteration only:
     markers on iterations closer than a marker plus one dash and gap would
-    hide the line type.
+    hide the line type. The eigenvalue panel is drawn when a trajectory
+    records an eigenvalue.
 
     ```{versionchanged} 1.14.0
     Ruhi colours, ISO 128-2 line types, sizes from the rcParams and a
@@ -310,9 +318,7 @@ def plot_single_ended_profile(
     ```
     """
 
-    has_eigen = bool(eigen_column) and any(
-        eigen_column in trajectory.dat_df.columns for trajectory in trajs
-    )
+    has_eigen = any(_records(trajectory.dat_df, eigen_column) for trajectory in trajs)
     fig, axes = plt.subplots(
         1, 2 if has_eigen else 1, figsize=(10 if has_eigen else 5.37, 4), dpi=dpi
     )
@@ -326,7 +332,7 @@ def plot_single_ended_profile(
         energies = convert_energy(dat[energy_column].to_numpy(), energy_unit)
         axes[0].plot(iters, energies, marker="o", markevery=[-1], label=lbl, **series)
 
-        if has_eigen and eigen_column and eigen_column in dat.columns:
+        if has_eigen and _records(dat, eigen_column):
             eigenvalues = convert_energy_curvature(
                 dat[eigen_column].to_numpy(), energy_unit
             )
@@ -375,6 +381,9 @@ def plot_single_ended_convergence(
     the convergence criterion as a dashed line. The style holds only while
     the figure is drawn and saved; the global rcParams are left as they were.
 
+    :raises ValueError: when no trajectory records a convergence measure or a
+        step size.
+
     ```{versionchanged} 1.14.0
     Journal style, log step-size axis, direct labels and panel letters;
     added *journal*, *columns*, *threshold*, *threshold_label*,
@@ -382,6 +391,13 @@ def plot_single_ended_convergence(
     ```
     """
 
+    if not any(
+        _records(traj.dat_df, column)
+        for traj in trajs
+        for column in ("convergence", "step_size")
+    ):
+        msg = "No trajectory records a convergence measure or a step size"
+        raise ValueError(msg)
     with journal_style(journal or DEFAULT_JOURNAL) as style:
         fig, (ax_force, ax_step) = journal_figure(columns=columns, ncols=2, style=style)
         for idx, (traj, lbl) in enumerate(zip(trajs, labels, strict=False)):

@@ -117,6 +117,36 @@ def test_dimer_trajectory_from_frames_metrics():
     assert "delta_e" in traj.dat_df.columns or "energy" in traj.dat_df.columns
 
 
+@pytest.mark.parametrize("stamped", [(), ("convergence",), ("step_size",)])
+def test_a_metric_of_a_minimization_that_is_not_recorded_is_missing(stamped, caplog):
+    values = {"step_size": [0.5, 0.25, 0.125], "convergence": [1.0, 0.5, 0.25]}
+    frames = [
+        _h_frame(-5.0 + i, 0.0, frame_index=i, **{key: values[key][i] for key in stamped})
+        for i in range(3)
+    ]
+    table = min_trajectory_from_frames(frames).dat_df
+    assert table["iteration"].to_list() == [0, 1, 2]
+    assert table["energy"].to_list() == [-5.0, -4.0, -3.0]
+    for name, recorded in values.items():
+        if name in stamped:
+            assert table[name].to_list() == recorded
+        else:
+            assert np.isnan(table[name].to_numpy()).all()
+            assert name in caplog.text
+
+
+def test_a_metric_of_a_saddle_search_that_is_not_recorded_is_missing():
+    frames = [
+        _h_frame(0.5 * i, 0.0, frame_index=i, eigenvalue=-1.0 - i) for i in range(3)
+    ]
+    table = dimer_trajectory_from_frames(frames).dat_df
+    assert table["delta_e"].to_list() == [0.0, 0.5, 1.0]
+    assert table["eigenvalue"].to_list() == [-1.0, -2.0, -3.0]
+    for name in ("step_size", "convergence", "torque", "angle"):
+        assert np.isnan(table[name].to_numpy()).all()
+    assert table["rotations"].to_list() == [None] * 3
+
+
 def test_atoms_list_from_frames_preserves_energy_info():
     frames = [_h_frame(2.5, 0.0, frame_index=0)]
     atoms = atoms_list_from_frames(frames)
