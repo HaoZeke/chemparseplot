@@ -99,15 +99,18 @@ def parse_climb_con(path: Path) -> list[Atoms]:
     return con_io.read_con_as_ase(path)
 
 
-def _load_mode_dat(path: Path) -> np.ndarray | None:
-    """Load eigenvector from mode.dat (Nx3 whitespace-separated)."""
+def _load_mode(path: Path, natoms: int) -> np.ndarray | None:
+    """Read a mode of one ``x y z`` row per atom, or None without a file."""
     if not path.exists() or path.stat().st_size == 0:
         return None
     values = np.loadtxt(path)
-    if values.size == 0 or values.size % 3 != 0 or not np.isfinite(values).all():
-        msg = f"mode.dat must contain finite Nx3 values, got shape {np.shape(values)}"
+    if values.size != 3 * natoms or not np.isfinite(values).all():
+        msg = (
+            f"{path.name} must hold one finite x y z row for each of the "
+            f"{natoms} atoms, got shape {values.shape}"
+        )
         raise ValueError(msg)
-    return np.reshape(values, (-1, 3))
+    return values.reshape(natoms, 3)
 
 
 def table_from_dimer_metadata(frames: list) -> pl.DataFrame:
@@ -143,6 +146,8 @@ def load_dimer_trajectory(job_dir: Path) -> DimerTrajectoryData:
     ------
     FileNotFoundError
         If required files (``climb``, ``climb.dat``) are missing.
+    ValueError
+        If ``mode.dat`` does not hold one finite row for each atom.
     """
     atoms_list, dat_df = load_movie_and_table(
         job_dir,
@@ -163,7 +168,7 @@ def load_dimer_trajectory(job_dir: Path) -> DimerTrajectoryData:
         initial = atoms_list[0]
 
     saddle = load_optional_payload(job_dir / "saddle.con", read_first_structure)
-    mode = load_optional_payload(job_dir / "mode.dat", _load_mode_dat)
+    mode = _load_mode(job_dir / "mode.dat", len(initial))
 
     return DimerTrajectoryData(
         atoms_list=atoms_list,

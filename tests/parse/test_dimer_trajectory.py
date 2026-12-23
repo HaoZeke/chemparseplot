@@ -173,6 +173,22 @@ class TestLoadDimerTrajectory:
         assert traj.mode_vector is not None
         assert traj.mode_vector.shape == (3, 3)
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param("1 0 0\n0 1 0\n", id="an-atom-short"),
+            pytest.param("1 0 0\n0 1 0\n0 0 1\n0 0 0\n", id="an-atom-more"),
+            pytest.param("1 0 0\n0 nan 0\n0 0 1\n", id="not-finite"),
+        ],
+    )
+    def test_a_mode_of_other_atoms_is_refused(self, tmp_path, text):
+        from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
+
+        job = self._make_job_dir(tmp_path)
+        (job / "mode.dat").write_text(text)
+        with pytest.raises(ValueError, match=r"mode\.dat must hold .* 3 atoms"):
+            load_dimer_trajectory(job)
+
     def test_missing_climb_raises(self, tmp_path):
         from chemparseplot.parse.eon.dimer_trajectory import load_dimer_trajectory
 
