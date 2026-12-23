@@ -10,6 +10,7 @@ import numpy as np
 
 from chemparseplot import please_cite
 from chemparseplot.basetypes import DimerOpt, MolGeom, SaddleMeasure, SpinID
+from chemparseplot.parse.eon._results import result_entries
 
 try:
     from rgpycrumbs.parsers.bless import BLESS_LOG
@@ -121,19 +122,10 @@ def _read_results_dat(eresp: Path) -> EonSaddleResults | None:
     Returns:
         Parsed results data, or ``None`` if the file does not exist.
     """
-    respth = eresp / "results.dat"
-    if not respth.exists():
+    entries = result_entries(eresp)
+    if entries is None:
         return None
-
-    # eOn writes value first for result fields and key first for timings.
-    data = {}
-    for line in respth.read_text().splitlines():
-        fields = line.split()
-        match fields:
-            case ["time_seconds", value]:
-                data["time_seconds"] = value
-            case [value, key]:
-                data[key] = value
+    data = dict(entries)
 
     try:
         status = EONSaddleStatus.from_value(int(data["termination_reason"]))
@@ -153,7 +145,7 @@ def _read_results_dat(eresp: Path) -> EonSaddleResults | None:
             time_seconds=float(data["time_seconds"]) if "time_seconds" in data else None,
         )
     except (ValueError, KeyError) as exc:
-        msg = f"Invalid or missing saddle result in {respth}: {exc}"
+        msg = f"Invalid or missing saddle result in {eresp / 'results.dat'}: {exc}"
         raise ValueError(msg) from exc
 
 
