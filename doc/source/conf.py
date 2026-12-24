@@ -357,7 +357,7 @@ def _preview_html(app, _page, _template, context, _tree):
     context["body"] = body
 
 
-def _link_org_chapter(app, pagename, templatename, context, doctree):
+def _link_org_chapter(app, pagename, _templatename, context, _doctree):
     """Point the edit link at the chapter, omitting generated reference pages."""
     chapter = Path(app.srcdir).parents[1] / "docs" / "orgmode" / f"{pagename}.org"
     if context.get("page_source_suffix"):
