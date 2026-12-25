@@ -5,7 +5,10 @@ ignore_merge_commits = true
 tag_prefix = "v"
 branch_whitelist = ["main", "develop"]
 disable_changelog = true
-disable_bump_commit = true
+
+pre_bump_hooks = [
+  "uv run -q https://raw.githubusercontent.com/stackhands/.github/5f32bbaf32c05f02b53ee0672ddd13ac9c021e3d/tools/release/prepare.py {{version}}",
+]
 
 [commit_types]
 feat = { changelog_title = "Added", bump_minor = true }

@@ -17,6 +17,7 @@ zenodo_records = [
 ]
 
 [antics]
+site_token = "86fdcd65fa47bb3f23e37d99c29f3ee0"
 mode = "share"
 share_token = "4ebf8910-96ea-4d5a-94be-3dc59139b108"
 domain = "chemparseplot.rgoswami.me"
@@ -26,8 +27,8 @@ embed = false
 
 [output]
 format = "org"
-json = "doc/source/_static/stats.json"
-svg = "doc/source/_static/adoption_summary.svg"
+json = "docs/source/_static/stats.json"
+svg = "docs/source/_static/adoption_summary.svg"
 svg_doc_path = "/_static/adoption_summary.svg"
 page = "docs/orgmode/stats.org"
 title = "Usage & Adoption Statistics"
