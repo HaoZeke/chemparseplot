@@ -2,7 +2,7 @@
 
 <!-- towncrier release notes start -->
 
-## [1.20.0](https://github.com/HaoZeke/chemparseplot/tree/v1.20.0) - 2026-12-23
+## [1.20.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.20.0) - 2026-12-23
 
 ### Removed
 
@@ -38,8 +38,7 @@
 - `read_observations` returns the evaluations that `n_rows` counts from two-dimensional arrays too, and reads gradients that were not stored as NaN. Arrays with too few rows, partial atoms and missing fields are refused with the name of the group. A search whose stored evaluations cannot be read raises instead of being drawn as one without evaluations. Atomic numbers that do not fit the atoms of a CON band or an observation archive are refused.
 - `write_atoms_as_con` refuses a list of energies whose length differs from the number of structures. A shorter list left the last frames without an energy, and the rest of a longer one was dropped.
 
-
-## [1.19.0](https://github.com/HaoZeke/chemparseplot/tree/v1.19.0) - 2026-12-20
+## [1.19.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.19.0) - 2026-12-20
 
 ### Added
 
@@ -55,7 +54,7 @@
 
 - The [figure guide](https://chemparseplot.rgoswami.me/howto/create_neb_figures.html) plots a barrier of 0.42 eV and shows how to embed the two PNG files in a web page. The Landfold example reads the full occupancy grid and its projected reference structures.
 
-## [1.18.3](https://github.com/HaoZeke/chemparseplot/tree/v1.18.3) - 2026-12-19
+## [1.18.3](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.18.3) - 2026-12-19
 
 ### Fixed
 
@@ -67,7 +66,7 @@
 
 - Place the FCC and icosahedral minima on the [LJ38 occupancy map](https://chemparseplot.rgoswami.me/reference/plotting_api.html). The example uses the same coordinates for the figure and the returned numerical grid.
 
-## [1.18.2](https://github.com/HaoZeke/chemparseplot/tree/v1.18.2) - 2026-12-19
+## [1.18.2](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.18.2) - 2026-12-19
 
 ### Fixed
 
@@ -80,7 +79,7 @@
 - Follow all 390 evaluations in the [readcon database](https://chemparseplot.rgoswami.me/howto/parse_eon_neb.html). The [figure guide](https://chemparseplot.rgoswami.me/howto/create_neb_figures.html) shows the complete fitted surface, the uncertainty contours and the structures at the two endpoints and the highest image. The Diels–Alder example compares the two forming C–C distances in a common view.
 - Carry the input digest from the native Lennard-Jones cluster calculation into the [Landfold free energy plot](https://chemparseplot.rgoswami.me/howto/create_landfold_fes.html).
 
-## [1.18.1](https://github.com/HaoZeke/chemparseplot/tree/v1.18.1) - 2026-12-19
+## [1.18.1](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.18.1) - 2026-12-19
 
 ### Fixed
 
@@ -88,7 +87,7 @@
 - The `compute` extra installs ASE, SciPy and a version of rgpycrumbs that applies the IRA rotation to row vectors. The analysis modules load these dependencies on the first calculation. For the spline in a plotting script, use `chemparseplot[plot,compute]`. The [installation guide](https://chemparseplot.rgoswami.me/howto/install.html) maps each archived import to its current equivalent.
 - Keep one permalink for each table and equation. The manual includes a searchable bibliography, reader controls and the five-site viewer. Citation links and tables also survive export to plain text.
 
-## [1.18.0](https://github.com/HaoZeke/chemparseplot/tree/v1.18.0) - 2026-12-19
+## [1.18.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.18.0) - 2026-12-19
 
 ### Added
 
@@ -108,20 +107,19 @@
 - Read a free molecule from a GPRidge HDF5 band and its CON sidecar even when the three box lengths are zero. Preserve atom order and mark the exported frames as nonperiodic.
 - Read the movie output settings in archived eOn saddle searches with older rgconf schemas. A misspelt setting or invalid estimator still raises a configuration error.
 
-
-## [1.17.2](https://github.com/HaoZeke/chemparseplot/tree/v1.17.2) - 2026-12-17
+## [1.17.2](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.17.2) - 2026-12-17
 
 ### Added
 
 - Support all seven `rgmin` relaxation solvers (including `rlbfgs_morse_manifold`, `lbfgs_morse_precon`, and `rlbfgs_rigid`) with `.1f` median labels for half-integer medians and paired dual Morse/SOAP manifold scatter overlays in `plot_relaxation_comparison`.
 
-## [1.17.1](https://github.com/HaoZeke/chemparseplot/tree/v1.17.1) - 2026-12-17
+## [1.17.1](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.17.1) - 2026-12-17
 
 ### Fixed
 
 - Derive the spectral pullback SE effective-rank legend label, dynamic dd64 y-axis lower bound, and zero-jitter `rgsafemath::dd64` residual annotation directly from benchmark CSV tables in `plot_spectral_kernel_bench` rather than hardcoding Claisen numbers.
 
-## [1.17.0](https://github.com/HaoZeke/chemparseplot/tree/v1.17.0) - 2026-12-16
+## [1.17.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.17.0) - 2026-12-16
 
 ### Added
 
@@ -129,7 +127,7 @@
 - Add `chemparseplot.parse.descriptor` for native `readcon` and `readcon-db` reaction band loading (`BandRecord`, `load_band_frames`, `load_band_record`, `iter_corpus_bands`, `pack_con_directory_to_corpus`, `resolve_corpus_or_con`) and benchmark table loading (`read_benchmark_table`).
 - Add `chemparseplot.plot.descriptor` with publication-ready figure functions for descriptor scaling, pullback Tikhonov conditioning, paired NEB costs, Hermite MEP grids, reaction bonding atlases, Dolan-More performance profiles, dual gradient-Matern reaction landscapes, band ablations, sparse Jacobian scaling, multi-tier search cost ladders, manifold relaxation comparisons, multi-saddle discovery, and spectral pullback kernel benchmarks.
 
-## [1.16.0](https://github.com/HaoZeke/chemparseplot/tree/v1.16.0) - 2026-12-13
+## [1.16.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.16.0) - 2026-12-13
 
 [Follow a five-site rearrangement](https://chemparseplot.rgoswami.me/tutorials/neb-corpus)
 from the calculation to a printable map, or [explore a Grignard addition](https://chemparseplot.rgoswami.me/grignard.html)
@@ -208,8 +206,7 @@ Find nearby observations without a grid-by-sample distance tensor.
 optimization returns a missing or non-finite ``ls`` (sketch-map FES planes
 were predicting all-NaN grids).
 
-
-## [1.15.0](https://github.com/HaoZeke/chemparseplot/tree/v1.15.0) - 2026-12-03
+## [1.15.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.15.0) - 2026-12-03
 
 ### Added
 
@@ -277,8 +274,7 @@ It passes `--frozen` to `uv sync` and `uv run`, so `uv.lock` stays as committed.
 - The release recipe stages `CHANGELOG.md` and the fragments that towncrier removed.
 It no longer runs `git add` on the fragment folder after towncrier deletes it, which failed with `fatal: pathspec`.
 
-
-## [1.14.1](https://github.com/HaoZeke/chemparseplot/tree/v1.14.1) - 2026-11-08
+## [1.14.1](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.14.1) - 2026-11-08
 
 ### Added
 
@@ -312,8 +308,7 @@ One pitfall lists the documentation pages that disagree with the code.
 - The release extra checks packages with twine 7, which accepts Metadata-Version 2.5.
 - The release steps run the Emacs 30 export that writes `doc/source/index.rst` before Sphinx.
 
-
-## [1.14.0](https://github.com/HaoZeke/chemparseplot/tree/v1.14.0) - 2026-11-04
+## [1.14.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.14.0) - 2026-11-04
 
 ### Added
 
@@ -397,29 +392,25 @@ The surface plots import and draw with matplotlib alone, and the ChemGP surfaces
 The baseline images come from effective medium theory runs of Au on Al(100).
 `tests/plot/data/au_al100.py` records the runs.
 
-
-## [1.13.2](https://github.com/HaoZeke/chemparseplot/tree/v1.13.2) - 2026-10-31
+## [1.13.2](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.13.2) - 2026-10-31
 
 ### Fixed
 
 - The Wiberg edge reach is two and a half covalent-radius sums, so forming H-H contacts of dissociation saddles (1.3 to 1.6 A) keep their edge while separated radical centres stay unbonded.
 
-
-## [1.13.1](https://github.com/HaoZeke/chemparseplot/tree/v1.13.1) - 2026-10-31
+## [1.13.1](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.13.1) - 2026-10-31
 
 ### Fixed
 
 - Reaction panels draw no Wiberg edge between atoms farther apart than twice their covalent-radius sum (`max_contact`), so a closed-shell density at a diradical-like geometry no longer shows separated radical centres as bonded; reaction atlas rows grow with their bond annotations and the colour bar keeps its own margin.
 
-
-## [1.13.0](https://github.com/HaoZeke/chemparseplot/tree/v1.13.0) - 2026-10-31
+## [1.13.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.13.0) - 2026-10-31
 
 ### Added
 
 - `plot_reaction_gallery` lays out one structure per reaction in a grid of tiles, each titled with the reaction's name, an optional chemistry line and its measured bond-order annotations.
 
-
-## [1.12.0](https://github.com/HaoZeke/chemparseplot/tree/v1.12.0) - 2026-10-30
+## [1.12.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.12.0) - 2026-10-30
 
 ### Added
 
@@ -447,35 +438,30 @@ The surrogate landscape fades the GP surface where the relative variance exceeds
 
 - Cost-frontier panels label their log axes with plain major ticks, so minor-tick labels no longer overprint; axes narrower than one decade get unit subdivisions.
 
-
-## [1.11.0](https://github.com/HaoZeke/chemparseplot/tree/v1.11.0) - 2026-08-10
+## [1.11.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.11.0) - 2026-08-10
 
 ### Added
 
 - ``plot_structure_strip`` accepts a separate caption axis so multiline gallery
 labels cannot overlap rendered structures.
 
-
-## [1.10.2](https://github.com/HaoZeke/chemparseplot/tree/v1.10.2) - 2026-08-09
+## [1.10.2](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.10.2) - 2026-08-09
 
 ### Fixed
 
 - Sketch-map landmark pinning is now guaranteed: pinned rows are unioned into the landmark set after farthest-point selection, which otherwise skips points near an already-kept reference.
 
-
-## [1.10.1](https://github.com/HaoZeke/chemparseplot/tree/v1.10.1) - 2026-08-09
+## [1.10.1](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.10.1) - 2026-08-09
 
 ### Fixed
 
 - Structure-strip label bands size to the tallest multiline label, so two-line gallery captions no longer overlap the rendered structures.
 
-
-## [1.10.0](https://github.com/HaoZeke/chemparseplot/tree/v1.10.0) - 2026-08-08
+## [1.10.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.10.0) - 2026-08-08
 
 ### Added
 
 - Sketch-map landscape figures (``chemparseplot.plot.landscape``: coordination-number and SOAP descriptors, the published dimlandmark/dimred schedule, ruhi contour surfaces, margin structure insets) and approximate disconnectivity graphs (``chemparseplot.plot.disconnectivity``: superbasin merge trees over descriptor k-NN graphs with spectral basin colouring) for global-optimization minima databases.
-
 
 ## 1.9.17
 
@@ -515,7 +501,7 @@ labels cannot overlap rendered structures.
 - `plot/neb.py`: add `from __future__ import annotations` so `SurfaceFitConfig`
   return annotations do not raise `NameError` on Python 3.11+ (broke 1.9.10–1.9.12).
 
-## [1.9.12](https://github.com/HaoZeke/chemparseplot/tree/v1.9.12) - 2026-07-15
+## [1.9.12](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.12) - 2026-07-15
 
 ### Documentation
 
@@ -524,8 +510,7 @@ labels cannot overlap rendered structures.
 - Index / features / quickstart: ecosystem mermaid, card grids, auto_thin tip.
 - Org howto/architecture: mermaid data-flow for landscape fits and suite stack.
 
-
-## [1.9.11](https://github.com/HaoZeke/chemparseplot/tree/v1.9.11) - 2026-07-15
+## [1.9.11](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.11) - 2026-07-15
 
 ### Documentation
 
@@ -533,8 +518,7 @@ labels cannot overlap rendered structures.
   ``auto_thin`` (default off) in reference plotting API, create-NEB-figures
   howto, FAQ, troubleshooting, and glossary.
 
-
-## [1.9.10](https://github.com/HaoZeke/chemparseplot/tree/v1.9.10) - 2026-07-15
+## [1.9.10](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.10) - 2026-07-15
 
 ### Added
 
@@ -543,8 +527,7 @@ labels cannot overlap rendered structures.
 ``render_single_ended_landscape``. Prefer this over growing keyword lists;
 ``auto_thin`` still defaults to off. ([#surface_fit_config](https://github.com/HaoZeke/chemparseplot/issues/surface_fit_config))
 
-
-## [1.9.9](https://github.com/HaoZeke/chemparseplot/tree/v1.9.9) - 2026-07-15
+## [1.9.9](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.9) - 2026-07-15
 
 ### Added
 
@@ -557,8 +540,7 @@ GP surface fit only (endpoints kept; viewport and scatter stay full). ([#auto_th
 coordinate extractors under ``chemparseplot.parse.grammar``, with stable
 shims ``chemparseplot.api.parse_xyz`` and ``parse_orca_final_energy``. ([#grammar_track](https://github.com/HaoZeke/chemparseplot/issues/grammar_track))
 
-
-## [1.9.8](https://github.com/HaoZeke/chemparseplot/tree/v1.9.8) - 2026-07-09
+## [1.9.8](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.8) - 2026-07-09
 
 ### Added
 
@@ -568,7 +550,7 @@ shims ``chemparseplot.api.parse_xyz`` and ``parse_orca_final_energy``. ([#gramma
 - Docs: suite ``rgpkgs.toml`` / ``~/.config/rgpkgs`` shared config; feature
   extras documented as transitional toward the hub uv design.
 
-## [1.9.7](https://github.com/HaoZeke/chemparseplot/tree/v1.9.7) - 2026-07-07
+## [1.9.7](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.7) - 2026-07-07
 
 ### Fixed
 
@@ -576,28 +558,28 @@ shims ``chemparseplot.api.parse_xyz`` and ``parse_orca_final_energy``. ([#gramma
   colorbars (readable ticks), optional title, and 1:1 (s, d) panel limits.
 - Endpoint annotations use a high-contrast white box with black edge.
 
-## [1.9.6](https://github.com/HaoZeke/chemparseplot/tree/v1.9.6) - 2026-07-07
+## [1.9.6](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.6) - 2026-07-07
 
 ### Added
 
 - ``plot_structure_strip(..., prefer_single_row=False)`` honours ``max_cols`` for
   multi-row galleries (e.g. 12 structures → two rows of six larger molecules).
 
-## [1.9.5](https://github.com/HaoZeke/chemparseplot/tree/v1.9.5) - 2026-07-07
+## [1.9.5](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.5) - 2026-07-07
 
 ### Fixed
 
 - ``landscape_half_span(..., equal_metric=True)`` sets ``|d|`` half-span to at least
   half the *s* window so equal-aspect panels are true 1:1 Å (``Δs = Δd``).
 
-## [1.9.4](https://github.com/HaoZeke/chemparseplot/tree/v1.9.4) - 2026-07-07
+## [1.9.4](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.4) - 2026-07-07
 
 ### Fixed
 
 - Colorbar label uses explicit ``labelpad`` so equal-aspect (s, d) maps keep a full energy label.
 - Strip ``savefig`` pad increased slightly so axis labels are not clipped on wide equal-aspect figures.
 
-## [1.9.3](https://github.com/HaoZeke/chemparseplot/tree/v1.9.3) - 2026-07-07
+## [1.9.3](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.3) - 2026-07-07
 
 ### Added
 
@@ -608,7 +590,7 @@ shims ``chemparseplot.api.parse_xyz`` and ``parse_orca_final_energy``. ([#gramma
 - Landscape half-span is path-driven (``d`` extent), not ``s/2``, so 2D frames no longer pad with empty bands.
 - Strip figure saves use a smaller ``pad_inches`` to crop unused canvas.
 
-## [1.9.0](https://github.com/HaoZeke/chemparseplot/tree/v1.9.0) - 2026-07-07
+## [1.9.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.9.0) - 2026-07-07
 
 ### Added
 
@@ -623,8 +605,7 @@ shims ``chemparseplot.api.parse_xyz`` and ``parse_orca_final_energy``. ([#gramma
 
 - Avoid recursion when lazy-loading ``chemparseplot.parse``; vectorize stitch RMSD path.
 
-
-## [1.8.0](https://github.com/HaoZeke/chemparseplot/tree/v1.8.0) - 2026-06-27
+## [1.8.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.8.0) - 2026-06-27
 
 ### Added
 
@@ -646,9 +627,7 @@ shims ``chemparseplot.api.parse_xyz`` and ``parse_orca_final_energy``. ([#gramma
 - Migrated documentation deployment from GitHub Pages to Cloudflare Pages.
 - Added OIDC trusted publishing workflow for PyPI releases, gated on tests, lints, and docs.
 
-
-
-## [1.7.0](https://github.com/HaoZeke/chemparseplot/tree/v1.7.0) - 2026-04-07
+## [1.7.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.7.0) - 2026-04-07
 
 ### Changed
 
@@ -661,8 +640,7 @@ to the ``neb`` extra. ([#readcon-v2](https://github.com/HaoZeke/chemparseplot/is
 - Lazified all top-level rgpycrumbs imports to resolve circular dependency in CI environments.
 - Resolved all ruff lint errors: added ``__all__`` for re-exports, fixed import ordering, removed unused imports.
 
-
-## [1.5.3](https://github.com/HaoZeke/chemparseplot/tree/v1.5.3) - 2026-03-26
+## [1.5.3](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.5.3) - 2026-03-26
 
 ### Fixed
 
@@ -690,7 +668,7 @@ to the ``neb`` extra. ([#readcon-v2](https://github.com/HaoZeke/chemparseplot/is
   surfaces), `flat`, `tube`, `wire`, `skeletal`.
 - `BaseGradientSurface` accepts `noise_per_obs` kwarg for heteroscedastic GP.
 
-## [1.5.0](https://github.com/HaoZeke/chemparseplot/tree/v1.5.0) - 2026-03-23
+## [1.5.0](https://github.com/HaoZeke/chemparseplot/releases/tag/v1.5.0) - 2026-03-23
 
 ### Added
 
@@ -747,8 +725,7 @@ NEB design, lazy imports), and reference (API docs, glossary). ([#docs_tutorials
 minima finding), ``plot/plumed`` (FES visualization), ``scripts/plot_gp`` (ChemGP CLI),
 ``scripts/plt_neb`` (NEB landscape CLI). ([#scope_migration](https://github.com/HaoZeke/chemparseplot/issues/scope_migration))
 
-
-## [v1.3.0](https://github.com/HaoZeke/chemparseplot/tree/v1.3.0) - 2026-03-09
+## [v1.3.0](https://github.com/HaoZeke/chemparseplot/releases/tag/vv1.3.0) - 2026-03-09
 
 ### Added
 
@@ -766,8 +743,7 @@ minima finding), ``plot/plumed`` (FES visualization), ``scripts/plot_gp`` (ChemG
 
 - Taplo TOML formatting, stop tracking autodoc2 generated files. ([#taplo-autodoc](https://github.com/HaoZeke/chemparseplot/issues/taplo-autodoc))
 
-
-## [v1.2.0](https://github.com/HaoZeke/chemparseplot/tree/v1.2.0) - 2026-02-24
+## [v1.2.0](https://github.com/HaoZeke/chemparseplot/releases/tag/vv1.2.0) - 2026-02-24
 
 ### Added
 
@@ -789,8 +765,7 @@ forces and reaction coordinates. Also declares `h5py` as a dependency in the
 - Added versionadded directives to all public API docstrings and Zenodo DOI badge.
 - Applied ruff linting fixes across the codebase: replaced print with logging, fixed boolean positional args, exception formatting, and timezone awareness.
 
-
-## [v1.1.0](https://github.com/HaoZeke/chemparseplot/tree/v1.1.0) - 2026-02-21
+## [v1.1.0](https://github.com/HaoZeke/chemparseplot/releases/tag/vv1.1.0) - 2026-02-21
 
 ### Added
 
@@ -810,16 +785,14 @@ forces and reaction coordinates. Also declares `h5py` as a dependency in the
 - Documentation footer layout and link improvements.
 - Added Plausible analytics and TurtleTech footer badges to documentation.
 
-
-## [v1.0.1](https://github.com/HaoZeke/chemparseplot/tree/v1.0.1) - 2026-02-17
+## [v1.0.1](https://github.com/HaoZeke/chemparseplot/releases/tag/vv1.0.1) - 2026-02-17
 
 ### Added
 
 - CI workflow to auto-generate ``readme.md`` from ``readme_src.org`` on push to main.
 - Downstream users page (``used_by.md``) listing public projects that depend on ``chemparseplot``.
 
-
-## [v1.0.0](https://github.com/HaoZeke/chemparseplot/tree/v1.0.0) - 2026-02-17
+## [v1.0.0](https://github.com/HaoZeke/chemparseplot/releases/tag/vv1.0.0) - 2026-02-17
 
 ### Removed
 
