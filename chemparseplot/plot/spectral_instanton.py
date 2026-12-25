@@ -80,11 +80,12 @@ def _transfer_rows(record: OrbitRecord, transfer: Sequence[int]) -> tuple[int, i
 
 
 def _whole_positions(record: OrbitRecord, donor: int) -> np.ndarray:
-    """Positions in Å, every atom in the periodic image nearest the donor.
+    """Positions in Å without jumps between the periodic images of an atom.
 
-    One shift per atom serves all nodes, so a path stays continuous.
+    At the first node every atom is in the image nearest the donor. From there on
+    it takes the shortest step to the next node.
     """
-    from ase.geometry import cellpar_to_cell  # noqa: PLC0415
+    from ase.geometry import cellpar_to_cell, find_mic  # noqa: PLC0415
 
     batch = record.batch
     positions = batch.positions.to("angstrom").magnitude
@@ -95,8 +96,11 @@ def _whole_positions(record: OrbitRecord, donor: int) -> np.ndarray:
         if not (lengths > 0).all():
             return positions
         cell = cellpar_to_cell([*lengths, *batch.angles.to("degree").magnitude])
-    steps = np.linalg.solve(cell.T, (positions[0] - positions[0, donor]).T).T
-    return positions - np.round(steps) @ cell
+    origin = positions[0, donor]
+    offsets = positions - origin
+    offsets[1:] = np.diff(positions, axis=0)
+    nearest, _ = find_mic(offsets.reshape(-1, 3), cell)
+    return origin + nearest.reshape(offsets.shape).cumsum(axis=0)
 
 
 def _view(

@@ -179,6 +179,37 @@ def test_distances_are_those_of_the_two_bonds(ax, shift):
     assert breaking.get_linestyle() != forming.get_linestyle()
 
 
+def test_a_path_that_crosses_a_boundary_has_no_jump(ax):
+    # The moving atom goes from z = 10.4 to 9.6 in a cell of 10, stored wrapped.
+    crossing = orbit(shift=(0, 0, 8.5))
+    stored = crossing.batch.positions.magnitude[:, 0, 2]
+    assert np.abs(np.diff(stored)).max() > 5
+    breaking, forming = plot_orbit_distances(ax, crossing, TRANSFER)
+    swing = np.cos(2 * np.pi * crossing.phase)
+    np.testing.assert_allclose(breaking.get_ydata(), 1.5 + 0.4 * swing)
+    np.testing.assert_allclose(forming.get_ydata(), 1.3 - 0.4 * swing)
+
+
+def test_the_nearest_image_is_found_in_a_skewed_cell(ax):
+    plain = orbit()
+    cell = np.array([[10.0, 0, 0], [0, 10.0, 0], [0, 7.0, 5.0]])
+    positions = plain.batch.positions.magnitude.copy()
+    positions[:, 3] += cell[1] - cell[2]
+    # Rounding the fractional offset leaves the acceptor far from the donor.
+    offset = positions[0, 3] - positions[0, 1]
+    rounded = offset - np.round(np.linalg.solve(cell.T, offset)) @ cell
+    assert np.linalg.norm(rounded) > 5
+    batch = dataclasses.replace(
+        plain.batch,
+        positions=Q_(positions, "angstrom"),
+        lattice_vectors=Q_(cell, "angstrom"),
+    )
+    _, forming = plot_orbit_distances(
+        ax, dataclasses.replace(plain, batch=batch), TRANSFER
+    )
+    np.testing.assert_allclose(forming.get_ydata()[[0, -1]], [0.9, 1.7])
+
+
 @pytest.mark.parametrize(
     ("columns", "width", "energy", "unit", "lowest"),
     [("double", 7.0, 0.1, "meV", -100), ("single", 3.33, 2.0, "eV", -2)],
