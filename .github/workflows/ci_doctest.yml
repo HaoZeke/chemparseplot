@@ -24,11 +24,13 @@ jobs:
           echo "26f3b439bf56fe1a3d98dfd8ad4870330b6aae4e4540e750861bd2f917808aba  cluster_rotation.py" | sha256sum -c -
           uv run --script cluster_rotation.py cluster
 
-      - name: Run tutorial doctests
+      - uses: stackhands/.github/.github/actions/tools@5f32bbaf32c05f02b53ee0672ddd13ac9c021e3d # main
+
+      - name: Run the examples of the tutorials
         env:
           JAX_ENABLE_X64: "True"
           MPLBACKEND: Agg
         run: |
           uv run --locked --extra plot --extra neb --extra compute --extra rings \
             --with scipy --with jax --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
-            python scripts/run_org_doctests.py docs/orgmode/tutorials/*.org
+            python "$SHARED_TOOLS/docs/examples.py" --here docs/orgmode/tutorials/*.org

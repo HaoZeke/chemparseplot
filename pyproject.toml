@@ -34,26 +34,6 @@ dynamic = ["version"]
 dependencies = ["numpy>=1.26.2", "pint>=0.22", "rgsafemath>=0.10.1"]
 
 [project.optional-dependencies]
-doc = [
-  "chemparseplot[plot,neb,compute]",
-  "ipykernel>=6",
-  "matplotlib-inline",
-  "pandas>=2",
-  "plotnine>=0.13",
-  "scipy>=1.11",
-  "mdit-py-plugins>=0.3.4",
-  "myst-nb>=1",
-  "myst-parser>=2",
-  "sphinx>=7.2.6",
-  "sphinx-autodoc2>=0.5",
-  "sphinx-copybutton>=0.5.2",
-  "shibuya>=2025.12.13",
-  "sphinx-design>=0.6",
-  "sphinxcontrib-mermaid>=1.0",
-  "sphinx-sitemap>=2.5.1",
-  "sphinx-togglebutton>=0.3.2",
-  "sphinxcontrib-apidoc>=0.4",
-]
 plot = ["cmcrameri>=1.7", "matplotlib>=3.8.2"]
 # The corpus library declares its matching CON writer. Its native decoder
 # must understand the record format emitted by the selected readcon.
@@ -76,7 +56,7 @@ grammar = ["parsimonious>=0.10.0"]
 # Optional computation / alignment delegation via rgpycrumbs.
 compute = ["ase>=3.22", "rgpycrumbs>=1.17.2,<2", "scipy>=1.11"]
 all = ["chemparseplot[plot,neb,xyzrender,solvis,opi,grammar,rings,compute]"]
-release = ["build>=0.10", "towncrier>=24.8.0", "twine>=7", "wheel>=0.40"]
+release = ["towncrier>=24.8.0"]
 test = [
   "ase>=3.22",
   "h5py>=3.0",
@@ -103,11 +83,6 @@ Documentation = "https://chemparseplot.rgoswami.me"
 Issues = "https://github.com/HaoZeke/chemparseplot/issues"
 Source = "https://github.com/HaoZeke/chemparseplot"
 Changelog = "https://github.com/HaoZeke/chemparseplot/blob/main/CHANGELOG.md"
-
-[dependency-groups]
-manual = [
-  "sphinx-ookcite @ git+https://github.com/TurtleTech-ehf/ookcite-ssg.git@fb640896f34a3fb706f62d2ba326952ecdb59b6d#subdirectory=packages/sphinx-ookcite",
-]
 
 [tool.uv]
 cache-keys = [
@@ -308,7 +283,7 @@ ban-relative-imports = "all"
   "BLE001",  # broad except around parsimonious ParseError variants
 ]
 # Tutorial scripts use print and uppercase physics variables (X, Y, Z, NLL, etc.)
-"doc/source/tutorials/**/*" = ["T201", "N806"]
+"docs/source/tutorials/**/*" = ["T201", "N806"]
 
 [tool.coverage.run]
 source_pkgs = ["chemparseplot"]
@@ -330,7 +305,7 @@ single_file = true
 filename = "CHANGELOG.md"
 directory = "doc/release/upcoming_changes/"
 issue_format = "[#{issue}](https://github.com/HaoZeke/chemparseplot/issues/{issue})"
-title_format = "## [{version}](https://github.com/HaoZeke/chemparseplot/tree/v{version}) - {project_date}"
+title_format = "## [{version}](https://github.com/HaoZeke/chemparseplot/releases/tag/v{version}) - {project_date}"
 all_bullets = false
 
 [[tool.towncrier.type]]
