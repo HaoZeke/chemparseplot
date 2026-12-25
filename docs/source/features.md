@@ -152,7 +152,7 @@ RMSD construction. Search for **RMSD** in the collection to find the
 paper and export its BibTeX alongside the software record.
 
 ```{ookcite-cite}
-:cff: ../../CITATION.cff
+:cff: CITATION.cff
 :collection: eon
 ```
 

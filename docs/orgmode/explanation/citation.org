@@ -57,7 +57,7 @@ software record. The [[https://ookcite.turtletech.us/shared/vHUlEf95XzN2][eOn co
 
 #+begin_export rst
 .. ookcite-cite::
-   :cff: ../../CITATION.cff
+   :cff: CITATION.cff
    :collection: eon
 
 .. ookcite-collection:: eon

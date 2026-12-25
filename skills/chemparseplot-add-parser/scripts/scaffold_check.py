@@ -29,7 +29,7 @@ SKILL = Path(__file__).resolve().parents[1]
 ROOT = SKILL.parents[1]
 MODULE = Path("chemparseplot/parse/orca/scan_steps.py")
 TEST = Path("tests/parse/orca/test_scan_steps.py")
-TUTORIAL_RUN = Path("doc/source/tutorials/orca/data/scanuhf.gz")
+TUTORIAL_RUN = Path("docs/source/tutorials/orca/data/scanuhf.gz")
 FRAGMENT = Path("doc/release/upcoming_changes/+scan_steps.added.md")
 FRAGMENT_TEXT = (
     "`chemparseplot.parse.orca.scan_steps.extract_scan_steps` reads the atom pair"

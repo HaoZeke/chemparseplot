@@ -3,7 +3,7 @@
     python scripts/scan_table.py [ORCA_OUTPUT]
 
 ORCA_OUTPUT is the text output of a bond scan, plain or gzipped; the
-default is the tutorial run in doc/source/tutorials/orca/data/. The
+default is the tutorial run in docs/source/tutorials/orca/data/. The
 script reads the 'Actual Energy' surface with chemparseplot, works out
 the unit of the first column from the geometry ORCA printed at step 1,
 and prints the scan relative to its lowest point. It exits 1 when the
@@ -23,7 +23,7 @@ from chemparseplot.parse.orca import geomscan
 from chemparseplot.units import Q_
 
 ROOT = Path(__file__).resolve().parents[3]
-TUTORIAL_RUN = ROOT / "doc/source/tutorials/orca/data/scanuhf.gz"
+TUTORIAL_RUN = ROOT / "docs/source/tutorials/orca/data/scanuhf.gz"
 BOHR_IN_ANGSTROM = Q_(1, "bohr").to("angstrom").magnitude
 # Coordinates are printed with six decimals, so a bond rebuilt from them
 # is good to about 1e-6 angstrom; 1e-3 still tells 1 bohr from 1 angstrom.

@@ -1,9 +1,10 @@
-"""Generate minimal synthetic HDF5 fixtures for ChemGP tutorials.
+"""Write the small synthetic HDF5 files that the ChemGP tutorials read.
 
-Run once to create the data/ directory contents:
+The docs task runs it before Sphinx:
     python generate_sample_data.py
 
-Not committed to git; the generated .h5 files are committed instead.
+The files go to data/ beside this script and are not tracked.
+The seed is fixed, so every run writes the same numbers.
 """
 
 from pathlib import Path

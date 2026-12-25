@@ -1,8 +1,6 @@
 #+TITLE: How-to Guides
 #+OPTIONS: toc:nil num:nil ^:nil
 
-* How-to Guides
-
 *How much of a reaction profile can we recover from its neighbours?*
 Open the [[file:create_energy_representation.org][Diels–Alder example]] to make the figure, inspect the errors
 and decide which interpolation to use.
@@ -16,7 +14,7 @@ and decide which interpolation to use.
    means that the estimate was too low. The gold strip marks image 14.
 #+end_export
 
-** Available How-tos
+* Available How-tos
 
 | Guide | Description |
 |-------+-------------|
@@ -30,7 +28,7 @@ and decide which interpolation to use.
 | [[file:qmcpack_output.org][Read and Plot QMCPACK Output]] | Timer trees, scalar.dat and dmc.dat, blocking errors, run records and their figures |
 | [[file:neb_band_h5.org][Read gpridge NEB Bands and HDF5 Band Files]] | gpridge band.con, observation archives and HDF5 band files as arrays, readcon frames and plt-neb figures |
 
-** Related pages
+* Related pages
 
 - [[file:../tutorials/index.org][Tutorials]] - Learn from scratch
 - [[file:../reference/index.org][Reference]] - API documentation

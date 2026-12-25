@@ -3,13 +3,11 @@
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil ^:nil
 
-* Troubleshooting Guide
-
 Common problems and their solutions.
 
-** Installation Issues
+* Installation Issues
 
-*** Problem: "ModuleNotFoundError: No module named 'chemparseplot'"
+** Problem: "ModuleNotFoundError: No module named 'chemparseplot'"
 
 *Cause* Package not installed in current Python environment.
 
@@ -26,7 +24,7 @@ python -m pip install chemparseplot
 /path/to/python -m pip install chemparseplot
 #+end_src
 
-*** Problem: "ImportError: No module named 'matplotlib'"
+** Problem: "ImportError: No module named 'matplotlib'"
 
 *Cause* Plotting dependencies not installed.
 
@@ -35,7 +33,7 @@ python -m pip install chemparseplot
 pip install "chemparseplot[plot]"
 #+end_src
 
-*** Problem: "ImportError: No module named 'opi'"
+** Problem: "ImportError: No module named 'opi'"
 
 *Cause* OPI not installed (needed for ORCA 6.1+ parsing).
 
@@ -50,9 +48,9 @@ from chemparseplot.parse.orca.neb import parse_orca_neb_fallback
 data = parse_orca_neb_fallback("job", Path("calc"))
 #+end_src
 
-** Parsing Issues
+* Parsing Issues
 
-*** Problem: "FileNotFoundError: [Errno 2] No such file or directory: 'job.json'"
+** Problem: "FileNotFoundError: [Errno 2] No such file or directory: 'job.json'"
 
 *Cause* ORCA 6.1+ JSON output not found.
 
@@ -66,7 +64,7 @@ end
 #+end_src
 3. Verify job completed successfully
 
-*** Problem: "ValueError: No energy data in neb_data"
+** Problem: "ValueError: No energy data in neb_data"
 
 *Cause* NEB calculation did not produce energy data.
 
@@ -75,7 +73,7 @@ end
 2. Verify NEB calculation completed
 3. Check .interp file exists (for legacy parser)
 
-*** Problem: "ValueError: Surface prediction produced no finite values for contourf"
+** Problem: "ValueError: Surface prediction produced no finite values for contourf"
 
 *Cause* Gradient surface models (often ~grad_imq~) returned a non-finite
 grid—common on very dense single-ended movies (e.g. eOn LBFGS force-eval dumps).
@@ -96,7 +94,7 @@ Or pass ~auto_thin=True~ / ~max_surface_points=64~ kwargs. From rgpycrumbs CLIs,
 set the same keys in ~--config~ TOML under ~[shared]~ or ~[min]~ / ~[neb]~
 (not as CLI flags).
 
-*** Problem: "RMSD coordinates required for landscape plot"
+** Problem: "RMSD coordinates required for landscape plot"
 
 *Cause* Geometry output not available.
 
@@ -109,9 +107,9 @@ Add to ORCA input:
 end
 #+end_src
 
-** Plotting Issues
+* Plotting Issues
 
-*** Problem: "Contour levels must be increasing"
+** Problem: "Contour levels must be increasing"
 
 *Cause* Energy data has numerical issues or duplicate values.
 
@@ -129,7 +127,7 @@ from scipy.ndimage import gaussian_filter1d
 energies_smooth = gaussian_filter1d(energies, sigma=1)
 #+end_src
 
-*** Problem: "Spline failed (only integer scalar arrays can be converted to a scalar index)"
+** Problem: "Spline failed (only integer scalar arrays can be converted to a scalar index)"
 
 *Cause* Spline interpolation issue with array indices.
 
@@ -142,7 +140,7 @@ plot_orca_neb_energy_profile(
 )
 #+end_src
 
-*** Problem: "Module 'jax' is not installed"
+** Problem: "Module 'jax' is not installed"
 
 *Cause* JAX required for GP surface fitting.
 
@@ -161,9 +159,9 @@ plot_orca_neb_landscape(
 )
 #+end_src
 
-** Performance Issues
+* Performance Issues
 
-*** Problem: Batch plotting is very slow
+** Problem: Batch plotting is very slow
 
 *Cause* Sequential processing of many plots.
 
@@ -173,7 +171,7 @@ Use parallel processing:
 rgpycrumbs chemgp batch -c config.toml -j 8
 #+end_src
 
-*** Problem: Landscape plotting takes too long
+** Problem: Landscape plotting takes too long
 
 *Cause* Surface fitting is computationally expensive.
 
@@ -188,7 +186,7 @@ plot_orca_neb_landscape(
 )
 #+end_src
 
-** Common Error Messages
+* Common Error Messages
 
 | Error | Cause | Solution |
 |-------+-------+----------|
@@ -197,7 +195,7 @@ plot_orca_neb_landscape(
 | "RMSD values are identical" | Structures not loaded | Verify .xyz/.con files exist |
 | "Color map not found" | Invalid colormap name | Use ="ruhi_seq"=, ="ruhi_div"= or ="cmc.batlow"= |
 
-** Getting Help
+* Getting Help
 
 If these solutions don't help:
 
@@ -212,7 +210,7 @@ Include:
 - Minimal reproducible example
 - Full error message
 
-** See Also
+* See Also
 
 - [[file:faq.org][FAQ]] - Common questions
 - [[file:install.org][Installation Guide]] - Installation troubleshooting

@@ -1,11 +1,9 @@
 #+TITLE: Explanation
 #+OPTIONS: toc:nil num:nil ^:nil
 
-* Explanation
-
 Explanation documents are understanding-oriented. Use them to understand concepts and design.
 
-** Available Explanations
+* Available Explanations
 
 | Explanation | Description |
 |-------------+-------------|
@@ -14,7 +12,7 @@ Explanation documents are understanding-oriented. Use them to understand concept
 | [[file:neb_parsing_design.org][NEB Parsing Design]] | Unified data format rationale |
 | [[file:figure_style.org][Figure Style]] | Where each size, line width and colour of the journal style comes from |
 
-** Structure
+* Structure
 
 Each explanation includes:
 - Problem statement
@@ -22,7 +20,7 @@ Each explanation includes:
 - Design trade-offs
 - Future improvements
 
-** Getting Help
+* Getting Help
 
 - [[file:../tutorials/index.org][Tutorials]] - Learn from scratch
 - [[file:../howto/index.org][How-to Guides]] - Solve problems

@@ -120,16 +120,8 @@ uv run ruff check .
 
 #+end_src
 
-Run the first shell block in the [[file:../tutorials/neb-corpus.org][five-site tutorial]] from the repository
-root. It writes the band to =cluster/readcon.db=. The tutorial runner
-executes the Python examples from the Org sources with that band.
-
-#+begin_src bash
-export JAX_ENABLE_X64=True MPLBACKEND=Agg
-uv run --locked --extra plot --extra neb --extra compute --extra rings \
-  --with scipy --with jax --with 'readcon-ops @ git+https://github.com/lode-org/readcon-ops.git@d05ab65b4f15b5fe0019cb684e060a3c3e60b948' \
-  python scripts/run_org_doctests.py docs/orgmode/tutorials/*.org
-#+end_src
+The workflow [[https://github.com/HaoZeke/chemparseplot/blob/main/.github/workflows/ci_doctest.yml][ci_doctest.yml]] computes a band for the [[file:../tutorials/neb-corpus.org][five-site tutorial]].
+Then it runs the Python examples of the tutorials with that band.
 
 *** 4. Submit PR
 
@@ -146,8 +138,9 @@ uv run --locked --extra plot --extra neb --extra compute --extra rings \
 #+begin_src text
 chemparseplot/parse/<code>/
 |-- __init__.py
-|-- <method>.py      # Main parser
-`-- test_<method>.py # Tests
+`-- <method>.py        # Main parser
+tests/parse/<code>/
+`-- test_<method>.py   # Tests
 #+end_src
 
 *** Parser Requirements
@@ -181,8 +174,9 @@ def fit_backend():
 
 #+begin_src text
 chemparseplot/plot/
-|-- <plot_type>.py      # Plotting function
-`-- test_<plot_type>.py # Tests
+`-- <plot_type>.py         # Plotting function
+tests/plot/
+`-- test_<plot_type>.py    # Tests
 #+end_src
 
 *** Plot Requirements
@@ -203,7 +197,7 @@ theme = get_theme("ruhi")
 
 - =@pytest.mark pure= - Pure Python tests (no optional deps)
 - =@pytest.mark neb= - NEB-related tests
-- =@pytest.mark plot= - Plotting tests
+- =@pytest.mark grammar= - Tests that need parsimonious
 
 *** Test Coverage
 

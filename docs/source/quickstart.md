@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 from chemparseplot.api import extract_orca_geomscan_energy
 
-data = Path("doc/source/tutorials")
+data = Path("docs/source/tutorials")
 with gzip.open(data / "orca/data/scanuhf.gz", "rt") as source:
     distance, energy = extract_orca_geomscan_energy(source.read())
 

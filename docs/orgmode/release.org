@@ -1,103 +1,14 @@
 #+TITLE: Release Process
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
-#+OPTIONS: toc:t num:nil
+#+OPTIONS: toc:nil num:nil
 
-* Release Workflow
+A maintainer releases as the [[https://github.com/stackhands/.github/blob/main/RELEASING.md][shared guide]] describes.
+The newest git tag gives the version, so no file states it for the build.
+The tag builds the package, uploads it to PyPI and publishes the same files on GitHub with a bill of materials, checksums and signed statements.
 
-This project keeps release notes in ~towncrier~ fragments and uses
-~cocogitto~ (~cog~) to determine the next semantic version from Conventional
-Commits.
+* What to look at here
 
-The package version itself is derived from Git tags via ~hatch-vcs~, so there
-is no manual version file to edit.
-
-The actual publish step is handled by ~.github/workflows/release.yml~ after a
-~v*~ tag is pushed.
-
-** Canonical Docs Note
-
-Org sources are authoritative. Generated Markdown or rendered docs should not
-be edited separately.
-
-* Release metadata
-
-The first dated changelog entry supplies the version and publication date.
-Sphinx reads the version from =codemeta.json=. The same fields appear in
-=CITATION.cff= and =.zenodo.json=. The synchroniser also copies the package
-requirements from =pyproject.toml= into CodeMeta. Running it without
-=--write= checks all three files and reports any differences.
-
-Use a clean =develop= checkout with the published tags available. Inspect
-the release notes and staged fragments before committing. The tag belongs
-on the same commit as =main= and =develop=. Pushing that tag starts the
-wheel and source distribution builds.
-
-** Steps
-
-Use the same shell for each block to keep the value of =NEXT=.
-
-#+begin_src bash
-set -euo pipefail
-git switch develop
-
-# 1. Run the same checks the tag workflow expects
-#    --frozen uses uv.lock as committed and never rewrites it
-uv sync --frozen --extra test --extra plot --extra lint --extra doc --extra release
-uv run --frozen pytest --cov=chemparseplot tests
-uv run --frozen ruff check .
-uv run --frozen ruff format --check .
-# Emacs 30 writes doc/source/index.rst. Sphinx reads that file.
-(cd docs && emacs --batch --load export.el)
-uv run --no-project python docs/fetch_figures.py --output doc/source/_figures
-uv run --frozen --extra doc --group manual sphinx-build -W doc/source/ doc/build
-
-# 2. Preview the next semantic version and remove its tag prefix
-if ! NEXT="$(cog bump --dry-run --auto)"; then
-  echo "release: cog bump --dry-run --auto failed, stopping" >&2
-  exit 1
-fi
-if [[ ! "$NEXT" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "release: cog gave '$NEXT', not vX.Y.Z, stopping" >&2
-  exit 1
-fi
-NEXT="${NEXT#v}"
-
-# 3. Preview the fragments without consuming them
-uvx towncrier build --draft --version "$NEXT"
-#+end_src
-
-Compare the draft with =CHANGELOG.md=. A fragment can describe a change
-that has a published entry. Keep that entry under its release. Insert the
-new dated heading below the Towncrier marker and include each unpublished
-change once. Check the resulting citations against that heading.
-
-#+begin_src bash
-uv run --no-project --python 3.12 scripts/sync_release_metadata.py --write
-uv run --no-project --python 3.12 scripts/sync_release_metadata.py
-#+end_src
-
-Review the changes in =CHANGELOG.md= and the three citation files.
-
-** Publish the release
-
-#+begin_src bash
-git add CHANGELOG.md CITATION.cff codemeta.json .zenodo.json
-git diff --cached --check
-git commit -m "release: v$NEXT"
-uv run --no-project --python 3.12 scripts/check_version.py
-git push origin develop
-git switch main
-git merge --ff-only develop
-git push origin main
-git tag -s "v$NEXT" -m "Release v$NEXT"
-git verify-tag "v$NEXT"
-git push origin "refs/tags/v$NEXT"
-#+end_src
-
-** Check the downloads
-
-Compare the SHA-256 digests of the wheel and source distribution on PyPI
-with those attached to the GitHub release. Open the installation guide
-and run the [[file:howto/install.org][fragment example]] with the released wheel. The manual title and
-the software citation should show the same version.
+- The files in =doc/release/upcoming_changes/= become the section in =CHANGELOG.md=.
+  A file can describe a change that an older section names. Remove such a file.
+- Run the [[file:howto/install.org][fragment example]] of the installation guide with the released wheel.

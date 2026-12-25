@@ -20,7 +20,7 @@ BANNER = """
          *************************************************************
 """
 TUTORIAL_RUN = (
-    Path(__file__).resolve().parents[3] / "doc/source/tutorials/orca/data/scanuhf.gz"
+    Path(__file__).resolve().parents[3] / "docs/source/tutorials/orca/data/scanuhf.gz"
 )
 
 

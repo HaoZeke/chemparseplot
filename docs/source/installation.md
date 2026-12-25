@@ -6,9 +6,8 @@ The easiest way to install `chemparseplot` is via `pip`:
 pip install chemparseplot
 ```
 
-This will automatically install [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs)
-as a dependency, which provides the computational modules used by `chemparseplot`
-(surface fitting, interpolation, data types, etc.).
+This installs the parsers with NumPy, Pint and rgsafemath.
+The `compute` extra adds [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs) and SciPy for surface fits, interpolation and structure analysis.
 
 ## Optional extras (transitional)
 
@@ -27,8 +26,7 @@ The `neb` extra installs [readcon-core](https://github.com/lode-org/readcon-core
 (PyPI: `readcon`) for CON and convel files.
 
 Structure strips use **xyzrender** via the Python API
-(`ensure_import("xyzrender")` when `RGPYCRUMBS_AUTO_DEPS=1`); there is no
-`[xyzrender]` extra. Prefer bare install + AUTO_DEPS / suite pins for new work.
+(`ensure_import("xyzrender")` when `RGPYCRUMBS_AUTO_DEPS=1`), or the `xyzrender` extra.
 
 Lennard-Jones clusters use **solvis**.
 Install it with `pip install "chemparseplot[solvis]"`.

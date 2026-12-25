@@ -3,11 +3,9 @@
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
 
-* Developer Documentation
-
 Technical documentation for developers working on chemparseplot.
 
-** Architecture
+* Architecture
 
 | Document | Description |
 |----------+-------------|
@@ -15,7 +13,7 @@ Technical documentation for developers working on chemparseplot.
 | [[file:../explanation/figure_style.org][Figure Style]] | Size, colour and annotations for journal figures |
 | [[file:../explanation/orca_neb_design.org][OPI Integration]] | ORCA Python Interface integration design |
 
-** Patterns
+* Patterns
 
 | Pattern | Description |
 |---------+-------------|
@@ -23,7 +21,7 @@ Technical documentation for developers working on chemparseplot.
 | [[file:../howto/neb_band_h5.org][Band files]] | Compatible data format across different codes |
 | [[file:../index.org][Manual]] | Documentation structure and organization |
 
-** Contributing
+* Contributing
 
 - [[file:contributing.org][Contributing Guidelines]]
 - [[file:../release.org][Release Process]]

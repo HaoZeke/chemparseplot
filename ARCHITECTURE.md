@@ -16,7 +16,7 @@ All physical quantities use [`pint`](https://pint.readthedocs.io/) for automatic
 from chemparseplot.units import Q_
 
 energy = Q_(-123.456, "hartree")
-print(energy.to("kcal/mol"))  # Automatic conversion
+print(energy.to("kcal_mol"))  # Automatic conversion
 ```
 
 **Why pint?** Manual unit tracking is error-prone. Pint ensures:
@@ -31,7 +31,7 @@ Heavy computational tasks are delegated to [`rgpycrumbs`](https://github.com/Hao
 ```python
 # chemparseplot parses
 from chemparseplot.parse.orca import geomscan
-energy_data = geomscan.extract_energy_data(orca_output)
+energy_data = geomscan.extract_energy_data(orca_output, "Actual")
 
 # rgpycrumbs computes
 from rgpycrumbs.surfaces import get_surface_model

@@ -3,13 +3,11 @@
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
 
-* Frequently Asked Questions
-
 Common questions about chemparseplot with answers and solutions.
 
-** Installation
+* Installation
 
-*** How do I install chemparseplot?
+** How do I install chemparseplot?
 
 #+begin_src bash
 # Basic installation
@@ -24,7 +22,7 @@ pip install "chemparseplot[all]"
 
 See: [[file:install.org][Installation Guide]]
 
-*** How do I install with conda/pixi?
+** How do I install with conda/pixi?
 
 #+begin_src bash
 pixi add --pypi chemparseplot
@@ -33,7 +31,7 @@ pixi add --pypi chemparseplot
 python -m pip install chemparseplot
 #+end_src
 
-*** I get "ModuleNotFoundError: No module named 'chemparseplot'"
+** I get "ModuleNotFoundError: No module named 'chemparseplot'"
 
 Ensure you installed in the correct Python environment:
 
@@ -45,9 +43,9 @@ python -c "import sys; print(sys.executable)"
 /path/to/python -m pip install chemparseplot
 #+end_src
 
-** Usage
+* Usage
 
-*** How do I parse ORCA NEB output?
+** How do I parse ORCA NEB output?
 
 #+begin_src python
 from pathlib import Path
@@ -61,7 +59,7 @@ if data.barrier_forward is not None:
 
 See: [[file:../tutorials/orca_neb.org][ORCA NEB Tutorial]]
 
-*** How do I create an energy profile plot?
+** How do I create an energy profile plot?
 
 #+begin_src python
 from chemparseplot.plot.neb import plot_orca_neb_energy_profile
@@ -71,7 +69,7 @@ plot_orca_neb_energy_profile(data, "profile.pdf")
 
 See: [[file:../tutorials/orca_neb.org][ORCA NEB Tutorial]]
 
-*** How do I make a figure exactly one journal column wide?
+** How do I make a figure exactly one journal column wide?
 
 #+begin_src python
 from chemparseplot.plot.journal import save_figure
@@ -88,7 +86,7 @@ A tight bounding box crops the page, and the file is then no longer a column wid
 
 See: [[file:../tutorials/journal_figure.org][Journal Figure Tutorial]]
 
-*** How do I parse eOn NEB output?
+** How do I parse eOn NEB output?
 
 Order the =.dat= and CON files in matching pairs. The third column
 contains the energy in this example. With IRA installed, passing
@@ -104,9 +102,9 @@ data = aggregate_neb_landscape_data(
 
 See: [[file:parse_eon_neb.org][Parse eOn NEB Calculations]]
 
-** Errors
+* Errors
 
-*** "ImportError: No module named 'opi'"
+** "ImportError: No module named 'opi'"
 
 Install =chemparseplot[opi]= for a property table. If you have
 =job.interp=, read it directly without OPI.
@@ -118,14 +116,14 @@ from chemparseplot.parse.orca.neb import parse_orca_neb
 data = parse_orca_neb("job", Path("calc"), backend="legacy")
 #+end_src
 
-*** "RMSD coordinates required for landscape plot"
+** "RMSD coordinates required for landscape plot"
 
 A text table supplies the path and its energies. A two-dimensional
 landscape also needs geometries. Use a band property file with
 coordinates and ASE installed, or plot the one-dimensional profile.
 [[file:parse_orca_neb.org][The ORCA guide]] shows both routes.
 
-*** "Contour levels must be increasing"
+** "Contour levels must be increasing"
 
 Energy data may have numerical issues. Check for:
 - Duplicate energy values
@@ -134,9 +132,9 @@ Energy data may have numerical issues. Check for:
 
 Fix by filtering or smoothing data.
 
-** Performance
+* Performance
 
-*** How can I speed up batch plotting?
+** How can I speed up batch plotting?
 
 Use parallel processing:
 
@@ -146,7 +144,7 @@ rgpycrumbs chemgp batch -c config.toml -j 4
 
 The =-j 4= flag uses 4 parallel workers.
 
-*** Why is landscape plotting slow?
+** Why is landscape plotting slow?
 
 Surface fitting is computationally expensive. Options:
 - Use fewer points (downsample)
@@ -154,7 +152,7 @@ Surface fitting is computationally expensive. Options:
 - Use simpler interpolation method (RBF instead of GP)
 - Use Nystrom approximation for large datasets
 
-*** How do I thin dense minimization movies without changing defaults?
+** How do I thin dense minimization movies without changing defaults?
 
 Use =SurfaceFitConfig= (TOML key names match rgpycrumbs plot config):
 
@@ -166,25 +164,25 @@ cfg = SurfaceFitConfig.from_mapping({"auto_thin": True, "max_surface_points": 64
 
 Default =auto_thin= is =False= so existing scripts keep full-cloud fits.
 
-** Compatibility
+* Compatibility
 
-*** Which ORCA versions are supported?
+** Which ORCA versions are supported?
 
 Read a text image table directly. For property tables match the
 [[file:parse_orca_neb.org][OPI release to the calculation]].
 
-*** Which Python versions are supported?
+** Which Python versions are supported?
 
 The package requires Python 3.11 or newer. Check native dependencies
 such as readcon and IRA for your Python interpreter and platform.
 
-** Development
+* Development
 
-*** How do I contribute?
+** How do I contribute?
 
 See: [[file:../dev/contributing.org][Contributing Guidelines]]
 
-*** How do I report a bug?
+** How do I report a bug?
 
 Create an issue on GitHub: [[https://github.com/HaoZeke/chemparseplot/issues][GitHub Issues]]
 
@@ -195,7 +193,7 @@ Include:
 - Minimal reproducible example
 - Error message
 
-*** How do I request a feature?
+** How do I request a feature?
 
 Create an issue on GitHub with:
 - Feature description
@@ -203,7 +201,7 @@ Create an issue on GitHub with:
 - Example input/output
 - Priority (nice-to-have vs critical)
 
-** See Also
+* See Also
 
 - [[file:../reference/glossary.org][Glossary]] - Definitions of terms
 - [[file:install.org][Installation Guide]] - Detailed installation

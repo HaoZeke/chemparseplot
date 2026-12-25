@@ -46,6 +46,26 @@ cmcrameri = ">=1.7"
 pandas = ">=2.0"
 cmcrameri = ">=1.7"
 
+[feature.docs.dependencies]
+emacs = ">=30"
+python = ">=3.12"
+
+[feature.docs.pypi-dependencies]
+chemparseplot = { path = ".", editable = true, extras = ["plot", "neb", "compute"] }
+ipykernel = "*"
+meerkat-stats = { git = "https://github.com/TurtleTech-ehf/meerkat", tag = "v0.10.0", extras = ["site"] }
+myst-nb = "*"
+pandas = ">=2"
+plotnine = ">=0.13"
+sphinx-autodoc2 = "*"
+sphinx-ookcite = { git = "https://github.com/TurtleTech-ehf/ookcite-ssg", tag = "v0.2.6", subdirectory = "packages/sphinx-ookcite" }
+sphinxcontrib-mermaid = "*"
+
+[feature.docs.tasks]
+# The ChemGP tutorials read files that this task writes.
+sample-data = "python docs/source/tutorials/chemgp/generate_sample_data.py"
+docbld = { cmd = "sphinx-build -W --keep-going docs/source docs/build", depends-on = ["sample-data"] }
+
 # --- Environments ---
 
 [environments]
@@ -53,6 +73,7 @@ test = { features = ["test"], solve-group = "default" }
 plot = { features = ["test", "plot"], solve-group = "default" }
 chemgp = { features = ["test", "chemgp"], solve-group = "default" }
 plumed = { features = ["test", "plumed"], solve-group = "default" }
+docs = { features = ["docs"], no-default-feature = true }
 
 # --- Tasks ---
 

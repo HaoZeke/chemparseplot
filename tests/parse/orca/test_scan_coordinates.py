@@ -11,7 +11,7 @@ from chemparseplot.api import extract_orca_geomscan_energy
 
 
 def test_surface_axis_matches_all_hydrogen_separations():
-    path = Path(__file__).parents[3] / "doc/source/tutorials/orca/data/scanuhf.gz"
+    path = Path(__file__).parents[3] / "docs/source/tutorials/orca/data/scanuhf.gz"
     with gzip.open(path, "rt") as source:
         output = source.read()
     points, energy = extract_orca_geomscan_energy(output, "Actual")
