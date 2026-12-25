@@ -130,6 +130,37 @@ plot_orbit_energy(ax, again.phase, again.batch.energy, again.reference, marker="
 The curve shows the energy above the reference in the unit of the energy, which the axis label names.
 The function refuses imaginary times that do not increase or lie outside one period, and quantities that are not energies.
 
+* Make a journal figure of the path
+
+=plot_orbit_figure(record, transfer)= draws an orbit in which one atom moves from a donor to an acceptor.
+=transfer= holds the CON identifiers of the moving atom, the donor and the acceptor.
+
+#+begin_src python
+from chemparseplot.plot.journal import save_figure
+from chemparseplot.plot.spectral_instanton import plot_orbit_figure
+
+fig, axes = plot_orbit_figure(read_orbit("orbit.con"), (0, 1, 5), reference_label="saddle")
+save_figure(fig, "orbit.pdf")
+#+end_src
+
+| Panel | Function | Content |
+|-------+----------+---------|
+| (a) | =plot_orbit_path= | The atoms at nodes equally spaced in imaginary time, from faint at τ = 0 to full colour at β/2 |
+| (b) | =plot_orbit_distances= | The distances from the donor to the moving atom and from the moving atom to the acceptor |
+| (c) | =plot_orbit_energy= | The energy above the reference, which =reference_label= names |
+
+A bent path is drawn in its own plane.
+Where atoms would hide one another there, the picture is turned about the line from donor to acceptor, by no more than 20°.
+A straight path is turned about its axis until the atoms overlap least.
+Atoms on the two sides of a periodic boundary are brought together first.
+The moving atom is magenta, which stands for no element.
+=images= sets how many nodes panel (a) shows, and =atoms= limits it to the listed atoms.
+
+The figure has the width and lettering of =journal=, which is =acs= by default.
+With ~columns="single"~ the panels stand one below the other.
+Panel (c) is in meV when the energies are in eV and stay within 1 eV of the reference.
+Each function also draws on axes of your own.
+
 * Plot rates against temperature
 
 =plot_arrhenius(ax, temperature, log10_rate_per_second, **kwargs)= draws base-ten logarithms of rates in inverse seconds against 1000 K/T.
