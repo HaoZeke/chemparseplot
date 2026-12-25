@@ -40,7 +40,7 @@ with a particular calculation. Use the public parser to test a file.
 The horizontal coordinate is increasing path length, increasing distance
 from the reactant, or image index, in that order. With no derivatives,
 the default Hermite request uses a shape-preserving cubic. Pass
-=method="linear"= for straight segments.
+~method="linear"~ for straight segments.
 
 *** Parameters
 

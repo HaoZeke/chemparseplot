@@ -62,7 +62,7 @@ by rgpycrumbs. It does not build IRA or select the ORCA backend.
 ** Structure strips
 
 The default strip uses xyzrender when available and the sphere renderer
-otherwise. Set =renderer="spheres"= to use the same orthographic view on
+otherwise. Set ~renderer="spheres"~ to use the same orthographic view on
 a workstation and on a headless compute node. An explicit request for
 an optional renderer requires that package. This makes a misspelt or
 missing backend visible when reproducing a figure.
