@@ -1,0 +1,1 @@
+Draw the path of a spectral instanton orbit for a journal. `plot.spectral_instanton.plot_orbit_figure` shows the atoms along the orbit, the bond that breaks and the bond that forms, and the energy. `plot_orbit_path` and `plot_orbit_distances` draw the first two panels on axes of your own.
