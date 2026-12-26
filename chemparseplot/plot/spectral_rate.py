@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any
 
+import matplotlib as mpl
 import numpy as np
 
 from chemparseplot.parse.spectral_rate import BAR_PARTS
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
 
 _INVERSE_LABEL = r"$1000\,\mathrm{K}/T$"
 _TEMPERATURE_LABEL = "Temperature (K)"
+_CROSSOVER_LABEL = r"$T_\mathrm{c}$"
 #: Share of the total error bar below which a part is left out of a figure.
 NEGLIGIBLE_SHARE = 1e-6
 #: Names of the parts of the error bar in a figure.
@@ -92,7 +94,7 @@ def plot_ln_kappa(ax: Axes, report: RateReport, **kwargs: Any) -> ErrorbarContai
             color="0.5",
             linewidth=ax.spines["left"].get_linewidth(),
             zorder=1,
-            label=r"$T_\mathrm{c}$",
+            label=_CROSSOVER_LABEL,
         )
     ax.set_xlabel(_INVERSE_LABEL)
     ax.set_ylabel(r"$\ln\kappa$")
@@ -228,7 +230,7 @@ def plot_surface_calls(ax: Axes, report: RateReport, **kwargs: Any) -> list[Line
         )
     ax.set_yscale("log")
     ax.set_xlabel(_TEMPERATURE_LABEL)
-    ax.set_ylabel("Calls of the surface")
+    ax.set_ylabel("Surface calls")
     return lines
 
 
@@ -236,18 +238,33 @@ def plot_rates(ax: Axes, report: RateReport) -> None:
     """Plot the rate constants of a report, or its tunnelling factor.
 
     A report with rate constants gets :func:`plot_rate_constants` with a label
-    on each line. Another report gets :func:`plot_ln_kappa`.
+    on each line. Another report gets :func:`plot_ln_kappa` with the name of the
+    crossover temperature above its line.
 
     ```{versionadded} 1.21.0
     ```
     """
     from chemparseplot.plot.journal import label_lines, series_style  # noqa: PLC0415
+    from chemparseplot.plot.palette import readable_color  # noqa: PLC0415
 
     if any(row.rate_constant is not None for row in report.rows):
         plot_rate_constants(ax, report)
         label_lines(ax)
-    else:
-        plot_ln_kappa(ax, report, **series_style(0))
+        return
+    plot_ln_kappa(ax, report, **series_style(0))
+    for line in ax.get_lines():
+        if line.get_label() == _CROSSOVER_LABEL:
+            ax.annotate(
+                _CROSSOVER_LABEL,
+                xy=(line.get_xdata()[0], 1),
+                xycoords=line.get_transform(),
+                xytext=(0, 2),
+                textcoords="offset points",
+                ha="center",
+                va="bottom",
+                color=readable_color(line.get_color(), ax.get_facecolor()),
+                fontsize=mpl.rcParams["legend.fontsize"],
+            )
 
 
 def plot_rate_figure(
@@ -276,7 +293,12 @@ def plot_rate_figure(
             journal, columns, nrows=3, aspect=0.6
         )
     else:
-        fig, (rates, place) = journal_figure(journal, columns, ncols=2, aspect=0.9)
+        # The right column holds its own tick labels and names, so it is wider.
+        fig, (rates, place) = journal_figure(
+            journal, columns, ncols=2, aspect=0.9, width_ratios=(2, 3)
+        )
+        # Room for the labels at the ends of the lines of a panel.
+        fig.get_layout_engine().set(wspace=0.05)
         grid = place.get_subplotspec().subgridspec(2, 1)
         place.remove()
         budget, calls = grid.subplots(sharex=True)
@@ -287,6 +309,10 @@ def plot_rate_figure(
         line.set_label(line.get_label().replace(" ", "\n"))
     if columns != "single":
         budget.set_xlabel("")
+    for ax in (budget, calls):
+        # Whole markers at the ends of a small panel.
+        ax.margins(x=0.1, y=0.12)
+    fig.align_ylabels((budget, calls))
     label_lines(budget)
     label_lines(calls)
     label_panels(fig)

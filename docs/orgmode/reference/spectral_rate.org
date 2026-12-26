@@ -100,7 +100,7 @@ Each function also draws into a Matplotlib =Axes= that you pass.
 Panels (b) and (c) have logarithmic ordinates, so a part or a count of zero has no point.
 =plot_rate_constants= draws the logarithms that the report gives, so a constant below the range of binary64 has a point too.
 Its error bars are the =bar= of each constant, so the harmonic rate has none.
-=plot_ln_kappa= marks the crossover temperature with a vertical line where the report has it.
+=plot_ln_kappa= marks the crossover temperature with a vertical line where the report has it, and =plot_rates= writes its symbol above that line.
 Refused temperatures have no rate and no error bar, and their calls of the surface are drawn in panel (c).
 
 The figure has the width and lettering of =journal=, which is =acs= by default.

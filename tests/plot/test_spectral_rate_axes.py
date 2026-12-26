@@ -15,6 +15,7 @@ from chemparseplot.plot.spectral_rate import (
     plot_ln_kappa,
     plot_rate_constants,
     plot_rate_figure,
+    plot_rates,
     plot_surface_calls,
 )
 
@@ -84,6 +85,18 @@ def test_ln_kappa_is_drawn_against_inverse_temperature(ax):
     np.testing.assert_allclose(crossover.get_xdata(), [1000 / 300, 1000 / 300])
 
 
+def test_the_crossover_has_its_name_above_its_line(ax):
+    document = _document()
+    plot_rates(ax, read_rate_report(document))
+    (name,) = ax.texts
+    assert name.get_text() == r"$T_\mathrm{c}$"
+    ax.figure.draw_without_rendering()
+    box, panel = name.get_window_extent(), ax.get_window_extent()
+    line = ax.transData.transform((1000 / 300, 0))[0]
+    assert box.y0 >= panel.y1
+    np.testing.assert_allclose((box.x0 + box.x1) / 2, line, atol=1)
+
+
 def test_a_refused_temperature_has_no_point(ax):
     document = _document()
     document["results"][1].update(
@@ -128,7 +141,7 @@ def test_the_calls_of_refused_temperatures_are_drawn(ax):
         "Hessian-vector products",
     )
     assert ax.get_yscale() == "log"
-    assert ax.get_ylabel() == "Calls of the surface"
+    assert ax.get_ylabel() == "Surface calls"
 
 
 def test_rate_constants_are_drawn_by_their_logarithms(ax):
@@ -172,7 +185,7 @@ def test_the_figure_has_three_panels(columns, constants):
         assert [axis.get_ylabel() for axis in axes] == [
             first,
             r"Error bar of $\ln\kappa$",
-            "Calls of the surface",
+            "Surface calls",
         ]
     finally:
         plt.close(figure)
@@ -194,8 +207,15 @@ def test_every_panel_of_the_figure_has_room(columns, constants, temperatures):
         assert min(inches) > 1.2
         # Every line has its name at its end, so no panel needs a legend.
         assert not any(axis.get_legend() for axis in axes)
-        names = [text.get_text() for text in axes[1].texts]
-        assert sorted(names[:4]) == ["continuum", "orbit", "rounding", "total"]
+        names = [{text.get_text() for text in axis.texts} for axis in axes]
+        if constants:
+            assert names[0] >= {"harmonic TST", "plain instanton", "recommended"}
+        assert names[1] >= {"continuum", "orbit", "rounding", "total"}
+        assert names[2] >= {"forces", "Hessian-vector\nproducts"}
+        # The title of an axis is no longer than the axis.
+        for axis in axes:
+            title = axis.yaxis.label.get_window_extent()
+            assert title.height <= axis.get_window_extent().height
     finally:
         plt.close(figure)
 
