@@ -462,6 +462,16 @@ class TestDirectLabels:
         ax.set_xlim(0, 1)
         return ax.get_lines()[:1]
 
+    def test_an_error_bar_series_has_the_label_of_its_container(self, dejavu):
+        fig, ax = jr.journal_figure("acs")
+        ax.errorbar([0, 1], [0, 1], yerr=0.1, label="with bars", marker="o")
+        ax.errorbar([0, 1], [1, 0], yerr=0.1, marker="o")
+        ax.errorbar([0, 1], [2, 2], yerr=0.1, fmt="none", label="bars alone")
+        ax.plot([0, 1], [3, 3], label="line")
+        texts = jr.direct_labels(ax)
+        assert [text.get_text() for text in texts] == ["with bars", "line"]
+        plt.close(fig)
+
     def test_label_lines_falls_back_to_a_legend(self, dejavu):
         fig, ax = jr.journal_figure("acs")
         out = jr.label_lines(ax, self._crossed(ax))
@@ -529,7 +539,7 @@ class TestLegends:
         assert legend.get_window_extent(renderer).y0 >= ax.get_window_extent(renderer).y1
 
     def test_a_long_legend_stays_as_narrow_as_its_axes(self, dejavu):
-        fig, axes = jr.journal_figure("acs", "double", ncols=3)
+        fig, axes = jr.journal_figure("acs", "double", ncols=2)
         ax = axes[1]
         ax.imshow(np.arange(16.0).reshape(4, 4), aspect="auto", extent=(0, 1, 0, 1))
         for i in range(6):

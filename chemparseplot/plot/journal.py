@@ -46,6 +46,7 @@ import numpy as np
 from cycler import cycler
 from matplotlib import font_manager, patheffects
 from matplotlib.collections import PathCollection, QuadMesh
+from matplotlib.container import ErrorbarContainer
 from matplotlib.font_manager import FontProperties
 from matplotlib.textpath import TextPath
 from matplotlib.ticker import (
@@ -793,6 +794,22 @@ def _spread(y: np.ndarray, pitch: float) -> np.ndarray:
     return fitted + pitch * np.arange(len(y))
 
 
+def _named_lines(ax: Axes, lines: Sequence[Line2D] | None) -> list[tuple[Line2D, str]]:
+    """The visible lines with a label. That of an error-bar series is on its container."""
+    series = {
+        container.lines[0]: container.get_label()
+        for container in ax.containers
+        if isinstance(container, ErrorbarContainer)
+    }
+    named = []
+    for line in ax.get_lines() if lines is None else lines:
+        labels = [line.get_label(), series.get(line)]
+        shown = [label for label in labels if label and not label.startswith("_")]
+        if shown and line.get_visible():
+            named.append((line, shown[0]))
+    return named
+
+
 def direct_labels(
     ax: Axes, lines: Sequence[Line2D] | None = None, *, side: str = "right"
 ) -> list[Annotation]:
@@ -800,8 +817,9 @@ def direct_labels(
 
     A label stands at the end of its line that lies further to ``side``,
     whichever way the line runs.
-    Labels use each line's label and a shade of its colour that reaches the
-    WCAG text contrast on the axes background. Labels that would collide are
+    Labels use each line's label, or that of its error-bar container, and a
+    shade of its colour that reaches the WCAG text contrast on the axes
+    background. Labels that would collide are
     moved apart to at least one baseline pitch (ISO 3098-1 b2, 1.5 capital
     heights), as little as possible in the least-squares sense. Constrained
     layout makes room for the labels, which moves the line ends; the labels
@@ -811,12 +829,8 @@ def direct_labels(
     ```{versionadded} 1.14.0
     ```
     """
-    lines = [
-        ln
-        for ln in (lines if lines is not None else ax.get_lines())
-        if ln.get_label() and not ln.get_label().startswith("_") and ln.get_visible()
-    ]
-    if not lines:
+    named = _named_lines(ax, lines)
+    if not named:
         return []
     fig = ax.figure
     fig.draw_without_rendering()
@@ -826,7 +840,7 @@ def direct_labels(
     pitch = _BASELINE_PITCH * h * fig.dpi / BP_PER_INCH
     background = ax.get_facecolor()
     anchors = []
-    for line in lines:
+    for line, label in named:
         x, y = (np.asarray(v, dtype=float).reshape(-1) for v in line.get_data())
         if x.size != y.size or x.size == 0:
             continue
@@ -838,7 +852,7 @@ def direct_labels(
         backwards = ends[0, 0] > ends[1, 0]
         end = 1 if (side == "right") != backwards else 0
         i = (first, last)[end]
-        anchors.append((ends[end, 1], (x[i], y[i]), line))
+        anchors.append((ends[end, 1], (x[i], y[i]), line, label))
     anchors.sort(key=lambda item: item[0])
     if not anchors:
         return []
@@ -846,7 +860,7 @@ def direct_labels(
     dx = gap if side == "right" else -gap
     texts = [
         ax.annotate(
-            line.get_label(),
+            label,
             xy=xy,
             xytext=(dx, 0.0),
             textcoords="offset points",
@@ -856,7 +870,7 @@ def direct_labels(
             fontsize=size,
             annotation_clip=False,
         )
-        for _, xy, line in anchors
+        for _, xy, line, label in anchors
     ]
     tol = fig.dpi / _output_dpi(fig)
     placed, moved = None, np.inf
@@ -1128,6 +1142,7 @@ def smart_legend(
     # A row of series needs space above a filled panel. A single
     # reference keeps the journal's flush alignment with the axes.
     kwargs.setdefault("borderaxespad", 0.25 if len(labels) > 1 else 0.0)
+    kwargs.setdefault("columnspacing", 1.0)
     columns = kwargs.pop("ncols", None)
     for ncols in [columns] if columns else range(max(len(labels), 1), 0, -1):
         legend, box = tried(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=ncols)
