@@ -117,6 +117,39 @@ The orbit grid and the fluctuation grid answer different questions and usually h
 =read_orbit= refuses another version, a missing key and contradictory settings.
 It ignores keys that this table does not list.
 
+* Read the orbits of a corpus
+
+=spectral-instanton= appends the orbit of every rated temperature to a [[https://github.com/lode-org/readcon-db][readcon-db]] corpus when a run names =--orbit-corpus=.
+Each orbit is one trajectory of the corpus, in the format above.
+The metadata of the trajectory has the rate report of that temperature under =spectral_rate_report=.
+
+#+begin_src sh
+spectral-instanton scan examples/config/h-ch4-cbe.toml --orbit-corpus orbits.db
+#+end_src
+
+#+begin_src python
+from chemparseplot.parse.spectral_instanton import read_orbit, read_orbit_corpus
+
+for stored in read_orbit_corpus("orbits.db"):
+    row = stored.report.rows[0]
+    print(stored.trajectory, stored.orbit.temperature, row.ln_kappa, row.bar)
+
+second = read_orbit("orbits.db", trajectory=2)
+#+end_src
+
+| Field of a stored orbit | Meaning |
+|-------------------------+---------|
+| =trajectory= | Number of the trajectory in the corpus |
+| =source= | Label that the writer gave the trajectory |
+| =orbit= | The =OrbitRecord= |
+| =report= | The report with the row of this orbit, as =read_rate_report= returns it, or =None= |
+
+The orbits come in the order of their trajectories, which is the order in which the runs stored them.
+=read_orbit= takes the corpus directory in place of a file.
+It needs =trajectory= when the corpus has more than one.
+=read_orbit_corpus= leaves out a trajectory whose first frame has no =spectral_orbit= record.
+Reading a corpus needs =readcon-db=, which the =neb= extra installs.
+
 * Plot the energy along an orbit
 
 #+begin_src python
@@ -160,6 +193,28 @@ The figure has the width and lettering of =journal=, which is =acs= by default.
 With ~columns="single"~ the panels stand one below the other.
 Panel (c) is in meV when the energies are in eV and stay within 1 eV of the reference.
 Each function also draws on axes of your own.
+
+* Plot the orbits of a corpus
+
+#+begin_src python
+from chemparseplot.parse.spectral_instanton import read_orbit_corpus
+from chemparseplot.plot.spectral_instanton import plot_orbit_corpus_figure
+
+fig, axes = plot_orbit_corpus_figure(read_orbit_corpus("orbits.db"))
+save_figure(fig, "orbits.pdf")
+#+end_src
+
+| Panel | Function | Content |
+|-------+----------+---------|
+| (a) | =plot_orbit_family= | The energy along every orbit above its own reference, with the temperature at the end of each curve |
+| (b) | =plot_rates= | The rate constants of the stored reports where they have them, otherwise ln κ, against 1000 K/T |
+| (c) | =plot_bar_budget= | The parts of the error bar of ln κ against temperature, and the total bar |
+
+The curves of panel (a) run from the hottest orbit to the coldest.
+They differ in colour and in line type.
+Panels (b) and (c) join the reports of the orbits with =merge_rate_reports=.
+An orbit without a report is in panel (a) alone.
+Pass some of the stored orbits to draw one run of a corpus that has more.
 
 * Plot rates against temperature
 

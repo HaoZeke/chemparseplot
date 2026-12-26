@@ -53,7 +53,9 @@ def _rated(report: RateReport) -> tuple[RateRow, ...]:
 
 def _positive(values: list[float | None]) -> np.ndarray:
     """Values for a logarithmic axis: what is empty or not positive is left out."""
-    shown = np.array([np.nan if value is None else value for value in values], dtype=float)
+    shown = np.array(
+        [np.nan if value is None else value for value in values], dtype=float
+    )
     shown[~(shown > 0)] = np.nan
     return shown
 
@@ -212,13 +214,30 @@ def plot_surface_calls(ax: Axes, report: RateReport, **kwargs: Any) -> list[Line
     return lines
 
 
+def plot_rates(ax: Axes, report: RateReport) -> None:
+    """Plot the rate constants of a report, or its tunnelling factor.
+
+    A report with rate constants gets :func:`plot_rate_constants` with a label
+    on each line. Another report gets :func:`plot_ln_kappa`.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    from chemparseplot.plot.journal import label_lines, series_style  # noqa: PLC0415
+
+    if any(row.instanton is not None for row in report.rows):
+        plot_rate_constants(ax, report)
+        label_lines(ax)
+    else:
+        plot_ln_kappa(ax, report, **series_style(0))
+
+
 def plot_rate_figure(
     report: RateReport, *, journal: str = "acs", columns: str = "double"
 ) -> tuple[Figure, np.ndarray]:
     """Journal figure of a report: rates, error bar and calls of the surface.
 
-    Panel (a) is :func:`plot_rate_constants` where the report has rate
-    constants and :func:`plot_ln_kappa` otherwise, (b) :func:`plot_bar_budget`
+    Panel (a) is :func:`plot_rates`, (b) :func:`plot_bar_budget`
     and (c) :func:`plot_surface_calls`. The panels stand side by side, or one
     below the other in a single column. The figure has the exact width and the
     lettering of ``journal``. Save it with
@@ -231,7 +250,6 @@ def plot_rate_figure(
         journal_figure,
         label_lines,
         label_panels,
-        series_style,
     )
 
     stacked = columns == "single"
@@ -243,11 +261,7 @@ def plot_rate_figure(
         aspect=0.6 if stacked else 0.75,
     )
     rates, budget, calls = axes
-    if any(row.instanton is not None for row in report.rows):
-        plot_rate_constants(rates, report)
-        label_lines(rates)
-    else:
-        plot_ln_kappa(rates, report, **series_style(0))
+    plot_rates(rates, report)
     plot_bar_budget(budget, report)
     label_lines(budget)
     plot_surface_calls(calls, report)

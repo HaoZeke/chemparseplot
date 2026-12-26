@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -33,6 +33,9 @@ BAR_PARTS = (
     "interpolation",
     "products",
 )
+
+#: Fields on which the reports of one calculation agree.
+_SHARED = ("system", "pes", "strictness", "kb_convention")
 
 #: Units of the rate constants as the report names them, in the spelling of pint.
 _RATE_UNITS = {"cm3/s": "cm**3/s", "1/s": "1/s"}
@@ -195,7 +198,9 @@ def _row(row: Any, index: int) -> RateRow:
         recommended = _table(recommended, f"the recommendation of {what}")
         recommended = Recommendation(
             formula=str(recommended.get("formula")),
-            ln_kappa=_number(recommended.get("ln_kappa"), f"the recommended ln κ of {what}"),
+            ln_kappa=_number(
+                recommended.get("ln_kappa"), f"the recommended ln κ of {what}"
+            ),
             bar=_optional(recommended.get("bar"), f"the recommended bar of {what}"),
             reason=str(recommended.get("reason", "")),
         )
@@ -286,4 +291,49 @@ def read_rate_report(source: str | Path | Mapping[str, Any]) -> RateReport:
         ),
         rows=tuple(_row(row, index) for index, row in enumerate(results)),
         raw=document,
+    )
+
+
+def merge_rate_reports(reports: Iterable[RateReport]) -> RateReport:
+    """Join reports of one calculation into one, with their rows in the order given.
+
+    A run that keeps its orbits in a corpus stores one report with one row
+    beside each orbit. This function puts those rows into one report again, so
+    that a plot of a report shows the whole run. Reports that differ in the
+    system, the surface, the strictness or the convention for the Boltzmann
+    constant are refused.
+
+    ``command``, ``crate_version`` and ``git_sha`` name every value the reports
+    have, once each and separated by commas. The crossover temperature is that
+    of the first report that has one. ``raw`` is the document of the first
+    report with the rows of all.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    reports = tuple(reports)
+    _require(reports, "there is no report to join")
+    first = reports[0]
+    for name in _SHARED:
+        values = sorted({getattr(report, name) for report in reports})
+        _require(len(values) == 1, f"the reports differ in {name}: {', '.join(values)}")
+
+    def every(name: str) -> str:
+        return ", ".join(dict.fromkeys(getattr(report, name) for report in reports))
+
+    rows = tuple(row for report in reports for row in report.rows)
+    return RateReport(
+        command=every("command"),
+        system=first.system,
+        pes=first.pes,
+        strictness=first.strictness,
+        kb_convention=first.kb_convention,
+        crate_version=every("crate_version"),
+        git_sha=every("git_sha"),
+        crossover=next(
+            (report.crossover for report in reports if report.crossover is not None),
+            None,
+        ),
+        rows=rows,
+        raw={**first.raw, "results": [row.raw for row in rows]},
     )

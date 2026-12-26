@@ -10,6 +10,7 @@ import pytest
 from chemparseplot.parse.spectral_rate import (
     BAR_PARTS,
     REPORT_SCHEMA,
+    merge_rate_reports,
     read_rate_report,
 )
 
@@ -149,3 +150,39 @@ def test_an_unknown_unit_is_refused(document):
     document["results"][0]["rate_constant"] = constants
     with pytest.raises(ValueError, match="unknown unit"):
         read_rate_report(document)
+
+
+def one_row(document, kelvin, **changes):
+    """The report with its first row alone, at another temperature."""
+    copied = copy.deepcopy(document)
+    copied["results"] = [{**copied["results"][0], "temperature_k": kelvin}]
+    copied["provenance"].update(changes)
+    return read_rate_report(copied)
+
+
+def test_reports_of_one_calculation_join_into_one(document):
+    reports = [
+        one_row(document, 300.0),
+        one_row(document, 250.0, git_sha="0123abc"),
+        one_row(document, 200.0),
+    ]
+    joined = merge_rate_reports(iter(reports))
+    kelvin = [row.temperature.to("kelvin").magnitude for row in joined.rows]
+    assert kelvin == [300.0, 250.0, 200.0]
+    assert [row["temperature_k"] for row in joined.raw["results"]] == kelvin
+    assert joined.system == reports[0].system
+    assert joined.crossover == reports[0].crossover
+    assert joined.crate_version == reports[0].crate_version
+    assert joined.git_sha == f"{reports[0].git_sha}, 0123abc"
+    assert len(reports[0].raw["results"]) == 1
+    again = read_rate_report(joined.raw)
+    assert [row.ln_kappa for row in again.rows] == [row.ln_kappa for row in joined.rows]
+
+
+def test_reports_of_two_calculations_do_not_join(document):
+    other = copy.deepcopy(document)
+    other["system"] = "another system"
+    with pytest.raises(ValueError, match="differ in system: "):
+        merge_rate_reports([read_rate_report(document), read_rate_report(other)])
+    with pytest.raises(ValueError, match="no report to join"):
+        merge_rate_reports([])

@@ -53,6 +53,22 @@ A rate constant has =value=, =lower= and =upper= as quantities in the unit of th
 Its =ln_value= and =bar= are the natural logarithm and the half width of the error bar of that logarithm.
 Both are also present where the constant lies below the range of binary64 and the report leaves an end empty.
 
+* Join the reports of one calculation
+
+A run that keeps its orbits in a corpus stores one report with one row beside each orbit.
+=merge_rate_reports= joins such reports into one, with the rows in the order given.
+
+#+begin_src python
+from chemparseplot.parse.spectral_instanton import read_orbit_corpus
+from chemparseplot.parse.spectral_rate import merge_rate_reports
+
+orbits = read_orbit_corpus("orbits.db")
+report = merge_rate_reports(stored.report for stored in orbits if stored.report)
+#+end_src
+
+It refuses reports that differ in =system=, =pes=, =strictness= or =kb_convention=.
+=command=, =crate_version= and =git_sha= of the joined report name every value of the parts, once each.
+
 * Plot a report
 
 #+begin_src python
@@ -65,11 +81,12 @@ save_figure(fig, "rate.pdf")
 
 | Panel | Function | Content |
 |-------+----------+---------|
-| (a) | =plot_rate_constants= or =plot_ln_kappa= | The harmonic and the instanton rate constants where the report has them, otherwise ln κ, against 1000 K/T |
+| (a) | =plot_rates= | The harmonic and the instanton rate constants where the report has them, otherwise ln κ, against 1000 K/T |
 | (b) | =plot_bar_budget= | The parts of the error bar of ln κ against temperature, and the total bar |
 | (c) | =plot_surface_calls= | The forces and the Hessian-vector products of every temperature |
 
 Each function also draws into a Matplotlib =Axes= that you pass.
+=plot_rates= chooses between =plot_rate_constants= and =plot_ln_kappa=, which draw one of the two views each.
 Panels (b) and (c) have logarithmic ordinates, so a part or a count of zero has no point.
 =plot_rate_constants= draws the logarithms that the report gives, so a constant below the range of binary64 has a point too.
 =plot_ln_kappa= marks the crossover temperature with a vertical line where the report has it.

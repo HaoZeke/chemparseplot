@@ -1,20 +1,27 @@
 import dataclasses
+import json
+from pathlib import Path
 
 import numpy as np
 import pint
 import pytest
 
 from chemparseplot.parse.con.io import read_con_frames, write_con_frames
+from chemparseplot.parse.eon.con_io import write_corpus_trajectory
 from chemparseplot.parse.spectral_instanton import (
+    REPORT_KEY,
     OrbitRecord,
     OrbitResidual,
     read_oracle_batch,
     read_orbit,
+    read_orbit_corpus,
     write_orbit,
 )
 from chemparseplot.units import Q_
 
 readcon = pytest.importorskip("readcon")
+
+REPORT = Path(__file__).parents[1] / "fixtures/spectral_instanton/eckart-report.json"
 
 SOURCE = """spectral-instanton test
 generated coordinates
@@ -392,3 +399,92 @@ def test_a_reader_converts_atomic_units(tmp_path, record):
         [hartree * frame.energy for frame in frames],
         rtol=1e-10,
     )
+
+
+def same_orbit(got, want):
+    """Both records hold the same numbers, atom for atom."""
+    for name in ("positions", "forces", "energy", "masses", "cell", "angles"):
+        np.testing.assert_array_equal(
+            getattr(got.batch, name).magnitude, getattr(want.batch, name).magnitude
+        )
+    assert got.batch.atom_ids == want.batch.atom_ids
+    assert got.batch.symbols == want.batch.symbols
+    np.testing.assert_array_equal(got.node, want.node)
+    np.testing.assert_array_equal(got.phase, want.phase)
+    for name in (
+        "temperature",
+        "reference",
+        "nodes",
+        "cosines",
+        "converged",
+        "residual",
+        "producer",
+    ):
+        assert getattr(got, name) == getattr(want, name)
+
+
+@pytest.fixture
+def corpus(tmp_path, record):
+    """Orbits at 200 K and 150 K as trajectories 4 and 9, and a plain trajectory 12.
+
+    The orbit at 200 K has the report of its temperature beside it.
+    """
+    pytest.importorskip("readcon_db")
+    document = json.loads(REPORT.read_text(encoding="utf-8"))
+    path = tmp_path / "orbits.db"
+    files = {}
+    for trajectory, kelvin, reported in ((4, 200.0, True), (9, 150.0, False)):
+        orbit = dataclasses.replace(record, temperature=Q_(kelvin, "kelvin"))
+        files[trajectory] = write_orbit(tmp_path / f"orbit-{trajectory}.con", orbit)
+        row = {**document["results"][0], "temperature_k": kelvin}
+        metadata = {REPORT_KEY: {**document, "results": [row]}} if reported else None
+        write_corpus_trajectory(
+            path,
+            trajectory,
+            read_con_frames(files[trajectory]),
+            source=f"solver at {kelvin:g} K",
+            metadata=metadata,
+        )
+    write_corpus_trajectory(path, 12, readcon.read_con_string(SOURCE), source="plain")
+    return path, files
+
+
+def test_a_corpus_returns_the_orbit_of_a_trajectory(corpus):
+    path, files = corpus
+    for trajectory, file in files.items():
+        same_orbit(read_orbit(path, trajectory=trajectory), read_orbit(file))
+
+
+def test_a_corpus_of_several_trajectories_needs_a_name(corpus):
+    path, _ = corpus
+    with pytest.raises(ValueError, match="3 trajectories, 4 to 12; name one"):
+        read_orbit(path)
+    with pytest.raises(KeyError):
+        read_orbit(path, trajectory=77)
+    with pytest.raises(ValueError, match="no spectral_orbit record in trajectory 12"):
+        read_orbit(path, trajectory=12)
+
+
+def test_a_corpus_of_one_orbit_needs_no_name(tmp_path, record):
+    pytest.importorskip("readcon_db")
+    file = write_orbit(tmp_path / "orbit.con", record)
+    write_corpus_trajectory(tmp_path / "one.db", 41, read_con_frames(file))
+    same_orbit(read_orbit(tmp_path / "one.db"), read_orbit(file))
+
+
+def test_an_orbit_file_has_no_trajectories(tmp_path, record):
+    file = write_orbit(tmp_path / "orbit.con", record)
+    with pytest.raises(ValueError, match="has no trajectories"):
+        read_orbit(file, trajectory=1)
+
+
+def test_a_corpus_lists_its_orbits_with_their_reports(corpus):
+    path, files = corpus
+    first, second = read_orbit_corpus(path)
+    assert (first.trajectory, second.trajectory) == (4, 9)
+    assert (first.source, second.source) == ("solver at 200 K", "solver at 150 K")
+    same_orbit(first.orbit, read_orbit(files[4]))
+    same_orbit(second.orbit, read_orbit(files[9]))
+    (row,) = first.report.rows
+    assert row.temperature == Q_(200.0, "kelvin")
+    assert second.report is None

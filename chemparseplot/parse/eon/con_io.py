@@ -27,6 +27,7 @@ from chemparseplot._geometry import row_norms
 
 __all__ = [
     "CON_SUFFIXES",
+    "corpus_trajectory_ids",
     "find_job_corpus",
     "frame_cell_angstrom",
     "frame_energy_ev",
@@ -270,6 +271,21 @@ def iter_band_trajectories(
                 continue
             frames = [first, *(reader.frame(tid, i) for i in range(1, count))]
             yield tid, source, reader.trajectory_metadata(tid) or {}, frames
+
+
+def corpus_trajectory_ids(path: str | Path) -> list[int]:
+    """Trajectory ids of a corpus in ascending order.
+
+    The corpus is opened read-only and no frame is decoded.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    from readcon_db import ArchiveReader
+
+    with ArchiveReader(str(path)) as reader:
+        please_cite("readcon_db")
+        return [int(tid) for tid in reader.trajectory_ids()]
 
 
 def iter_corpus_trajectories(

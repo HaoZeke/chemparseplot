@@ -10,7 +10,7 @@ imaginary times, the temperature, the energy zero and the state of the solve.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -28,7 +28,13 @@ from chemparseplot.parse.con.io import (
     read_first_frame,
     write_con_frames,
 )
-from chemparseplot.parse.eon.con_io import frame_unit_scales
+from chemparseplot.parse.eon.con_io import (
+    corpus_trajectory_ids,
+    frame_unit_scales,
+    iter_corpus_trajectories,
+    read_corpus_trajectory,
+)
+from chemparseplot.parse.spectral_rate import RateReport, read_rate_report
 from chemparseplot.units import Q_
 
 _CARTESIAN_DIMENSIONS = 3
@@ -40,6 +46,10 @@ ORBIT_VERSION = 1
 #: ``cosine`` is x(τ) = Σ c_k cos(2πkτ/β). ``orthonormal-cosine`` multiplies
 #: every function with k > 0 by √2, so its coefficients are smaller by √2.
 ORBIT_BASES = ("cosine", "orthonormal-cosine")
+
+#: Key of the rate report in the metadata of a corpus trajectory that holds an
+#: orbit.
+REPORT_KEY = "spectral_rate_report"
 
 _HALF_PERIOD = 0.5
 _STATES = {"converged": True, "incomplete": False}
@@ -367,15 +377,40 @@ def write_orbit(path: str | Path, record: OrbitRecord) -> Path:
     return write_con_frames(path, frames)
 
 
-def read_orbit(path: str | Path) -> OrbitRecord:
+def read_orbit(path: str | Path, *, trajectory: int | None = None) -> OrbitRecord:
     """Read the orbit file of :func:`write_orbit` or of a solver that writes one.
+
+    A directory is a readcon-db corpus of orbits, as ``spectral-instanton``
+    writes one with ``--orbit-corpus``. ``trajectory`` names the orbit to read
+    from it. A corpus with one trajectory needs no name.
 
     Lengths, energies, forces and masses are converted from the units each frame
     declares. A record with another version, without a required key or with
     contradictory settings is refused. Keys that version 1 does not define are
     ignored.
+
+    ```{versionchanged} 1.21.0
+    Reads one trajectory of a corpus.
+    ```
     """
-    frames = read_con_frames(path)
+    path = Path(path)
+    if not path.is_dir():
+        _require(trajectory is None, f"{path} is one orbit and has no trajectories")
+        return _orbit(read_con_frames(path), str(path))
+    if trajectory is None:
+        ids = corpus_trajectory_ids(path)
+        _require(ids, f"{path} holds no trajectory")
+        _require(
+            len(ids) == 1,
+            f"{path} holds {len(ids)} trajectories, {ids[0]} to {ids[-1]}; name one",
+        )
+        trajectory = ids[0]
+    frames, _ = read_corpus_trajectory(path, trajectory)
+    return _orbit(frames, f"trajectory {trajectory} of {path}")
+
+
+def _orbit(frames: Sequence[Any], path: str) -> OrbitRecord:
+    """The orbit in ``frames``. ``path`` names their source in a refusal."""
     header = frames[0].metadata.get("spectral_orbit") if frames else None
     _require(isinstance(header, Mapping), f"no spectral_orbit record in {path}")
     version = header.get("version")
@@ -422,3 +457,50 @@ def read_orbit(path: str | Path) -> OrbitRecord:
         fluctuation_nodes=header.get("fluctuation_nodes"),
         producer=header.get("producer"),
     )
+
+
+@dataclass(frozen=True)
+class StoredOrbit:
+    """One orbit of a corpus.
+
+    ``trajectory`` is its trajectory there and ``source`` the label that its
+    writer gave it. ``report`` is the rate report that the solver stored beside
+    the orbit, with the row of this orbit alone, or ``None`` where it stored
+    none.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+
+    trajectory: int
+    source: str
+    orbit: OrbitRecord
+    report: RateReport | None
+
+
+def read_orbit_corpus(path: str | Path) -> tuple[StoredOrbit, ...]:
+    """Read every orbit of a readcon-db corpus, in the order of its trajectories.
+
+    ``spectral-instanton`` appends one trajectory for each temperature of a run
+    that names ``--orbit-corpus``. It stores the report of that temperature in
+    the metadata of the trajectory, under :data:`REPORT_KEY`. A trajectory whose
+    first frame has no ``spectral_orbit`` record holds other data and is left
+    out. An orbit that :func:`read_orbit` refuses is refused here as well.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    stored = []
+    for trajectory, source, metadata, frames in iter_corpus_trajectories(path):
+        if not frames or frames[0].metadata.get("spectral_orbit") is None:
+            continue
+        report = metadata.get(REPORT_KEY)
+        stored.append(
+            StoredOrbit(
+                trajectory=int(trajectory),
+                source=source,
+                orbit=_orbit(frames, f"trajectory {trajectory} of {path}"),
+                report=None if report is None else read_rate_report(report),
+            )
+        )
+    return tuple(stored)

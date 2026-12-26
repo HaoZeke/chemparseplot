@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
     from matplotlib.lines import Line2D
 
-    from chemparseplot.parse.spectral_instanton import OrbitRecord
+    from chemparseplot.parse.spectral_instanton import OrbitRecord, StoredOrbit
     from chemparseplot.plot.molecule import MoleculeStyle
 
 _TIME_LABEL = r"Imaginary time $\tau/\beta$"
@@ -63,6 +63,54 @@ def plot_orbit_energy(ax, phase, energy, reference, **kwargs):
     ax.set_xlabel(r"Fractional imaginary time $\tau/\beta$")
     ax.set_ylabel(f"Energy relative to reference ({unit})")
     return line
+
+
+def _within_one_ev(records: Sequence[OrbitRecord]) -> bool:
+    """Whether every energy is in eV and within 1 eV of the reference of its orbit."""
+    return all(
+        energy_label(record.batch.energy) == "eV"
+        and abs(record.batch.energy - record.reference).max() < Q_(1, "eV")
+        for record in records
+    )
+
+
+def plot_orbit_family(
+    ax: Axes, records: Sequence[OrbitRecord], **kwargs: Any
+) -> list[Line2D]:
+    r"""Plot the energy along the orbits of one system at several temperatures.
+
+    Each orbit is one :func:`plot_orbit_energy` curve above its own reference,
+    with its temperature in kelvin as the label. The curves run from the hottest
+    orbit to the coldest and take the colours and line types of
+    :func:`chemparseplot.plot.journal.series_style` in that order. They are in
+    meV when every energy is in eV and stays within 1 eV of its reference.
+    Matplotlib style arguments are forwarded to every curve.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    from chemparseplot.plot.journal import series_style  # noqa: PLC0415
+
+    if not records:
+        msg = "there is no orbit to plot"
+        raise ValueError(msg)
+    milli = _within_one_ev(records)
+    ordered = sorted(
+        records, key=lambda record: -record.temperature.to("kelvin").magnitude
+    )
+    lines = []
+    for index, record in enumerate(ordered):
+        energy = record.batch.energy.to("meV") if milli else record.batch.energy
+        kelvin = record.temperature.to("kelvin").magnitude
+        style = {
+            **series_style(index, ax.get_facecolor()),
+            "label": f"{kelvin:g} K",
+            **kwargs,
+        }
+        lines.append(
+            plot_orbit_energy(ax, record.phase, energy, record.reference, **style)
+        )
+    return lines
 
 
 def _transfer_rows(record: OrbitRecord, transfer: Sequence[int]) -> tuple[int, int, int]:
@@ -382,8 +430,7 @@ def plot_orbit_figure(
     frame = path.get_xlim(), path.get_ylim()
     plot_orbit_distances(distances, record, transfer)
     energy = record.batch.energy
-    largest = abs(energy - record.reference).max()
-    if energy_label(energy) == "eV" and largest < Q_(1, "eV"):
+    if _within_one_ev([record]):
         energy = energy.to("meV")
     plot_orbit_energy(
         energies,
@@ -409,4 +456,70 @@ def plot_orbit_figure(
     # panel at other sizes.
     path.set_xlim(frame[0], auto=True)
     path.set_ylim(frame[1], auto=True)
+    return fig, axes
+
+
+def plot_orbit_corpus_figure(
+    orbits: Sequence[StoredOrbit],
+    *,
+    journal: str = "acs",
+    columns: str = "double",
+) -> tuple[Figure, np.ndarray]:
+    """Journal figure of the orbits of a corpus and of the rates they gave.
+
+    Panel (a) is :func:`plot_orbit_family` with the temperature at the end of
+    each curve. Panels (b) and (c) come from the reports that the solver stored
+    beside the orbits, joined into one:
+    :func:`chemparseplot.plot.spectral_rate.plot_rates` and
+    :func:`chemparseplot.plot.spectral_rate.plot_bar_budget`. An orbit without a
+    report is in panel (a) alone. Orbits of which none has a report are refused.
+    The panels stand side by side, or one below the other in a single column.
+    The figure has the exact width and the lettering of ``journal``. Save it
+    with :func:`chemparseplot.plot.journal.save_figure`.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    from chemparseplot.parse.spectral_rate import merge_rate_reports  # noqa: PLC0415
+    from chemparseplot.plot.journal import (  # noqa: PLC0415
+        direct_labels,
+        journal_figure,
+        label_lines,
+        label_panels,
+    )
+    from chemparseplot.plot.spectral_rate import (  # noqa: PLC0415
+        plot_bar_budget,
+        plot_rates,
+    )
+
+    if not orbits:
+        msg = "there is no orbit to plot"
+        raise ValueError(msg)
+    reports = [stored.report for stored in orbits if stored.report is not None]
+    if not reports:
+        msg = "no orbit has a rate report"
+        raise ValueError(msg)
+    report = merge_rate_reports(reports)
+    records = [stored.orbit for stored in orbits]
+    stacked = columns == "single"
+    fig, axes = journal_figure(
+        journal,
+        columns,
+        nrows=3 if stacked else 1,
+        ncols=1 if stacked else 3,
+        aspect=0.6 if stacked else 0.75,
+    )
+    # Room for the labels at the ends of the lines of a panel.
+    fig.get_layout_engine().set(wspace=0.05)
+    family, rates, budget = axes
+    plot_orbit_family(family, records)
+    unit = "meV" if _within_one_ev(records) else energy_label(records[0].batch.energy)
+    family.set_xlabel(_TIME_LABEL)
+    family.set_ylabel(f"Energy ({unit})")
+    family.set_xticks([0, 0.25, 0.5], ["0", "0.25", "0.5"])
+    direct_labels(family)
+    plot_rates(rates, report)
+    plot_bar_budget(budget, report)
+    label_lines(budget)
+    label_panels(fig)
     return fig, axes
