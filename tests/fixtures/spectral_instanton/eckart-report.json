@@ -1,0 +1,169 @@
+{
+  "command": "rate",
+  "crossover": {
+    "evaluations": {
+      "forces": 0,
+      "hessians": null,
+      "hvps": 1
+    },
+    "failed_orbits": [],
+    "orbits_at": [],
+    "refusal": null,
+    "temperature_k": 300.0,
+    "wall_seconds": 0.164866957
+  },
+  "geometry": null,
+  "kb_convention": "codata2018",
+  "pes": "eckart",
+  "provenance": {
+    "blas": "OpenBLAS",
+    "crate_version": "0.16.0",
+    "git_sha": "<commit>",
+    "thread_policy": "serial"
+  },
+  "results": [
+    {
+      "bend": null,
+      "components": {
+        "action": -5.999999999999997,
+        "log_determinant": 2.264029852483418e-9,
+        "phase": 2.1613918580986726,
+        "rotation": null,
+        "stable_modes": null
+      },
+      "evaluations": {
+        "determinant_hvps": 619,
+        "exact_hvps": null,
+        "forces": 1393,
+        "gpridge": null,
+        "hessians": null,
+        "hvps": 3869,
+        "orbit_hvps": 3249,
+        "saddle_hvps": 1,
+        "solver_force_requests": null
+      },
+      "formula": "gaussian",
+      "internal_rotation": null,
+      "ln_kappa": 8.161391858098671,
+      "orbit": {
+        "cosines": 48,
+        "morse_index": null,
+        "newton_steps": 15,
+        "rejected_steps": 0,
+        "residual_norm": null,
+        "rungs": 5,
+        "turning_points": null
+      },
+      "plain_refusal": null,
+      "recommended": {
+        "bar": 0.4134683012818469,
+        "formula": "plain",
+        "ln_kappa": 8.161391858098671,
+        "reason": "far below the crossover temperature the two are the same rate: they differ by 2.2e-3, less than a tenth of the bar"
+      },
+      "refusal": null,
+      "status": "ok",
+      "stopping_bar": {
+        "continuum_estimate": 3.018319364613294e-8,
+        "determinant": 6.617444900424222e-24,
+        "orbit": 5e-8,
+        "products": 0.0,
+        "roundoff": 6.268279838284546e-12,
+        "symmetry": 0.0,
+        "total": 8.018946192597123e-8
+      },
+      "temperature_k": 150.0,
+      "uniform": {
+        "bar": {
+          "continuation": 0.0,
+          "next_order": 0.41123351679940234,
+          "numerical": 8.018946192597123e-8,
+          "orbits": 0.0,
+          "total": 0.41123359698886425
+        },
+        "evaluations": {
+          "forces": 1425,
+          "hessians": null,
+          "hvps": 3901
+        },
+        "ln_kappa": 8.159157153805689,
+        "refusal": null,
+        "temperature_ratio": 0.5
+      },
+      "wall_seconds": 0.014531945
+    },
+    {
+      "bend": null,
+      "components": {
+        "action": -16.000000000000004,
+        "log_determinant": -0.34657359081362316,
+        "phase": 2.3052328943245635,
+        "rotation": null,
+        "stable_modes": null
+      },
+      "evaluations": {
+        "determinant_hvps": 1113,
+        "exact_hvps": null,
+        "forces": 2431,
+        "gpridge": null,
+        "hessians": null,
+        "hvps": 7909,
+        "orbit_hvps": 6795,
+        "saddle_hvps": 1,
+        "solver_force_requests": null
+      },
+      "formula": "gaussian",
+      "internal_rotation": null,
+      "ln_kappa": 17.958659304044595,
+      "orbit": {
+        "cosines": 96,
+        "morse_index": null,
+        "newton_steps": 19,
+        "rejected_steps": 0,
+        "residual_norm": null,
+        "rungs": 5,
+        "turning_points": null
+      },
+      "plain_refusal": null,
+      "recommended": {
+        "bar": 0.4112468547017719,
+        "formula": "plain",
+        "ln_kappa": 17.958659304044595,
+        "reason": "far below the crossover temperature the two are the same rate: they differ by 1.2e-5, less than a tenth of the bar"
+      },
+      "refusal": null,
+      "status": "ok",
+      "stopping_bar": {
+        "continuum_estimate": 8.000006348769544e-9,
+        "determinant": 1.6543612251060553e-24,
+        "orbit": 5e-8,
+        "products": 0.0,
+        "roundoff": 2.855338721085438e-11,
+        "symmetry": 0.0,
+        "total": 5.80285597359804e-8
+      },
+      "temperature_k": 100.0,
+      "uniform": {
+        "bar": {
+          "continuation": 0.0,
+          "next_order": 0.4112346638035841,
+          "numerical": 5.80285597359804e-8,
+          "orbits": 0.0,
+          "total": 0.4112347218321438
+        },
+        "evaluations": {
+          "forces": 2463,
+          "hessians": null,
+          "hvps": 7941
+        },
+        "ln_kappa": 17.958647171174967,
+        "refusal": null,
+        "temperature_ratio": 0.3333333333333333
+      },
+      "wall_seconds": 0.067373959
+    }
+  ],
+  "schema_version": 1,
+  "strictness": "certified",
+  "system": "symmetric Eckart toy"
+}

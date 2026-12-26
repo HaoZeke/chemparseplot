@@ -1,0 +1,151 @@
+"""The rate report of spectral-instanton is read into typed rows."""
+
+import copy
+import json
+import math
+from pathlib import Path
+
+import pytest
+
+from chemparseplot.parse.spectral_rate import (
+    BAR_PARTS,
+    REPORT_SCHEMA,
+    read_rate_report,
+)
+
+REPORT = Path(__file__).parents[1] / "fixtures/spectral_instanton/eckart-report.json"
+
+#: Rate constants of H + CH4 at 300 K as the quickstart of the program prints them.
+CONSTANTS = {
+    "unit": "cm3/s",
+    "harmonic_tst": {
+        "value": 1.8985e-20,
+        "lower": 1.8985e-20 - 1.5e-28,
+        "upper": 1.8985e-20 + 1.5e-28,
+        "ln_value": math.log(1.8985e-20),
+        "bar": 7.9e-9,
+    },
+    "instanton": {
+        "value": 1.8439e-19,
+        "lower": 1.8439e-19 - 9.7e-24,
+        "upper": 1.8439e-19 + 9.7e-24,
+        "ln_value": math.log(1.8439e-19),
+        "bar": 5.2e-5,
+    },
+}
+
+
+@pytest.fixture
+def document():
+    return json.loads(REPORT.read_text(encoding="utf-8"))
+
+
+def test_the_report_of_the_quickstart_is_read():
+    report = read_rate_report(REPORT)
+    assert report.command == "rate"
+    assert report.system == "symmetric Eckart toy"
+    assert report.pes == "eckart"
+    assert report.strictness == "certified"
+    assert report.crate_version == "0.16.0"
+    assert report.crossover.to("kelvin").magnitude == 300.0
+    (row,) = report.rows
+    assert report.rated() == (row,)
+    assert row.temperature.to("kelvin").magnitude == 150.0
+    assert row.status == "ok"
+    assert row.formula == "gaussian"
+    assert row.ln_kappa == 8.161391858098671
+    assert row.bar == 8.018946192597123e-8
+    assert row.bar_parts["orbit"] == 5e-8
+    assert set(row.bar_parts) <= set(BAR_PARTS)
+    assert "interpolation" not in row.bar_parts
+    assert (row.forces, row.hvps) == (1393, 3869)
+    assert row.hvp_parts == {"saddle": 1, "orbit": 3249, "determinant": 619}
+    assert sum(row.hvp_parts.values()) == row.hvps
+    assert row.wall.to("second").magnitude == 0.014531945
+    assert row.recommended.formula == "plain"
+    assert row.recommended.ln_kappa == row.ln_kappa
+    assert row.harmonic_tst is None
+    assert row.instanton is None
+    assert row.refusal is None
+    assert row.raw["orbit"]["cosines"] == 48
+
+
+def test_a_mapping_reads_like_its_file(document):
+    assert read_rate_report(document).rows[0].ln_kappa == 8.161391858098671
+
+
+def test_rate_constants_keep_their_unit_and_their_bars(document):
+    document["results"][0]["rate_constant"] = copy.deepcopy(CONSTANTS)
+    row = read_rate_report(document).rows[0]
+    assert row.instanton.unit == "cm3/s"
+    assert row.instanton.value.to("cm**3/s").magnitude == 1.8439e-19
+    assert row.instanton.lower < row.instanton.value < row.instanton.upper
+    assert row.instanton.bar == 5.2e-5
+    assert row.harmonic_tst.ln_value == math.log(1.8985e-20)
+    assert row.instanton.value.to("m**3/s").magnitude == pytest.approx(1.8439e-25)
+
+
+def test_a_constant_below_the_range_of_the_numbers_keeps_its_logarithm(document):
+    constants = copy.deepcopy(CONSTANTS)
+    constants["instanton"].update(value=0.0, lower=0.0, upper=None, ln_value=-1000.0)
+    document["results"][0]["rate_constant"] = constants
+    constant = read_rate_report(document).rows[0].instanton
+    assert constant.value.magnitude == 0.0
+    assert math.isnan(constant.upper.magnitude)
+    assert constant.ln_value == -1000.0
+
+
+def test_a_refused_row_has_its_reason_and_no_rate(document):
+    row = document["results"][0]
+    row.update(
+        status="refused",
+        ln_kappa=None,
+        formula=None,
+        recommended=None,
+        refusal={"kind": "orbit", "reason": "the orbit did not converge"},
+    )
+    row["stopping_bar"] = dict.fromkeys(row["stopping_bar"])
+    report = read_rate_report(document)
+    assert report.rated() == ()
+    (refused,) = report.rows
+    assert refused.ln_kappa is None
+    assert refused.bar is None
+    assert refused.bar_parts == {}
+    assert refused.refusal == "orbit: the orbit did not converge"
+    assert refused.forces == 1393
+
+
+def test_another_schema_is_refused(document):
+    document["schema_version"] = REPORT_SCHEMA + 1
+    with pytest.raises(ValueError, match="schema 2"):
+        read_rate_report(document)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"temperature_k": 0.0}, "not positive"),
+        ({"temperature_k": "150"}, "not a number"),
+        ({"wall_seconds": math.inf}, "not finite"),
+        ({"ln_kappa": None}, "neither a rate nor a refusal"),
+        ({"status": None}, "no status"),
+    ],
+)
+def test_a_row_that_contradicts_itself_is_refused(document, change, message):
+    document["results"][0].update(change)
+    with pytest.raises(ValueError, match=message):
+        read_rate_report(document)
+
+
+def test_counts_must_be_counts(document):
+    document["results"][0]["evaluations"]["forces"] = -1
+    with pytest.raises(ValueError, match="not a count"):
+        read_rate_report(document)
+
+
+def test_an_unknown_unit_is_refused(document):
+    constants = copy.deepcopy(CONSTANTS)
+    constants["unit"] = "furlong/fortnight"
+    document["results"][0]["rate_constant"] = constants
+    with pytest.raises(ValueError, match="unknown unit"):
+        read_rate_report(document)

@@ -15,6 +15,7 @@ Use it to find technical details.
 | [[file:eon_neb_api.org][eOn NEB API]] | eOn NEB parsing and plotting |
 | [[file:plotting_api.org][Plotting API]] | All plotting functions |
 | [[file:spectral_orbit.org][Spectral instanton orbits]] | Energies and forces along an orbit, the orbit file format, rate plots |
+| [[file:spectral_rate.org][Spectral instanton rate reports]] | The JSON report of a rate calculation: rates, error bars, calls of the surface |
 | [[file:structure_render.org][Structure render]] | Clusters, water cells, instantons, and nudged elastic band strips |
 
 ** Structure

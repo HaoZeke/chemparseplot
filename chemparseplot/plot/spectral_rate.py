@@ -1,0 +1,256 @@
+"""Plot the report of a spectral-instanton rate calculation.
+
+The axes functions draw one view of a report each: the tunnelling factor, the
+rate constants, the parts of the error bar and the calls of the surface.
+:func:`plot_rate_figure` puts three of them side by side in the format of a
+journal.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+
+from chemparseplot.parse.spectral_rate import BAR_PARTS
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.container import ErrorbarContainer
+    from matplotlib.figure import Figure
+    from matplotlib.lines import Line2D
+
+    from chemparseplot.parse.spectral_rate import RateReport, RateRow
+
+_INVERSE_LABEL = r"$1000\,\mathrm{K}/T$"
+_TEMPERATURE_LABEL = "Temperature (K)"
+#: Names of the parts of the error bar in a figure.
+_PART_LABELS = {
+    "continuum_estimate": "continuum",
+    "determinant": "determinant",
+    "orbit": "orbit",
+    "roundoff": "rounding",
+    "symmetry": "symmetry",
+    "interpolation": "interpolation",
+    "products": "Hessian products",
+}
+#: Units of the rate constants as the report names them, in mathtext.
+_UNIT_LABELS = {"cm3/s": r"\mathrm{cm}^{3}\,\mathrm{s}^{-1}", "1/s": r"\mathrm{s}^{-1}"}
+
+
+def _kelvin(rows: tuple[RateRow, ...]) -> np.ndarray:
+    return np.array([row.temperature.to("kelvin").magnitude for row in rows], dtype=float)
+
+
+def _rated(report: RateReport) -> tuple[RateRow, ...]:
+    rows = report.rated()
+    if not rows:
+        msg = "the report has no temperature with a rate"
+        raise ValueError(msg)
+    return rows
+
+
+def _positive(values: list[float | None]) -> np.ndarray:
+    """Values for a logarithmic axis: what is empty or not positive is left out."""
+    shown = np.array([np.nan if value is None else value for value in values], dtype=float)
+    shown[~(shown > 0)] = np.nan
+    return shown
+
+
+def plot_ln_kappa(ax: Axes, report: RateReport, **kwargs: Any) -> ErrorbarContainer:
+    r"""Plot ln κ with its error bar against inverse temperature.
+
+    Refused temperatures are left out. A row whose bar the report leaves empty
+    is drawn without one. Where the report has the crossover temperature, a
+    vertical line with the label ``$T_\mathrm{c}$`` marks it. Matplotlib style
+    arguments are forwarded to the points.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    rows = _rated(report)
+    bars = [0.0 if row.bar is None else row.bar for row in rows]
+    options = {"marker": "o", "capsize": 2, **kwargs}
+    container = ax.errorbar(
+        1000 / _kelvin(rows), [row.ln_kappa for row in rows], yerr=bars, **options
+    )
+    if report.crossover is not None:
+        ax.axvline(
+            1000 / report.crossover.to("kelvin").magnitude,
+            color="0.5",
+            linewidth=ax.spines["left"].get_linewidth(),
+            zorder=1,
+            label=r"$T_\mathrm{c}$",
+        )
+    ax.set_xlabel(_INVERSE_LABEL)
+    ax.set_ylabel(r"$\ln\kappa$")
+    return container
+
+
+def plot_rate_constants(
+    ax: Axes, report: RateReport, **kwargs: Any
+) -> list[ErrorbarContainer]:
+    r"""Plot the harmonic and the instanton rate constants against inverse temperature.
+
+    The ordinate is the base-ten logarithm of each constant in the unit of the
+    report, taken from the logarithms that the report holds, so a constant below
+    the range of binary64 is drawn as well. The error bars are those of the
+    report. The first series is harmonic transition state theory and the second
+    the instanton rate.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    from chemparseplot.plot.journal import series_style  # noqa: PLC0415
+
+    rows = tuple(row for row in report.rows if row.instanton is not None)
+    if not rows:
+        msg = "the report has no rate constants"
+        raise ValueError(msg)
+    unit = rows[0].instanton.unit
+    inverse = 1000 / _kelvin(rows)
+    containers = []
+    for index, (label, name) in enumerate(
+        (("harmonic TST", "harmonic_tst"), ("instanton", "instanton"))
+    ):
+        constants = [getattr(row, name) for row in rows]
+        options = {
+            "label": label,
+            "marker": "o",
+            "capsize": 2,
+            **series_style(index, ax.get_facecolor()),
+            **kwargs,
+        }
+        containers.append(
+            ax.errorbar(
+                inverse,
+                [constant.ln_value / math.log(10) for constant in constants],
+                yerr=[constant.bar / math.log(10) for constant in constants],
+                **options,
+            )
+        )
+    ax.set_xlabel(_INVERSE_LABEL)
+    ax.set_ylabel(rf"$\log_{{10}}(k/{_UNIT_LABELS[unit]})$")
+    return containers
+
+
+def plot_bar_budget(ax: Axes, report: RateReport, **kwargs: Any) -> list[Line2D]:
+    r"""Plot the parts of the error bar of ln κ against temperature.
+
+    The ordinate is logarithmic, so the part that limits the rate at each
+    temperature is the highest line. A part that is zero or absent at every
+    temperature has no line, and the last line is the total bar.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    import matplotlib as mpl  # noqa: PLC0415
+
+    from chemparseplot.plot.journal import series_style  # noqa: PLC0415
+
+    rows = _rated(report)
+    kelvin = _kelvin(rows)
+    lines: list[Line2D] = []
+    for part in BAR_PARTS:
+        shares = _positive([row.bar_parts.get(part) for row in rows])
+        if np.isnan(shares).all():
+            continue
+        options = {
+            "label": _PART_LABELS[part],
+            "marker": "o",
+            **series_style(len(lines), ax.get_facecolor()),
+            **kwargs,
+        }
+        lines += ax.plot(kelvin, shares, **options)
+    lines += ax.plot(
+        kelvin,
+        _positive([row.bar for row in rows]),
+        color=mpl.rcParams["text.color"],
+        linestyle="-",
+        marker="o",
+        label="total",
+    )
+    ax.set_yscale("log")
+    ax.set_xlabel(_TEMPERATURE_LABEL)
+    ax.set_ylabel(r"Error bar of $\ln\kappa$")
+    return lines
+
+
+def plot_surface_calls(ax: Axes, report: RateReport, **kwargs: Any) -> list[Line2D]:
+    """Plot the forces and the Hessian-vector products of every temperature.
+
+    Refused temperatures are drawn too, because their calls were spent. The
+    ordinate is logarithmic, and a count of zero has no point.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    from chemparseplot.plot.journal import series_style  # noqa: PLC0415
+
+    rows = report.rows
+    if not rows:
+        msg = "the report has no temperature"
+        raise ValueError(msg)
+    kelvin = _kelvin(rows)
+    lines: list[Line2D] = []
+    for index, (label, name) in enumerate(
+        (("forces", "forces"), ("Hessian-vector products", "hvps"))
+    ):
+        options = {
+            "label": label,
+            "marker": "o",
+            **series_style(index, ax.get_facecolor()),
+            **kwargs,
+        }
+        lines += ax.plot(
+            kelvin, _positive([getattr(row, name) for row in rows]), **options
+        )
+    ax.set_yscale("log")
+    ax.set_xlabel(_TEMPERATURE_LABEL)
+    ax.set_ylabel("Calls of the surface")
+    return lines
+
+
+def plot_rate_figure(
+    report: RateReport, *, journal: str = "acs", columns: str = "double"
+) -> tuple[Figure, np.ndarray]:
+    """Journal figure of a report: rates, error bar and calls of the surface.
+
+    Panel (a) is :func:`plot_rate_constants` where the report has rate
+    constants and :func:`plot_ln_kappa` otherwise, (b) :func:`plot_bar_budget`
+    and (c) :func:`plot_surface_calls`. The panels stand side by side, or one
+    below the other in a single column. The figure has the exact width and the
+    lettering of ``journal``. Save it with
+    :func:`chemparseplot.plot.journal.save_figure`.
+
+    ```{versionadded} 1.21.0
+    ```
+    """
+    from chemparseplot.plot.journal import (  # noqa: PLC0415
+        journal_figure,
+        label_lines,
+        label_panels,
+        series_style,
+    )
+
+    stacked = columns == "single"
+    fig, axes = journal_figure(
+        journal,
+        columns,
+        nrows=3 if stacked else 1,
+        ncols=1 if stacked else 3,
+        aspect=0.6 if stacked else 0.75,
+    )
+    rates, budget, calls = axes
+    if any(row.instanton is not None for row in report.rows):
+        plot_rate_constants(rates, report)
+        label_lines(rates)
+    else:
+        plot_ln_kappa(rates, report, **series_style(0))
+    plot_bar_budget(budget, report)
+    label_lines(budget)
+    plot_surface_calls(calls, report)
+    label_lines(calls)
+    label_panels(fig)
+    return fig, axes

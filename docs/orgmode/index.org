@@ -198,6 +198,7 @@ This documentation follows the [[https://diataxis.fr/][Diataxis]] framework.
    reference/eon_neb_api
    reference/plotting_api
    reference/spectral_orbit
+   reference/spectral_rate
    reference/structure_render
    release
 

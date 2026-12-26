@@ -1,0 +1,79 @@
+#+TITLE: Spectral instanton rate reports
+#+OPTIONS: toc:nil num:nil ^:nil
+
+=spectral-instanton rate=, =scan= and =orbit= print one report in JSON.
+The functions on this page read that report and plot the rates, the error bar and the calls of the surface that it lists.
+Reading needs no extra, and plotting needs the =plot= extra.
+
+* Read a report
+
+#+begin_src sh
+spectral-instanton rate examples/config/eckart.toml --format json > report.json
+#+end_src
+
+#+begin_src python
+from chemparseplot.parse.spectral_rate import read_rate_report
+
+report = read_rate_report("report.json")
+for row in report.rated():
+    print(row.temperature, row.ln_kappa, row.bar)
+#+end_src
+
+=read_rate_report= also takes the report as a mapping, for a caller that already has the document.
+It refuses a report of another schema version.
+It also refuses a row that has:
+
+- no positive temperature,
+- a number that is not finite, or
+- neither a rate nor a refusal.
+
+| Field of the report | Meaning |
+|---------------------+---------|
+| =command=, =system=, =pes=, =strictness=, =kb_convention= | The run, as the report names it |
+| =crate_version=, =git_sha= | The program that wrote the report |
+| =crossover= | The crossover temperature in K, or =None= |
+| =rows= | One =RateRow= for every temperature |
+| =rated()= | The rows that have a tunnelling factor |
+| =raw= | The full document |
+
+| Field of a row | Meaning |
+|----------------+---------|
+| =temperature= | K |
+| =status= | =ok= or =refused= |
+| =ln_kappa=, =formula= | The tunnelling factor and the formula it comes from, or =None= for a refused row |
+| =bar=, =bar_parts= | The error bar of =ln_kappa= and its parts, by the names in =BAR_PARTS= |
+| =forces=, =hvps=, =hvp_parts= | Calls of the surface; the products split by saddle, orbit and determinant |
+| =wall= | Wall time in s |
+| =recommended= | The rate the program recommends, with its formula and its reason |
+| =harmonic_tst=, =instanton= | Rate constants, where the configuration names the reactants |
+| =refusal= | The kind and the reason of a refusal |
+| =raw= | The row as the report has it |
+
+A rate constant has =value=, =lower= and =upper= as quantities in the unit of the report, =cm3/s= or =1/s=.
+Its =ln_value= and =bar= are the natural logarithm and the half width of the error bar of that logarithm.
+Both are also present where the constant lies below the range of binary64 and the report leaves an end empty.
+
+* Plot a report
+
+#+begin_src python
+from chemparseplot.plot.journal import save_figure
+from chemparseplot.plot.spectral_rate import plot_rate_figure
+
+fig, axes = plot_rate_figure(read_rate_report("report.json"))
+save_figure(fig, "rate.pdf")
+#+end_src
+
+| Panel | Function | Content |
+|-------+----------+---------|
+| (a) | =plot_rate_constants= or =plot_ln_kappa= | The harmonic and the instanton rate constants where the report has them, otherwise ln κ, against 1000 K/T |
+| (b) | =plot_bar_budget= | The parts of the error bar of ln κ against temperature, and the total bar |
+| (c) | =plot_surface_calls= | The forces and the Hessian-vector products of every temperature |
+
+Each function also draws into a Matplotlib =Axes= that you pass.
+Panels (b) and (c) have logarithmic ordinates, so a part or a count of zero has no point.
+=plot_rate_constants= draws the logarithms that the report gives, so a constant below the range of binary64 has a point too.
+=plot_ln_kappa= marks the crossover temperature with a vertical line where the report has it.
+Refused temperatures have no rate and no error bar, and their calls of the surface are drawn in panel (c).
+
+The figure has the width and lettering of =journal=, which is =acs= by default.
+With ~columns="single"~ the panels stand one below the other.
