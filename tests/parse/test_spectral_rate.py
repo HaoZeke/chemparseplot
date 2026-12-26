@@ -59,9 +59,10 @@ def test_the_report_of_the_quickstart_is_read():
     assert report.strictness == "certified"
     assert report.crate_version == "0.16.0"
     assert report.crossover.to("kelvin").magnitude == 300.0
-    (row,) = report.rows
-    assert report.rated() == (row,)
+    row, colder = report.rows
+    assert report.rated() == (row, colder)
     assert row.temperature.to("kelvin").magnitude == 150.0
+    assert colder.temperature.to("kelvin").magnitude == 100.0
     assert row.status == "ok"
     assert row.formula == "gaussian"
     assert row.ln_kappa == 8.161391858098671
@@ -139,8 +140,8 @@ def test_a_refused_row_has_its_reason_and_no_rate(document):
     )
     row["stopping_bar"] = dict.fromkeys(row["stopping_bar"])
     report = read_rate_report(document)
-    assert report.rated() == ()
-    (refused,) = report.rows
+    refused, colder = report.rows
+    assert report.rated() == (colder,)
     assert refused.ln_kappa is None
     assert refused.bar is None
     assert refused.bar_parts == {}

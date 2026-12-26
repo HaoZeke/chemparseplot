@@ -79,11 +79,11 @@ def plot_ln_kappa(ax: Axes, report: RateReport, **kwargs: Any) -> ErrorbarContai
     ```
     """
     rows = _rated(report)
-    bars = [0.0 if row.bar is None else row.bar for row in rows]
+    # errorbar keeps a list as an array of objects, so it gets arrays of floats.
+    ln_kappa = np.array([row.ln_kappa for row in rows], dtype=float)
+    bars = np.array([row.bar or 0.0 for row in rows], dtype=float)
     options = {"marker": "o", "capsize": 2, **kwargs}
-    container = ax.errorbar(
-        1000 / _kelvin(rows), [row.ln_kappa for row in rows], yerr=bars, **options
-    )
+    container = ax.errorbar(1000 / _kelvin(rows), ln_kappa, yerr=bars, **options)
     if report.crossover is not None:
         ax.axvline(
             1000 / report.crossover.to("kelvin").magnitude,
@@ -133,11 +133,13 @@ def plot_rate_constants(
             **series_style(index, ax.get_facecolor()),
             **kwargs,
         }
+        ln_values = np.array([constant.ln_value for _, constant in pairs], dtype=float)
+        bars = np.array([constant.bar or 0.0 for _, constant in pairs], dtype=float)
         containers.append(
             ax.errorbar(
                 1000 / _kelvin(tuple(row for row, _ in pairs)),
-                [constant.ln_value / math.log(10) for _, constant in pairs],
-                yerr=[(constant.bar or 0.0) / math.log(10) for _, constant in pairs],
+                ln_values / math.log(10),
+                yerr=bars / math.log(10),
                 **options,
             )
         )
