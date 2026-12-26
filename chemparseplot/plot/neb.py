@@ -1207,23 +1207,24 @@ def _tick_decimals(axis) -> int:
     return max(decimals - magnitude, 0)
 
 
-def _fit_above(ax, annotation) -> None:
+def _fit_above(ax, annotation, gap: float = 0.0) -> None:
     """Raise the top of the y range until ``annotation``, placed above its
-    data point, ends inside the axes."""
-    fig = ax.figure
+    data point, ends inside the axes with its frame and ``gap`` points to
+    spare. The range still follows data that is added afterwards."""
+    fig = ax.figure.canvas.figure
     fig.draw_without_rendering()
-    renderer = fig.canvas.get_renderer()
-    box = ax.get_window_extent(renderer)
+    label = annotation.get_bbox_patch() or annotation
     over = (
-        annotation.get_window_extent(renderer).y1
+        label.get_window_extent().y1
+        + gap * fig.dpi / 72.0
         - ax.transData.transform(annotation.xy)[1]
     )
-    if box.y0 + over >= box.y1:
+    if over >= ax.bbox.height:
         return
     y0, y1 = ax.get_ylim()
-    needed = y0 + (annotation.xy[1] - y0) / (1.0 - over / box.height)
+    needed = y0 + (annotation.xy[1] - y0) / (1.0 - over / ax.bbox.height)
     if needed > y1:
-        ax.set_ylim(y0, needed)
+        ax.set_ylim(y0, needed, auto=None)
 
 
 def plot_neb_profile(
@@ -2595,7 +2596,12 @@ def mark_saddle_point(
     vline: bool = False,
     annotate: bool = True,
 ):
-    """Draw a high-contrast saddle marker (gold star) on a profile or landscape."""
+    """Draw a high-contrast saddle marker (gold star) on a profile or landscape.
+
+    ``vline`` adds the vertical guide of a profile. The y range of a profile
+    then grows until the label ends inside the axes, because the saddle is the
+    top of the curve. A landscape keeps its window.
+    """
 
     ax.scatter(
         float(x),
@@ -2618,7 +2624,7 @@ def mark_saddle_point(
             zorder=50,
         )
     if annotate:
-        ax.annotate(
+        text = ax.annotate(
             label,
             xy=(float(x), float(y)),
             xytext=(10, 14),
@@ -2635,6 +2641,8 @@ def mark_saddle_point(
                 "alpha": 0.92,
             },
         )
+        if vline:
+            _fit_above(ax, text, gap=0.4 * font_size)
 
 
 def save_plot(output_file, dpi, *, has_strip):

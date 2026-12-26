@@ -1,0 +1,1 @@
+The label that `mark_saddle_point` puts on the saddle of an energy profile stays inside the axes. It covered the title of a figure whose saddle is the top of the curve. The y range now ends above the label.
