@@ -854,10 +854,10 @@ Returns the texts.
 
 | Function | Description |
 |----------+-------------|
-| =direct_labels(ax, lines, *, side)= | Labels at the line ends (default right) in a shade of the line colour that reaches 4.5:1, moved apart by least squares where they would collide |
+| =direct_labels(ax, lines, *, side)= | Labels at the line ends on one side (default right) in a shade of the line colour that reaches 4.5:1, moved apart by least squares where they would collide |
 | =label_lines(ax, lines, *, fallback)= | Direct labels where they touch no data, otherwise =smart_legend=; with =fallback=False= nothing is drawn instead |
 | =label_hline(ax, line, label, *, color, ignore)= | Label at a free end of a horizontal reference line, otherwise a legend entry |
-| =smart_legend(ax, handles, labels, **kwargs)= | Legend inside the panel where it covers no data, otherwise in one row above it |
+| =smart_legend(ax, handles, labels, **kwargs)= | Legend inside the panel where it fits and covers no data, otherwise above it in as many columns as the panel is wide |
 | =series_style(index, background)= | Colour and ISO 128-2 line type of series =index= |
 
 Arguments after =ax= are optional except =line= and =label=; =lines= default to the labelled lines of =ax=.

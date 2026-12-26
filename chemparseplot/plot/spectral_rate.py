@@ -2,7 +2,7 @@
 
 The axes functions draw one view of a report each: the tunnelling factor, the
 rate constants, the parts of the error bar and the calls of the surface.
-:func:`plot_rate_figure` puts three of them side by side in the format of a
+:func:`plot_rate_figure` puts three of them into one figure in the format of a
 journal.
 """
 
@@ -25,6 +25,8 @@ if TYPE_CHECKING:
 
 _INVERSE_LABEL = r"$1000\,\mathrm{K}/T$"
 _TEMPERATURE_LABEL = "Temperature (K)"
+#: Share of the total error bar below which a part is left out of a figure.
+NEGLIGIBLE_SHARE = 1e-6
 #: Names of the parts of the error bar in a figure.
 _PART_LABELS = {
     "continuum_estimate": "continuum",
@@ -148,12 +150,15 @@ def plot_rate_constants(
     return containers
 
 
-def plot_bar_budget(ax: Axes, report: RateReport, **kwargs: Any) -> list[Line2D]:
+def plot_bar_budget(
+    ax: Axes, report: RateReport, *, smallest_share: float = 0.0, **kwargs: Any
+) -> list[Line2D]:
     r"""Plot the parts of the error bar of ln κ against temperature.
 
     The ordinate is logarithmic, so the part that limits the rate at each
     temperature is the highest line. A part that is zero or absent at every
-    temperature has no line, and the last line is the total bar.
+    temperature has no line, nor has one that never exceeds ``smallest_share``
+    of the total bar. The last line is the total bar.
 
     ```{versionadded} 1.21.0
     ```
@@ -164,10 +169,12 @@ def plot_bar_budget(ax: Axes, report: RateReport, **kwargs: Any) -> list[Line2D]
 
     rows = _rated(report)
     kelvin = _kelvin(rows)
+    total = _positive([row.bar for row in rows])
+    least = np.nan_to_num(smallest_share * total)
     lines: list[Line2D] = []
     for part in BAR_PARTS:
         shares = _positive([row.bar_parts.get(part) for row in rows])
-        if np.isnan(shares).all():
+        if not (shares > least).any():
             continue
         options = {
             "label": _PART_LABELS[part],
@@ -178,7 +185,7 @@ def plot_bar_budget(ax: Axes, report: RateReport, **kwargs: Any) -> list[Line2D]
         lines += ax.plot(kelvin, shares, **options)
     lines += ax.plot(
         kelvin,
-        _positive([row.bar for row in rows]),
+        total,
         color=mpl.rcParams["text.color"],
         linestyle="-",
         marker="o",
@@ -248,10 +255,11 @@ def plot_rate_figure(
 ) -> tuple[Figure, np.ndarray]:
     """Journal figure of a report: rates, error bar and calls of the surface.
 
-    Panel (a) is :func:`plot_rates`, (b) :func:`plot_bar_budget`
-    and (c) :func:`plot_surface_calls`. The panels stand side by side, or one
-    below the other in a single column. The figure has the exact width and the
-    lettering of ``journal``. Save it with
+    Panel (a) is :func:`plot_rates`, (b) :func:`plot_bar_budget` without the
+    parts below :data:`NEGLIGIBLE_SHARE`, and (c) :func:`plot_surface_calls`.
+    Panels (b) and (c) share the temperature axis, one above the other beside
+    (a). In a single column all three stand one below the other. The figure has
+    the exact width and the lettering of ``journal``. Save it with
     :func:`chemparseplot.plot.journal.save_figure`.
 
     ```{versionadded} 1.21.0
@@ -263,19 +271,23 @@ def plot_rate_figure(
         label_panels,
     )
 
-    stacked = columns == "single"
-    fig, axes = journal_figure(
-        journal,
-        columns,
-        nrows=3 if stacked else 1,
-        ncols=1 if stacked else 3,
-        aspect=0.6 if stacked else 0.75,
-    )
-    rates, budget, calls = axes
+    if columns == "single":
+        fig, (rates, budget, calls) = journal_figure(
+            journal, columns, nrows=3, aspect=0.6
+        )
+    else:
+        fig, (rates, place) = journal_figure(journal, columns, ncols=2, aspect=0.9)
+        grid = place.get_subplotspec().subgridspec(2, 1)
+        place.remove()
+        budget, calls = grid.subplots(sharex=True)
     plot_rates(rates, report)
-    plot_bar_budget(budget, report)
+    plot_bar_budget(budget, report, smallest_share=NEGLIGIBLE_SHARE)
+    for line in plot_surface_calls(calls, report):
+        # A name in two lines leaves the panel more of the width.
+        line.set_label(line.get_label().replace(" ", "\n"))
+    if columns != "single":
+        budget.set_xlabel("")
     label_lines(budget)
-    plot_surface_calls(calls, report)
     label_lines(calls)
     label_panels(fig)
-    return fig, axes
+    return fig, np.array([rates, budget, calls])

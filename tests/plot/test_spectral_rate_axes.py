@@ -3,6 +3,7 @@
 import copy
 import json
 import math
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -175,3 +176,37 @@ def test_the_figure_has_three_panels(columns, constants):
         ]
     finally:
         plt.close(figure)
+
+
+@pytest.mark.parametrize("columns", ["single", "double"])
+@pytest.mark.parametrize("constants", [False, True])
+@pytest.mark.parametrize("temperatures", [(150.0, 100.0), (300.0, 250.0, 200.0, 150.0)])
+def test_every_panel_of_the_figure_has_room(columns, constants, temperatures):
+    document = _document(temperatures)
+    if constants:
+        document = _with_constants(document)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", message="constrained_layout not applied")
+        figure, axes = plot_rate_figure(read_rate_report(document), columns=columns)
+        figure.draw_without_rendering()
+    try:
+        inches = [axis.get_window_extent().width / figure.dpi for axis in axes]
+        assert min(inches) > 1.2
+        # Every line has its name at its end, so no panel needs a legend.
+        assert not any(axis.get_legend() for axis in axes)
+        names = [text.get_text() for text in axes[1].texts]
+        assert sorted(names[:4]) == ["continuum", "orbit", "rounding", "total"]
+    finally:
+        plt.close(figure)
+
+
+def test_a_negligible_part_of_the_bar_can_be_left_out(ax):
+    report = read_rate_report(_document())
+    lines = plot_bar_budget(ax, report, smallest_share=1e-6)
+    # The determinant has 7e-24 of a bar of 8e-8, and rounding 6e-12.
+    assert [line.get_label() for line in lines] == [
+        "continuum",
+        "orbit",
+        "rounding",
+        "total",
+    ]

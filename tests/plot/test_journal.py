@@ -5,6 +5,7 @@
 
 import math
 import re
+import warnings
 
 import matplotlib
 
@@ -443,6 +444,16 @@ class TestDirectLabels:
         for t in texts:
             assert contrast_ratio(t.get_color(), ax.get_facecolor()) >= WCAG_TEXT_CONTRAST
 
+    @pytest.mark.parametrize(("side", "expected"), [("right", 1.0), ("left", 0.0)])
+    def test_a_line_drawn_backwards_has_its_label_on_the_same_side(
+        self, dejavu, side, expected
+    ):
+        fig, ax = jr.journal_figure("acs")
+        ax.plot([0.0, 1.0], [0.0, 0.2], label="forwards")
+        ax.plot([1.0, 0.0], [0.6, 0.8], label="backwards")
+        texts = jr.direct_labels(ax, side=side)
+        assert [t.xy[0] for t in texts] == [expected, expected]
+
     @staticmethod
     def _crossed(ax):
         """A labelled line whose end sits on an unlabelled one."""
@@ -516,6 +527,23 @@ class TestLegends:
         renderer = fig.canvas.get_renderer()
         assert legend._ncols == 2
         assert legend.get_window_extent(renderer).y0 >= ax.get_window_extent(renderer).y1
+
+    def test_a_long_legend_stays_as_narrow_as_its_axes(self, dejavu):
+        fig, axes = jr.journal_figure("acs", "double", ncols=3)
+        ax = axes[1]
+        ax.imshow(np.arange(16.0).reshape(4, 4), aspect="auto", extent=(0, 1, 0, 1))
+        for i in range(6):
+            ax.plot([0, 1], [0.1 * i, 0.5], label=f"series {i}")
+        with warnings.catch_warnings():
+            warnings.filterwarnings("error", message="constrained_layout not applied")
+            legend = jr.smart_legend(ax)
+            fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()
+        box = legend.get_window_extent(renderer)
+        room = ax.get_window_extent(renderer)
+        assert box.width <= room.width
+        assert box.y0 >= room.y1
+        assert 1 < legend._ncols < 6
 
     def test_hline_label_at_a_free_end(self, dejavu):
         fig, ax = jr.journal_figure("acs")

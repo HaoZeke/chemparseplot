@@ -1,0 +1,1 @@
+`plot.journal.direct_labels` and `label_lines` put a label at the end of its line that lies on the chosen side. They took the last point, which is on the left where the data run from high to low abscissas, so the label covered the line.

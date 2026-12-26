@@ -92,7 +92,7 @@ save_figure(fig, "rate.pdf")
 | Panel | Function | Content |
 |-------+----------+---------|
 | (a) | =plot_rates= | The harmonic, the plain instanton and the recommended rate constants where the report has them, otherwise ln κ, against 1000 K/T |
-| (b) | =plot_bar_budget= | The parts of the error bar of ln κ against temperature, and the total bar |
+| (b) | =plot_bar_budget= | The parts of the error bar of ln κ against temperature, and the total bar. A part that never exceeds a millionth of the total is left out |
 | (c) | =plot_surface_calls= | The forces and the Hessian-vector products of every temperature |
 
 Each function also draws into a Matplotlib =Axes= that you pass.
@@ -104,4 +104,5 @@ Its error bars are the =bar= of each constant, so the harmonic rate has none.
 Refused temperatures have no rate and no error bar, and their calls of the surface are drawn in panel (c).
 
 The figure has the width and lettering of =journal=, which is =acs= by default.
-With ~columns="single"~ the panels stand one below the other.
+Panels (b) and (c) share the temperature axis beside panel (a).
+With ~columns="single"~ the three panels stand one below the other.

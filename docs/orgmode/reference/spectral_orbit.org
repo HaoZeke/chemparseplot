@@ -208,7 +208,7 @@ save_figure(fig, "orbits.pdf")
 |-------+----------+---------|
 | (a) | =plot_orbit_family= | The energy along every orbit above its own reference, with the temperature at the end of each curve |
 | (b) | =plot_rates= | The rate constants of the stored reports where they have them, otherwise ln κ, against 1000 K/T |
-| (c) | =plot_bar_budget= | The parts of the error bar of ln κ against temperature, and the total bar |
+| (c) | =plot_bar_budget= | The parts of the error bar of ln κ against temperature, and the total bar. A part that never exceeds a millionth of the total is left out |
 
 The curves of panel (a) run from the hottest orbit to the coldest.
 They differ in colour and in line type.

@@ -1,0 +1,1 @@
+`plot.journal.smart_legend` keeps a legend above a panel as narrow as the panel. A row of many entries took the room of the neighboring panels, and Matplotlib gave up on the layout of the figure. A legend inside a panel now has to fit into it.

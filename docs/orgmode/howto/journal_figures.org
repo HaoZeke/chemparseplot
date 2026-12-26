@@ -165,7 +165,8 @@ label_lines(ax)
   That is the contrast the Web Content Accessibility Guidelines ask of text.
   Labels that would collide move just far enough apart (least squares).
   When a label would touch data, the panel gets a legend instead.
-- =smart_legend(ax)= puts the legend inside the panel where it covers no data, and in one row above the panel otherwise.
+- =smart_legend(ax)= puts the legend inside the panel where it fits and covers no data, and above the panel otherwise.
+  There it has as many columns as the width of the panel holds.
   Entries of a legend already on the panel are kept.
 - =label_hline(ax, line, "Threshold")= labels a horizontal reference line at whichever end is free.
 - =series_style(i)= gives series =i= a Ruhi line colour and an ISO 128-2 line type, so series stay apart in greyscale too.

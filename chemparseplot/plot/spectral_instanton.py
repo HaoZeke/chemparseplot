@@ -488,6 +488,7 @@ def plot_orbit_corpus_figure(
         label_panels,
     )
     from chemparseplot.plot.spectral_rate import (  # noqa: PLC0415
+        NEGLIGIBLE_SHARE,
         plot_bar_budget,
         plot_rates,
     )
@@ -519,7 +520,7 @@ def plot_orbit_corpus_figure(
     family.set_xticks([0, 0.25, 0.5], ["0", "0.25", "0.5"])
     direct_labels(family)
     plot_rates(rates, report)
-    plot_bar_budget(budget, report)
+    plot_bar_budget(budget, report, smallest_share=NEGLIGIBLE_SHARE)
     label_lines(budget)
     label_panels(fig)
     return fig, axes

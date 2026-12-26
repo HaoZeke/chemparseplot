@@ -75,6 +75,7 @@ if TYPE_CHECKING:
     from matplotlib.legend import Legend
     from matplotlib.lines import Line2D
     from matplotlib.text import Annotation, Text
+    from matplotlib.transforms import Bbox
     from matplotlib.typing import ColorType
     from numpy.typing import ArrayLike
 
@@ -797,6 +798,8 @@ def direct_labels(
 ) -> list[Annotation]:
     """Label lines at their ends instead of in a legend.
 
+    A label stands at the end of its line that lies further to ``side``,
+    whichever way the line runs.
     Labels use each line's label and a shade of its colour that reaches the
     WCAG text contrast on the axes background. Labels that would collide are
     moved apart to at least one baseline pitch (ISO 3098-1 b2, 1.5 capital
@@ -830,9 +833,12 @@ def direct_labels(
         ok = np.isfinite(x) & np.isfinite(y)
         if not ok.any():
             continue
-        i = np.flatnonzero(ok)[-1 if side == "right" else 0]
-        disp = ax.transData.transform((x[i], y[i]))
-        anchors.append((disp[1], (x[i], y[i]), line))
+        first, last = np.flatnonzero(ok)[[0, -1]]
+        ends = ax.transData.transform([(x[first], y[first]), (x[last], y[last])])
+        backwards = ends[0, 0] > ends[1, 0]
+        end = 1 if (side == "right") != backwards else 0
+        i = (first, last)[end]
+        anchors.append((ends[end, 1], (x[i], y[i]), line))
     anchors.sort(key=lambda item: item[0])
     if not anchors:
         return []
@@ -1072,10 +1078,10 @@ def smart_legend(
     the handles' labels. Matplotlib draws one legend per axes, so the
     entries of a legend already there are kept. Tries matplotlib's inside
     locations in the order its ``loc="best"`` search does and keeps the
-    first whose box touches no line, marker, filled area, image or text.
-    When every location covers data (filled contours always do), the legend
-    goes in one row above the axes, where constrained layout makes room for
-    it.
+    first whose box lies within the axes and touches no line, marker, filled
+    area, image or text. When there is no such location (filled contours
+    leave none), the legend goes above the axes, where constrained layout
+    makes room for it. It has as many columns as the width of the axes holds.
 
     ```{versionadded} 1.14.0
     ```
@@ -1095,24 +1101,40 @@ def smart_legend(
     if requested is not None:
         return ax.legend(handles, labels, loc=requested, **kwargs)
     fig = ax.figure
-    for loc in _INSIDE:
-        legend = ax.legend(handles, labels, loc=loc, **kwargs)
+    fig.draw_without_rendering()
+    renderer = fig.canvas.get_renderer()
+    room = ax.get_window_extent(renderer)
+
+    def tried(**place) -> tuple[Legend, Bbox]:
+        # The layout makes way for a legend that sticks out of the axes, so a
+        # trial stays out of it.
+        legend = ax.legend(handles, labels, **place, **kwargs)
+        legend.set_in_layout(False)
         fig.draw_without_rendering()
-        renderer = fig.canvas.get_renderer()
-        if not _overlaps_data(ax, legend.get_window_extent(renderer), renderer):
+        return legend, legend.get_window_extent(renderer)
+
+    for loc in _INSIDE:
+        legend, box = tried(loc=loc)
+        within = (
+            room.x0 <= box.x0
+            and box.x1 <= room.x1
+            and room.y0 <= box.y0
+            and box.y1 <= room.y1
+        )
+        if within and not _overlaps_data(ax, box, renderer):
+            legend.set_in_layout(True)
             return legend
         legend.remove()
-    kwargs.setdefault("ncols", max(len(labels), 1))
     # A row of series needs space above a filled panel. A single
     # reference keeps the journal's flush alignment with the axes.
     kwargs.setdefault("borderaxespad", 0.25 if len(labels) > 1 else 0.0)
-    return ax.legend(
-        handles,
-        labels,
-        loc="lower left",
-        bbox_to_anchor=(0.0, 1.0),
-        **kwargs,
-    )
+    columns = kwargs.pop("ncols", None)
+    for ncols in [columns] if columns else range(max(len(labels), 1), 0, -1):
+        legend, box = tried(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncols=ncols)
+        if box.width <= room.width:
+            break
+    legend.set_in_layout(True)
+    return legend
 
 
 # --- Axes --------------------------------------------------------------------
