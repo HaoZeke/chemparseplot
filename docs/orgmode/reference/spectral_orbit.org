@@ -211,7 +211,7 @@ save_figure(fig, "orbits.pdf")
 | (c) | =plot_bar_budget= | The parts of the error bar of ln κ against temperature, and the total bar. A part that never exceeds a millionth of the total is left out |
 
 The curves of panel (a) run from the hottest orbit to the coldest.
-They differ in colour and in line type.
+They differ in line type, and the contrast of their colour grows toward the coldest.
 Panels (b) and (c) join the reports of the orbits with =merge_rate_reports=.
 An orbit without a report is in panel (a) alone.
 Pass some of the stored orbits to draw one run of a corpus that has more.

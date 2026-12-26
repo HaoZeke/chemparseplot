@@ -9,6 +9,7 @@ import pytest
 
 from chemparseplot.parse.spectral_instanton import OracleBatch, OrbitRecord, StoredOrbit
 from chemparseplot.parse.spectral_rate import read_rate_report
+from chemparseplot.plot.palette import contrast_ratio
 from chemparseplot.plot.spectral_instanton import (
     plot_orbit_corpus_figure,
     plot_orbit_family,
@@ -76,8 +77,19 @@ def test_a_family_runs_from_the_hottest_orbit_to_the_coldest(ax):
     np.testing.assert_allclose(lines[0].get_ydata().min(), -100.0)
     np.testing.assert_allclose(lines[1].get_ydata().min(), -300.0)
     assert ax.get_ylabel() == "Energy relative to reference (meV)"
-    assert lines[0].get_color() != lines[1].get_color()
     assert lines[0].get_linestyle() != lines[1].get_linestyle()
+
+
+@pytest.mark.parametrize("background", ["white", "black"])
+def test_the_contrast_of_a_family_grows_toward_the_coldest_orbit(ax, background):
+    ax.set_facecolor(background)
+    records = [orbit(kelvin, 0.1) for kelvin in (150, 300, 200, 250, 100)]
+    lines = plot_orbit_family(ax, records)
+    contrasts = [contrast_ratio(line.get_color(), background) for line in lines]
+    assert contrasts == sorted(contrasts)
+    assert contrasts[0] >= 3
+    (alone,) = plot_orbit_family(ax, records[:1])
+    assert alone.get_color() == lines[-1].get_color()
 
 
 def test_a_family_that_leaves_one_ev_stays_in_ev(ax):

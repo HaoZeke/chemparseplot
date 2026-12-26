@@ -81,15 +81,24 @@ def plot_orbit_family(
 
     Each orbit is one :func:`plot_orbit_energy` curve above its own reference,
     with its temperature in kelvin as the label. The curves run from the hottest
-    orbit to the coldest and take the colours and line types of
-    :func:`chemparseplot.plot.journal.series_style` in that order. They are in
-    meV when every energy is in eV and stays within 1 eV of its reference.
-    Matplotlib style arguments are forwarded to every curve.
+    orbit to the coldest. In that order they take the line types of
+    :func:`chemparseplot.plot.journal.series_style` and evenly spaced colours of
+    the sequential Ruhi map, whose contrast on the background is highest for the
+    coldest orbit. They are in meV when every energy is in eV and stays within
+    1 eV of its reference. Matplotlib style arguments are forwarded to every
+    curve.
 
     ```{versionadded} 1.21.0
     ```
     """
+    from matplotlib.colors import to_hex  # noqa: PLC0415
+
     from chemparseplot.plot.journal import series_style  # noqa: PLC0415
+    from chemparseplot.plot.palette import (  # noqa: PLC0415
+        RUHI_SEQUENTIAL,
+        contrast_limited,
+        contrast_ratio,
+    )
 
     if not records:
         msg = "there is no orbit to plot"
@@ -98,12 +107,19 @@ def plot_orbit_family(
     ordered = sorted(
         records, key=lambda record: -record.temperature.to("kelvin").magnitude
     )
+    background = ax.get_facecolor()
+    shades = contrast_limited(RUHI_SEQUENTIAL, background)
+    if contrast_ratio(shades(0.0), background) > contrast_ratio(shades(1.0), background):
+        shades = shades.reversed()
+    # This order gives a single orbit the highest contrast.
+    colors = shades(np.linspace(1, 0, len(ordered)))[::-1]
     lines = []
     for index, record in enumerate(ordered):
         energy = record.batch.energy.to("meV") if milli else record.batch.energy
         kelvin = record.temperature.to("kelvin").magnitude
         style = {
-            **series_style(index, ax.get_facecolor()),
+            **series_style(index, background),
+            "color": to_hex(colors[index]),
             "label": f"{kelvin:g} K",
             **kwargs,
         }
@@ -508,7 +524,7 @@ def plot_orbit_corpus_figure(
         columns,
         nrows=3 if stacked else 1,
         ncols=1 if stacked else 3,
-        aspect=0.6 if stacked else 0.75,
+        aspect=0.6 if stacked else 1.0,
     )
     # Room for the labels at the ends of the lines of a panel.
     fig.get_layout_engine().set(wspace=0.05)
@@ -521,6 +537,8 @@ def plot_orbit_corpus_figure(
     direct_labels(family)
     plot_rates(rates, report)
     plot_bar_budget(budget, report, smallest_share=NEGLIGIBLE_SHARE)
+    # Whole markers at the ends of a small panel.
+    budget.margins(x=0.1)
     label_lines(budget)
     label_panels(fig)
     return fig, axes
