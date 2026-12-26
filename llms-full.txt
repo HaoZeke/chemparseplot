@@ -3578,7 +3578,8 @@ label_lines(ax)
   That is the contrast the Web Content Accessibility Guidelines ask of text.
   Labels that would collide move just far enough apart (least squares).
   When a label would touch data, the panel gets a legend instead.
-- `smart_legend(ax)` puts the legend inside the panel where it covers no data, and in one row above the panel otherwise.
+- `smart_legend(ax)` puts the legend inside the panel where it fits and covers no data, and above the panel otherwise.
+  There it has as many columns as the width of the panel holds.
   Entries of a legend already on the panel are kept.
 - `label_hline(ax, line, "Threshold")` labels a horizontal reference line at whichever end is free.
 - `series_style(i)` gives series `i` a Ruhi line colour and an ISO 128-2 line type, so series stay apart in greyscale too.
@@ -5308,6 +5309,7 @@ Use it to find technical details.
 | [eOn NEB API](https://chemparseplot.rgoswami.me/reference/eon_neb_api) | eOn NEB parsing and plotting |
 | [Plotting API](https://chemparseplot.rgoswami.me/reference/plotting_api) | All plotting functions |
 | [Spectral instanton orbits](https://chemparseplot.rgoswami.me/reference/spectral_orbit) | Energies and forces along an orbit, the orbit file format, rate plots |
+| [Spectral instanton rate reports](https://chemparseplot.rgoswami.me/reference/spectral_rate) | The JSON report of a rate calculation: rates, error bars, calls of the surface |
 | [Structure render](https://chemparseplot.rgoswami.me/reference/structure_render) | Clusters, water cells, instantons, and nudged elastic band strips |
 
 #### Structure
@@ -6798,10 +6800,10 @@ Returns the texts.
 
 | Function | Description |
 |---|---|
-| `direct_labels(ax, lines, *, side)` | Labels at the line ends (default right) in a shade of the line colour that reaches 4.5:1, moved apart by least squares where they would collide |
+| `direct_labels(ax, lines, *, side)` | Labels at the line ends on one side (default right) in a shade of the line colour that reaches 4.5:1, moved apart by least squares where they would collide |
 | `label_lines(ax, lines, *, fallback)` | Direct labels where they touch no data, otherwise `smart_legend`; with `fallback=False` nothing is drawn instead |
 | `label_hline(ax, line, label, *, color, ignore)` | Label at a free end of a horizontal reference line, otherwise a legend entry |
-| `smart_legend(ax, handles, labels, **kwargs)` | Legend inside the panel where it covers no data, otherwise in one row above it |
+| `smart_legend(ax, handles, labels, **kwargs)` | Legend inside the panel where it fits and covers no data, otherwise above it in as many columns as the panel is wide |
 | `series_style(index, background)` | Colour and ISO 128-2 line type of series `index` |
 
 Arguments after `ax` are optional except `line` and `label`; `lines` default to the labelled lines of `ax`.
@@ -7209,6 +7211,39 @@ The orbit grid and the fluctuation grid answer different questions and usually h
 `read_orbit` refuses another version, a missing key and contradictory settings.
 It ignores keys that this table does not list.
 
+### Read the orbits of a corpus
+
+`spectral-instanton` appends the orbit of every rated temperature to a [readcon-db](https://github.com/lode-org/readcon-db) corpus when a run names `--orbit-corpus`.
+Each orbit is one trajectory of the corpus, in the format above.
+The metadata of the trajectory has the rate report of that temperature under `spectral_rate_report`.
+
+```shell
+spectral-instanton scan examples/config/h-ch4-cbe.toml --orbit-corpus orbits.db
+```
+
+```python
+from chemparseplot.parse.spectral_instanton import read_orbit, read_orbit_corpus
+
+for stored in read_orbit_corpus("orbits.db"):
+    row = stored.report.rows[0]
+    print(stored.trajectory, stored.orbit.temperature, row.ln_kappa, row.bar)
+
+second = read_orbit("orbits.db", trajectory=2)
+```
+
+| Field of a stored orbit | Meaning |
+|---|---|
+| `trajectory` | Number of the trajectory in the corpus |
+| `source` | Label that the writer gave the trajectory |
+| `orbit` | The `OrbitRecord` |
+| `report` | The report with the row of this orbit, as `read_rate_report` returns it, or `None` |
+
+The orbits come in the order of their trajectories, which is the order in which the runs stored them.
+`read_orbit` takes the corpus directory in place of a file.
+It needs `trajectory` when the corpus has more than one.
+`read_orbit_corpus` leaves out a trajectory whose first frame has no `spectral_orbit` record.
+Reading a corpus needs `readcon-db`, which the `neb` extra installs.
+
 ### Plot the energy along an orbit
 
 ```python
@@ -7253,6 +7288,28 @@ With `columns="single"` the panels stand one below the other.
 Panel (c) is in meV when the energies are in eV and stay within 1 eV of the reference.
 Each function also draws on axes of your own.
 
+### Plot the orbits of a corpus
+
+```python
+from chemparseplot.parse.spectral_instanton import read_orbit_corpus
+from chemparseplot.plot.spectral_instanton import plot_orbit_corpus_figure
+
+fig, axes = plot_orbit_corpus_figure(read_orbit_corpus("orbits.db"))
+save_figure(fig, "orbits.pdf")
+```
+
+| Panel | Function | Content |
+|---|---|---|
+| (a) | `plot_orbit_family` | The energy along every orbit above its own reference, with the temperature at the end of each curve |
+| (b) | `plot_rates` | The rate constants of the stored reports where they have them, otherwise ln κ, against 1000 K/T |
+| (c) | `plot_bar_budget` | The parts of the error bar of ln κ against temperature, and the total bar. A part that never exceeds a millionth of the total is left out |
+
+The curves of panel (a) run from the hottest orbit to the coldest.
+They differ in line type, and the contrast of their colour grows toward the coldest.
+Panels (b) and (c) join the reports of the orbits with `merge_rate_reports`.
+An orbit without a report is in panel (a) alone.
+Pass some of the stored orbits to draw one run of a corpus that has more.
+
 ### Plot rates against temperature
 
 `plot_arrhenius(ax, temperature, log10_rate_per_second, **kwargs)` draws base-ten logarithms of rates in inverse seconds against 1000 K/T.
@@ -7266,6 +7323,116 @@ plot_arrhenius(ax, Q_([150, 200, 250], "kelvin"), [-2.1, 0.4, 2.3], marker="o")
 
 The temperature is a quantity, so a value in another unit is converted.
 A temperature that is not positive, a rate that is not finite and a rate that still has a unit are refused.
+
+## Spectral instanton rate reports
+
+Source: https://chemparseplot.rgoswami.me/reference/spectral_rate
+
+`spectral-instanton rate`, `scan` and `orbit` print one report in JSON.
+The functions on this page read that report and plot the rates, the error bar and the calls of the surface that it lists.
+Reading needs no extra, and plotting needs the `plot` extra.
+
+### Read a report
+
+```shell
+spectral-instanton rate examples/config/eckart.toml --format json > report.json
+```
+
+```python
+from chemparseplot.parse.spectral_rate import read_rate_report
+
+report = read_rate_report("report.json")
+for row in report.rated():
+    print(row.temperature, row.ln_kappa, row.bar)
+```
+
+`read_rate_report` also takes the report as a mapping, for a caller that already has the document.
+It refuses a report of another schema version.
+It also refuses a row that has:
+
+- no positive temperature,
+- a number that is not finite, or
+- neither a rate nor a refusal.
+
+| Field of the report | Meaning |
+|---|---|
+| `command`, `system`, `pes`, `strictness`, `kb_convention` | The run, as the report names it |
+| `crate_version`, `git_sha` | The program that wrote the report |
+| `crossover` | The crossover temperature in K, or `None` |
+| `rows` | One `RateRow` for every temperature |
+| `rated()` | The rows that have a tunnelling factor |
+| `raw` | The full document |
+
+| Field of a row | Meaning |
+|---|---|
+| `temperature` | K |
+| `status` | `ok` or `refused` |
+| `ln_kappa`, `formula` | The tunnelling factor and the formula it comes from, or `None` for a refused row |
+| `bar`, `bar_parts` | The error bar of `ln_kappa` and its parts, by the names in `BAR_PARTS` |
+| `forces`, `hvps`, `hvp_parts` | Calls of the surface; the products split by saddle, orbit and determinant |
+| `wall` | Wall time in s |
+| `recommended` | The rate the program recommends, with its formula and its reason |
+| `rate_constant` | The rate constants, where the configuration names the reactants |
+| `refusal` | The kind and the reason of a refusal |
+| `raw` | The row as the report has it |
+
+The `rate_constant` of a row has its `unit`, `cm3/s` or `1/s`, and up to three constants:
+
+| Field | Meaning |
+|---|---|
+| `recommended` | The constant to use, from the rate that the program recommends for the row |
+| `plain_instanton` | The usual instanton rate of one orbit, for comparison with published instanton rates |
+| `harmonic_tst` | The harmonic transition-state rate, without tunnelling |
+
+`recommended` and `plain_instanton` are `None` where the row has no such rate.
+A constant has `value`, `lower` and `upper` as quantities in the unit of the report.
+`ln_value` is its natural logarithm, and it is also present where the constant lies below the range of binary64.
+`bar` is the estimated error of that logarithm, of the approximation as well as of the calculation, and `numerical_bar` the error of the calculation alone.
+The harmonic rate has no `bar`, and its ends are NaN.
+
+### Join the reports of one calculation
+
+A run that keeps its orbits in a corpus stores one report with one row beside each orbit.
+`merge_rate_reports` joins such reports into one, with the rows in the order given.
+
+```python
+from chemparseplot.parse.spectral_instanton import read_orbit_corpus
+from chemparseplot.parse.spectral_rate import merge_rate_reports
+
+orbits = read_orbit_corpus("orbits.db")
+report = merge_rate_reports(stored.report for stored in orbits if stored.report)
+```
+
+It refuses reports that differ in `system`, `pes`, `strictness` or `kb_convention`.
+`command`, `crate_version` and `git_sha` of the joined report name every value of the parts, once each.
+
+### Plot a report
+
+```python
+from chemparseplot.plot.journal import save_figure
+from chemparseplot.plot.spectral_rate import plot_rate_figure
+
+fig, axes = plot_rate_figure(read_rate_report("report.json"))
+save_figure(fig, "rate.pdf")
+```
+
+| Panel | Function | Content |
+|---|---|---|
+| (a) | `plot_rates` | The harmonic, the plain instanton and the recommended rate constants where the report has them, otherwise ln κ, against 1000 K/T |
+| (b) | `plot_bar_budget` | The parts of the error bar of ln κ against temperature, and the total bar. A part that never exceeds a millionth of the total is left out |
+| (c) | `plot_surface_calls` | The forces and the Hessian-vector products of every temperature |
+
+Each function also draws into a Matplotlib `Axes` that you pass.
+`plot_rates` chooses between `plot_rate_constants` and `plot_ln_kappa`, which draw one of the two views each.
+Panels (b) and (c) have logarithmic ordinates, so a part or a count of zero has no point.
+`plot_rate_constants` draws the logarithms that the report gives, so a constant below the range of binary64 has a point too.
+Its error bars are the `bar` of each constant, so the harmonic rate has none.
+`plot_ln_kappa` marks the crossover temperature with a vertical line where the report has it, and `plot_rates` writes its symbol above that line.
+Refused temperatures have no rate and no error bar, and their calls of the surface are drawn in panel (c).
+
+The figure has the width and lettering of `journal`, which is `acs` by default.
+Panels (b) and (c) share the temperature axis beside panel (a).
+With `columns="single"` the three panels stand one below the other.
 
 ## Structure render
 
