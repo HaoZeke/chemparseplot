@@ -369,7 +369,7 @@ def _add_viewer_services(app, exception):
     if exception is not None or app.builder.name != "html":
         return
 
-    def pathto(name, resource=False):
+    def pathto(name, *, resource=False):
         return name if resource else app.builder.get_target_uri(name)
 
     context = {"pathto": pathto}
@@ -386,7 +386,8 @@ def _add_viewer_services(app, exception):
             continue
         html = source.read_text(encoding="utf-8")
         if html.count("</head>") != 1 or html.count("</main>") != 1:
-            raise ValueError(f"Unexpected figure layout in {source.name}")
+            message = f"Unexpected figure layout in {source.name}"
+            raise ValueError(message)
         page = html.replace("</head>", head + "\n</head>")
         page = page.replace("</main>", footer + "</main>")
         (Path(app.outdir) / source.name).write_text(page, encoding="utf-8")
