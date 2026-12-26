@@ -35,6 +35,13 @@ _PART_LABELS = {
     "interpolation": "interpolation",
     "products": "Hessian products",
 }
+#: The rate constants of a row in the order of their series, with their names
+#: in a figure.
+_CONSTANTS = (
+    ("harmonic_tst", "harmonic TST"),
+    ("plain_instanton", "plain instanton"),
+    ("recommended", "recommended"),
+)
 #: Units of the rate constants as the report names them, in mathtext.
 _UNIT_LABELS = {"cm3/s": r"\mathrm{cm}^{3}\,\mathrm{s}^{-1}", "1/s": r"\mathrm{s}^{-1}"}
 
@@ -93,30 +100,32 @@ def plot_ln_kappa(ax: Axes, report: RateReport, **kwargs: Any) -> ErrorbarContai
 def plot_rate_constants(
     ax: Axes, report: RateReport, **kwargs: Any
 ) -> list[ErrorbarContainer]:
-    r"""Plot the harmonic and the instanton rate constants against inverse temperature.
+    r"""Plot the rate constants of a report against inverse temperature.
 
     The ordinate is the base-ten logarithm of each constant in the unit of the
     report, taken from the logarithms that the report holds, so a constant below
-    the range of binary64 is drawn as well. The error bars are those of the
-    report. The first series is harmonic transition state theory and the second
-    the instanton rate.
+    the range of binary64 is drawn as well. The series are harmonic transition
+    state theory, the plain instanton rate and the recommended rate, each at the
+    temperatures where the report has it. An error bar is the estimated error
+    that the report gives. A constant without one, as the harmonic rate, has
+    none.
 
     ```{versionadded} 1.21.0
     ```
     """
     from chemparseplot.plot.journal import series_style  # noqa: PLC0415
 
-    rows = tuple(row for row in report.rows if row.instanton is not None)
+    rows = tuple(row for row in report.rows if row.rate_constant is not None)
     if not rows:
         msg = "the report has no rate constants"
         raise ValueError(msg)
-    unit = rows[0].instanton.unit
-    inverse = 1000 / _kelvin(rows)
+    unit = rows[0].rate_constant.unit
     containers = []
-    for index, (label, name) in enumerate(
-        (("harmonic TST", "harmonic_tst"), ("instanton", "instanton"))
-    ):
-        constants = [getattr(row, name) for row in rows]
+    for index, (name, label) in enumerate(_CONSTANTS):
+        pairs = [(row, getattr(row.rate_constant, name)) for row in rows]
+        pairs = [(row, constant) for row, constant in pairs if constant is not None]
+        if not pairs:
+            continue
         options = {
             "label": label,
             "marker": "o",
@@ -126,9 +135,9 @@ def plot_rate_constants(
         }
         containers.append(
             ax.errorbar(
-                inverse,
-                [constant.ln_value / math.log(10) for constant in constants],
-                yerr=[constant.bar / math.log(10) for constant in constants],
+                1000 / _kelvin(tuple(row for row, _ in pairs)),
+                [constant.ln_value / math.log(10) for _, constant in pairs],
+                yerr=[(constant.bar or 0.0) / math.log(10) for _, constant in pairs],
                 **options,
             )
         )
@@ -225,7 +234,7 @@ def plot_rates(ax: Axes, report: RateReport) -> None:
     """
     from chemparseplot.plot.journal import label_lines, series_style  # noqa: PLC0415
 
-    if any(row.instanton is not None for row in report.rows):
+    if any(row.rate_constant is not None for row in report.rows):
         plot_rate_constants(ax, report)
         label_lines(ax)
     else:

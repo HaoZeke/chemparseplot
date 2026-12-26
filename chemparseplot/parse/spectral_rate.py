@@ -74,21 +74,41 @@ def _table(value: Any, what: str) -> Mapping[str, Any]:
 
 @dataclass(frozen=True)
 class RateConstant:
-    """A rate constant with the ends of its error bar.
+    """A rate constant with its error bars.
 
     ``ln_value`` is the natural logarithm of the constant in ``unit``, the unit
-    as the report names it, and ``bar`` the half width of the error bar of that
-    logarithm. Both hold for every constant. ``value``, ``lower`` and ``upper``
-    are NaN where the report leaves them empty because binary64 cannot hold
-    them.
+    as the report names it. ``bar`` is the estimated error of that logarithm, of
+    the approximation as well as of the calculation. It is ``None`` where the
+    report measures no approximation, as for the harmonic rate.
+    ``numerical_bar`` is the error of the calculation alone. ``value``,
+    ``lower`` and ``upper`` are NaN where the report leaves them empty: the ends
+    of a constant without a ``bar``, and what binary64 cannot hold.
     """
 
     value: Quantity
     lower: Quantity
     upper: Quantity
     ln_value: float
-    bar: float
+    bar: float | None
+    numerical_bar: float
     unit: str
+
+
+@dataclass(frozen=True)
+class RowRateConstants:
+    """The rate constants of one temperature.
+
+    ``recommended`` follows the rate that the report recommends for the row and
+    is the one to use. ``plain_instanton`` is the usual instanton rate of one
+    orbit, the one to compare with published instanton rates. Either is ``None``
+    where the row has no such rate. ``harmonic_tst`` is the harmonic
+    transition-state rate, without tunnelling.
+    """
+
+    unit: str
+    harmonic_tst: RateConstant
+    recommended: RateConstant | None
+    plain_instanton: RateConstant | None
 
 
 @dataclass(frozen=True)
@@ -108,8 +128,9 @@ class RateRow:
     ``bar`` is the total error bar of ``ln_kappa`` and ``bar_parts`` holds the
     parts the report gives, by their names in :data:`BAR_PARTS`. ``hvp_parts``
     splits the Hessian-vector products into those of the saddle, the orbit and
-    the determinant. A refused row has no ``ln_kappa`` and says why in
-    ``refusal``. ``raw`` is the row as the report has it.
+    the determinant. ``rate_constant`` has the rate constants where the
+    configuration names the reactants. A refused row has no ``ln_kappa`` and
+    says why in ``refusal``. ``raw`` is the row as the report has it.
     """
 
     temperature: Quantity
@@ -123,8 +144,7 @@ class RateRow:
     hvp_parts: Mapping[str, int]
     wall: Quantity
     recommended: Recommendation | None
-    harmonic_tst: RateConstant | None
-    instanton: RateConstant | None
+    rate_constant: RowRateConstants | None
     refusal: str | None
     raw: Mapping[str, Any]
 
@@ -155,22 +175,46 @@ class RateReport:
 
 def _rate_constant(table: Any, unit: str, what: str) -> RateConstant:
     table = _table(table, what)
-    _require(unit in _RATE_UNITS, f"{what} has the unknown unit {unit!r}")
 
     def end(key: str) -> Quantity:
         value = table.get(key)
         number = math.nan if value is None else _number(value, f"{what} {key}")
         return Q_(number, _RATE_UNITS[unit])
 
-    bar = _number(table.get("bar"), f"the bar of {what}")
-    _require(bar >= 0, f"the bar of {what} is negative")
+    bar = _optional(table.get("bar"), f"the bar of {what}")
+    numerical = _number(table.get("numerical_bar"), f"the numerical bar of {what}")
+    _require(numerical >= 0 and (bar is None or bar >= 0), f"a bar of {what} is negative")
     return RateConstant(
         value=end("value"),
         lower=end("lower"),
         upper=end("upper"),
         ln_value=_number(table.get("ln_value"), f"the logarithm of {what}"),
         bar=bar,
+        numerical_bar=numerical,
         unit=unit,
+    )
+
+
+def _rate_constants(table: Any, what: str) -> RowRateConstants:
+    table = _table(table, f"the rate constants of {what}")
+    unit = table.get("unit")
+    _require(
+        unit in _RATE_UNITS,
+        f"the rate constants of {what} have the unknown unit {unit!r}",
+    )
+
+    def constant(key: str, name: str) -> RateConstant | None:
+        if table.get(key) is None:
+            return None
+        return _rate_constant(table[key], unit, f"the {name} constant of {what}")
+
+    harmonic = constant("harmonic_tst", "harmonic")
+    _require(harmonic is not None, f"{what} has rate constants without the harmonic one")
+    return RowRateConstants(
+        unit=unit,
+        harmonic_tst=harmonic,
+        recommended=constant("recommended", "recommended"),
+        plain_instanton=constant("plain_instanton", "plain instanton"),
     )
 
 
@@ -205,16 +249,8 @@ def _row(row: Any, index: int) -> RateRow:
             reason=str(recommended.get("reason", "")),
         )
     constants = row.get("rate_constant")
-    harmonic = instanton = None
     if constants is not None:
-        constants = _table(constants, f"the rate constants of {what}")
-        unit = constants.get("unit")
-        harmonic = _rate_constant(
-            constants.get("harmonic_tst"), unit, f"the harmonic constant of {what}"
-        )
-        instanton = _rate_constant(
-            constants.get("instanton"), unit, f"the instanton constant of {what}"
-        )
+        constants = _rate_constants(constants, what)
     refusal = row.get("refusal")
     if refusal is not None:
         refusal = _table(refusal, f"the refusal of {what}")
@@ -241,8 +277,7 @@ def _row(row: Any, index: int) -> RateRow:
         },
         wall=Q_(_number(row.get("wall_seconds"), f"the wall time of {what}"), "second"),
         recommended=recommended,
-        harmonic_tst=harmonic,
-        instanton=instanton,
+        rate_constant=constants,
         refusal=refusal,
         raw=row,
     )

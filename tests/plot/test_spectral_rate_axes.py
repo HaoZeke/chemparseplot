@@ -41,8 +41,9 @@ def _with_constants(document):
         kelvin = row["temperature_k"]
         row["rate_constant"] = {
             "unit": "cm3/s",
-            "harmonic_tst": _constant(-45.0 - 1000 / kelvin, 1e-8),
-            "instanton": _constant(-43.0 - 800 / kelvin, 5e-5),
+            "harmonic_tst": _constant(-45.0 - 1000 / kelvin, None),
+            "recommended": _constant(-43.5 - 800 / kelvin, 0.3),
+            "plain_instanton": _constant(-43.0 - 800 / kelvin, 0.5),
         }
     return document
 
@@ -51,10 +52,11 @@ def _constant(ln_value, bar):
     value = math.exp(ln_value)
     return {
         "value": value,
-        "lower": value * math.exp(-bar),
-        "upper": value * math.exp(bar),
         "ln_value": ln_value,
         "bar": bar,
+        "lower": None if bar is None else value * math.exp(-bar),
+        "upper": None if bar is None else value * math.exp(bar),
+        "numerical_bar": 5e-5,
     }
 
 
@@ -130,15 +132,23 @@ def test_the_calls_of_refused_temperatures_are_drawn(ax):
 
 def test_rate_constants_are_drawn_by_their_logarithms(ax):
     report = read_rate_report(_with_constants(_document()))
-    harmonic, instanton = plot_rate_constants(ax, report)
+    harmonic, plain, recommended = plot_rate_constants(ax, report)
+    logarithms = [row.rate_constant.plain_instanton.ln_value for row in report.rows]
     np.testing.assert_allclose(
-        instanton.lines[0].get_ydata(),
-        [row.instanton.ln_value / math.log(10) for row in report.rows],
+        plain.lines[0].get_ydata(), np.array(logarithms) / math.log(10)
     )
     np.testing.assert_allclose(harmonic.lines[0].get_xdata(), [1000 / 150, 10])
     assert ax.get_ylabel() == r"$\log_{10}(k/\mathrm{cm}^{3}\,\mathrm{s}^{-1})$"
-    assert harmonic.get_label() == "harmonic TST"
-    assert instanton.get_label() == "instanton"
+    labels = [series.get_label() for series in (harmonic, plain, recommended)]
+    assert labels == ["harmonic TST", "plain instanton", "recommended"]
+
+
+def test_a_constant_is_drawn_at_the_temperatures_that_have_it(ax):
+    document = _with_constants(_document())
+    document["results"][1]["rate_constant"]["plain_instanton"] = None
+    _, plain, recommended = plot_rate_constants(ax, read_rate_report(document))
+    np.testing.assert_allclose(plain.lines[0].get_xdata(), [1000 / 150])
+    np.testing.assert_allclose(recommended.lines[0].get_xdata(), [1000 / 150, 10])
 
 
 def test_a_report_without_constants_has_no_arrhenius_plot(ax):

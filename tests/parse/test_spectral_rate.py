@@ -21,17 +21,27 @@ CONSTANTS = {
     "unit": "cm3/s",
     "harmonic_tst": {
         "value": 1.8985e-20,
-        "lower": 1.8985e-20 - 1.5e-28,
-        "upper": 1.8985e-20 + 1.5e-28,
         "ln_value": math.log(1.8985e-20),
-        "bar": 7.9e-9,
+        "bar": None,
+        "lower": None,
+        "upper": None,
+        "numerical_bar": 7.9e-9,
     },
-    "instanton": {
+    "recommended": {
+        "value": 9.8947e-20,
+        "ln_value": math.log(9.8947e-20),
+        "bar": 0.38,
+        "lower": 6.75e-20,
+        "upper": 1.45e-19,
+        "numerical_bar": 5.2e-5,
+    },
+    "plain_instanton": {
         "value": 1.8439e-19,
-        "lower": 1.8439e-19 - 9.7e-24,
-        "upper": 1.8439e-19 + 9.7e-24,
         "ln_value": math.log(1.8439e-19),
-        "bar": 5.2e-5,
+        "bar": 1.0,
+        "lower": 6.75e-20,
+        "upper": 5.04e-19,
+        "numerical_bar": 5.2e-5,
     },
 }
 
@@ -65,8 +75,7 @@ def test_the_report_of_the_quickstart_is_read():
     assert row.wall.to("second").magnitude == 0.014531945
     assert row.recommended.formula == "plain"
     assert row.recommended.ln_kappa == row.ln_kappa
-    assert row.harmonic_tst is None
-    assert row.instanton is None
+    assert row.rate_constant is None
     assert row.refusal is None
     assert row.raw["orbit"]["cosines"] == 48
 
@@ -77,20 +86,43 @@ def test_a_mapping_reads_like_its_file(document):
 
 def test_rate_constants_keep_their_unit_and_their_bars(document):
     document["results"][0]["rate_constant"] = copy.deepcopy(CONSTANTS)
-    row = read_rate_report(document).rows[0]
-    assert row.instanton.unit == "cm3/s"
-    assert row.instanton.value.to("cm**3/s").magnitude == 1.8439e-19
-    assert row.instanton.lower < row.instanton.value < row.instanton.upper
-    assert row.instanton.bar == 5.2e-5
-    assert row.harmonic_tst.ln_value == math.log(1.8985e-20)
-    assert row.instanton.value.to("m**3/s").magnitude == pytest.approx(1.8439e-25)
+    constants = read_rate_report(document).rows[0].rate_constant
+    plain = constants.plain_instanton
+    assert constants.unit == plain.unit == "cm3/s"
+    assert plain.value.to("cm**3/s").magnitude == 1.8439e-19
+    assert plain.lower < plain.value < plain.upper
+    assert (plain.bar, plain.numerical_bar) == (1.0, 5.2e-5)
+    assert plain.value.to("m**3/s").magnitude == pytest.approx(1.8439e-25)
+    recommended = constants.recommended
+    assert recommended.value < plain.value
+    assert recommended.lower == plain.lower
+    assert (recommended.bar, recommended.numerical_bar) == (0.38, 5.2e-5)
+    harmonic = constants.harmonic_tst
+    assert harmonic.ln_value == math.log(1.8985e-20)
+    assert (harmonic.bar, harmonic.numerical_bar) == (None, 7.9e-9)
+    assert math.isnan(harmonic.lower.magnitude)
+    assert math.isnan(harmonic.upper.magnitude)
+
+
+def test_a_row_keeps_the_constants_it_has(document):
+    constants = copy.deepcopy(CONSTANTS)
+    constants["plain_instanton"] = None
+    document["results"][0]["rate_constant"] = constants
+    read = read_rate_report(document).rows[0].rate_constant
+    assert read.plain_instanton is None
+    assert read.recommended.bar == 0.38
+    del constants["harmonic_tst"]
+    with pytest.raises(ValueError, match="without the harmonic one"):
+        read_rate_report(document)
 
 
 def test_a_constant_below_the_range_of_the_numbers_keeps_its_logarithm(document):
     constants = copy.deepcopy(CONSTANTS)
-    constants["instanton"].update(value=0.0, lower=0.0, upper=None, ln_value=-1000.0)
+    constants["plain_instanton"].update(
+        value=0.0, lower=0.0, upper=None, ln_value=-1000.0
+    )
     document["results"][0]["rate_constant"] = constants
-    constant = read_rate_report(document).rows[0].instanton
+    constant = read_rate_report(document).rows[0].rate_constant.plain_instanton
     assert constant.value.magnitude == 0.0
     assert math.isnan(constant.upper.magnitude)
     assert constant.ln_value == -1000.0

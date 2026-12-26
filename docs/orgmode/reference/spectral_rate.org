@@ -45,13 +45,23 @@ It also refuses a row that has:
 | =forces=, =hvps=, =hvp_parts= | Calls of the surface; the products split by saddle, orbit and determinant |
 | =wall= | Wall time in s |
 | =recommended= | The rate the program recommends, with its formula and its reason |
-| =harmonic_tst=, =instanton= | Rate constants, where the configuration names the reactants |
+| =rate_constant= | The rate constants, where the configuration names the reactants |
 | =refusal= | The kind and the reason of a refusal |
 | =raw= | The row as the report has it |
 
-A rate constant has =value=, =lower= and =upper= as quantities in the unit of the report, =cm3/s= or =1/s=.
-Its =ln_value= and =bar= are the natural logarithm and the half width of the error bar of that logarithm.
-Both are also present where the constant lies below the range of binary64 and the report leaves an end empty.
+The =rate_constant= of a row has its =unit=, =cm3/s= or =1/s=, and up to three constants:
+
+| Field | Meaning |
+|-------+---------|
+| =recommended= | The constant to use, from the rate that the program recommends for the row |
+| =plain_instanton= | The usual instanton rate of one orbit, for comparison with published instanton rates |
+| =harmonic_tst= | The harmonic transition-state rate, without tunnelling |
+
+=recommended= and =plain_instanton= are =None= where the row has no such rate.
+A constant has =value=, =lower= and =upper= as quantities in the unit of the report.
+=ln_value= is its natural logarithm, and it is also present where the constant lies below the range of binary64.
+=bar= is the estimated error of that logarithm, of the approximation as well as of the calculation, and =numerical_bar= the error of the calculation alone.
+The harmonic rate has no =bar=, and its ends are NaN.
 
 * Join the reports of one calculation
 
@@ -81,7 +91,7 @@ save_figure(fig, "rate.pdf")
 
 | Panel | Function | Content |
 |-------+----------+---------|
-| (a) | =plot_rates= | The harmonic and the instanton rate constants where the report has them, otherwise ln κ, against 1000 K/T |
+| (a) | =plot_rates= | The harmonic, the plain instanton and the recommended rate constants where the report has them, otherwise ln κ, against 1000 K/T |
 | (b) | =plot_bar_budget= | The parts of the error bar of ln κ against temperature, and the total bar |
 | (c) | =plot_surface_calls= | The forces and the Hessian-vector products of every temperature |
 
@@ -89,6 +99,7 @@ Each function also draws into a Matplotlib =Axes= that you pass.
 =plot_rates= chooses between =plot_rate_constants= and =plot_ln_kappa=, which draw one of the two views each.
 Panels (b) and (c) have logarithmic ordinates, so a part or a count of zero has no point.
 =plot_rate_constants= draws the logarithms that the report gives, so a constant below the range of binary64 has a point too.
+Its error bars are the =bar= of each constant, so the harmonic rate has none.
 =plot_ln_kappa= marks the crossover temperature with a vertical line where the report has it.
 Refused temperatures have no rate and no error bar, and their calls of the surface are drawn in panel (c).
 
