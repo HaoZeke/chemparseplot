@@ -75,7 +75,9 @@ def test_ln_kappa_is_drawn_against_inverse_temperature(ax):
     )
     assert ax.get_xlabel() == r"$1000\,\mathrm{K}/T$"
     assert ax.get_ylabel() == r"$\ln\kappa$"
-    (crossover,) = [artist for artist in ax.lines if artist.get_label() == r"$T_\mathrm{c}$"]
+    (crossover,) = [
+        artist for artist in ax.lines if artist.get_label() == r"$T_\mathrm{c}$"
+    ]
     np.testing.assert_allclose(crossover.get_xdata(), [1000 / 300, 1000 / 300])
 
 
@@ -151,7 +153,11 @@ def test_the_figure_has_three_panels(columns, constants):
     figure, axes = plot_rate_figure(read_rate_report(document), columns=columns)
     try:
         assert len(axes) == 3
-        first = r"$\log_{10}(k/\mathrm{cm}^{3}\,\mathrm{s}^{-1})$" if constants else r"$\ln\kappa$"
+        first = (
+            r"$\log_{10}(k/\mathrm{cm}^{3}\,\mathrm{s}^{-1})$"
+            if constants
+            else r"$\ln\kappa$"
+        )
         assert [axis.get_ylabel() for axis in axes] == [
             first,
             r"Error bar of $\ln\kappa$",

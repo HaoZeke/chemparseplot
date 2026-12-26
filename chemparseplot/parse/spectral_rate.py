@@ -273,8 +273,10 @@ def read_rate_report(source: str | Path | Mapping[str, Any]) -> RateReport:
     _require(isinstance(results, list), "the report has no list of results")
     provenance = _table(document.get("provenance"), "the provenance of the report")
     crossover = document.get("crossover")
-    kelvin = None if crossover is None else _table(crossover, "the crossover").get(
-        "temperature_k"
+    kelvin = (
+        None
+        if crossover is None
+        else _table(crossover, "the crossover").get("temperature_k")
     )
     return RateReport(
         command=str(document.get("command")),
