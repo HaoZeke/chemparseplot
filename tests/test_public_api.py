@@ -156,54 +156,77 @@ def test_parse_xyz_and_final_energy_file_paths(tmp_path):
     assert parse_orca_final_energy(str(out)) is not None
 
 
-def test_suite_pins_manual_fallback(monkeypatch):
+def test_suite_pins_hub_missing(monkeypatch):
+    import importlib
+    import warnings
+
     import chemparseplot.api as api_mod
 
-    def only_env_branch():
-        try:
-            raise ImportError("no suite_pins on hub")
-        except ImportError:
-            pass
-        try:
-            from rgpycrumbs.api import load_config, pins_from_env
-        except ImportError:
-            return {}
-        pins = dict(pins_from_env())
-        try:
-            raise RuntimeError("cfg boom")
-        except Exception:
-            pass
-        return pins
+    def boom(name, package=None):
+        raise ModuleNotFoundError("No module named 'rgpycrumbs'", name="rgpycrumbs")
 
-    monkeypatch.setattr(api_mod, "suite_pins", only_env_branch)
-    assert isinstance(api_mod.suite_pins(), dict)
-
-    def both_missing():
-        try:
-            raise ImportError("a")
-        except ImportError:
-            pass
-        try:
-            raise ImportError("b")
-        except ImportError:
-            return {}
-
-    monkeypatch.setattr(api_mod, "suite_pins", both_missing)
-    assert api_mod.suite_pins() == {}
+    monkeypatch.setattr(importlib, "import_module", boom)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert api_mod.suite_pins() == {}
 
 
-def test_suite_pins_getattr_none(monkeypatch):
+@pytest.mark.parametrize(
+    "error",
+    [
+        ModuleNotFoundError(
+            "No module named 'rgpycrumbs.api'",
+            name="rgpycrumbs.api",
+        ),
+    ],
+)
+def test_suite_pins_hub_without_api_module(monkeypatch, error):
+    import importlib
+
+    import chemparseplot.api as api_mod
+
+    def no_api(name, package=None):
+        raise error
+
+    monkeypatch.setattr(importlib, "import_module", no_api)
+    with pytest.warns(UserWarning, match=r"rgpycrumbs 1\.11\.0"):
+        assert api_mod.suite_pins() == {}
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ImportError("cannot import name 'x' from 'rgpycrumbs'"),
+        ModuleNotFoundError("No module named 'missingdep'", name="missingdep"),
+    ],
+)
+def test_suite_pins_api_import_error_names_the_failure(monkeypatch, error):
+    import importlib
+    import re
+
+    import chemparseplot.api as api_mod
+
+    def broken(name, package=None):
+        raise error
+
+    monkeypatch.setattr(importlib, "import_module", broken)
+    with pytest.warns(UserWarning, match=re.escape(str(error))) as caught:
+        assert api_mod.suite_pins() == {}
+    assert "1.11.0" not in str(caught[0].message)
+
+
+@pytest.mark.parametrize("assign_none", [False, True])
+def test_suite_pins_hub_without_function(monkeypatch, assign_none):
     import importlib
     import types
 
     import chemparseplot.api as api_mod
 
     fake = types.ModuleType("rgpycrumbs.api")
-    fake.suite_pins = None  # not callable -> fall through
-    fake.pins_from_env = lambda: {"a": "1"}
+    if assign_none:
+        fake.suite_pins = None
+    fake.pins_from_env = lambda: {"numpy": "1.26.4", "scipy": "1.11.4"}
     fake.load_config = lambda: (_ for _ in ()).throw(RuntimeError("x"))
-    monkeypatch.setitem(__import__("sys").modules, "rgpycrumbs.api", fake)
-    # also prevent import_module from loading real package
     real_import_module = importlib.import_module
 
     def fake_import(name, package=None):
@@ -212,20 +235,8 @@ def test_suite_pins_getattr_none(monkeypatch):
         return real_import_module(name, package)
 
     monkeypatch.setattr(importlib, "import_module", fake_import)
-    pins = api_mod.suite_pins()
-    assert pins == {"a": "1"}
-
-
-def test_suite_pins_hub_missing(monkeypatch):
-    import importlib
-
-    import chemparseplot.api as api_mod
-
-    def boom(name, package=None):
-        raise ImportError("gone")
-
-    monkeypatch.setattr(importlib, "import_module", boom)
-    assert api_mod.suite_pins() == {}
+    with pytest.warns(UserWarning, match=r"rgpycrumbs 1\.11\.0"):
+        assert api_mod.suite_pins() == {}
 
 
 def test_lazy_surface_and_plot(monkeypatch):
@@ -253,54 +264,16 @@ def test_lazy_surface_and_plot(monkeypatch):
     assert api_mod.plot_landscape_surface is plot
 
 
-def test_suite_pins_attribute_error(monkeypatch):
-    import importlib
-    import types
-
-    import chemparseplot.api as api_mod
-
-    fake = types.ModuleType("rgpycrumbs.api")
-    # no suite_pins attr, no pins_from_env -> AttributeError
-    real = importlib.import_module
-
-    def fake_import(name, package=None):
-        if name == "rgpycrumbs.api":
-            return fake
-        return real(name, package)
-
-    monkeypatch.setattr(importlib, "import_module", fake_import)
-    assert api_mod.suite_pins() == {}
-
-
-def test_suite_pins_import_error_first_try(monkeypatch):
-    import importlib
-
-    import chemparseplot.api as api_mod
-
-    calls = {"n": 0}
-    real = importlib.import_module
-
-    def flaky(name, package=None):
-        if name == "rgpycrumbs.api":
-            calls["n"] += 1
-            if calls["n"] == 1:
-                raise ImportError("first")
-            # second call also missing
-            raise ImportError("second")
-        return real(name, package)
-
-    monkeypatch.setattr(importlib, "import_module", flaky)
-    assert api_mod.suite_pins() == {}
-
-
 def test_suite_pins_calls_hub_function(monkeypatch):
     import importlib
     import types
+    import warnings
 
     import chemparseplot.api as api_mod
 
     fake = types.ModuleType("rgpycrumbs.api")
     fake.suite_pins = lambda: {"hub": "1"}
+    fake.pins_from_env = lambda: {"numpy": "9.9.9"}
     real = importlib.import_module
 
     def fake_import(name, package=None):
@@ -309,4 +282,34 @@ def test_suite_pins_calls_hub_function(monkeypatch):
         return real(name, package)
 
     monkeypatch.setattr(importlib, "import_module", fake_import)
-    assert api_mod.suite_pins() == {"hub": "1"}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert api_mod.suite_pins() == {"hub": "1"}
+
+
+def test_suite_pins_environment_overrides_config(tmp_path, monkeypatch):
+    pytest.importorskip("rgpycrumbs")
+    (tmp_path / "rgpkgs.toml").write_text(
+        '[pins.packages]\nnumpy = "1.26.4"\nscipy = "1.11.4"\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "xdg").mkdir()
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    for name in (
+        "RGPKGS_CONFIG",
+        "RGPYCRUMBS_CONFIG",
+        "RGPKGS_LOCK",
+        "RGPYCRUMBS_LOCK",
+        "RGPYCRUMBS_SBOM",
+        "RGPYCRUMBS_LOCK_PINS",
+        "RGPYCRUMBS_SBOM_PINS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("RGPKGS_LOCK_PINS", '{"numpy": "2.0.0"}')
+    monkeypatch.chdir(tmp_path)
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        pins = suite_pins()
+    assert pins == {"numpy": "2.0.0", "scipy": "1.11.4"}

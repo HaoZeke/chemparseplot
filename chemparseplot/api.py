@@ -162,31 +162,48 @@ def plot_con_overlay(*args, **kwargs):
 
 
 def suite_pins() -> dict[str, str]:
-    """Return suite package pins from rgpkgs config + env (soft on old hub)."""
-    import importlib
+    """Return suite package pins from ``rgpycrumbs.api.suite_pins``.
 
+    A missing rgpycrumbs install returns an empty dict and stays silent.
+    An install with no ``rgpycrumbs.api`` module, or with no callable
+    ``suite_pins``, warns that release 1.11.0 is required and returns an
+    empty dict. An import error raised while loading ``rgpycrumbs.api``
+    warns with that error and returns an empty dict. The local merge of
+    environment pins and config pins is gone.
+
+    On rgpycrumbs 1.10.10, a project file with ``numpy = "1.26.4"`` and
+    ``scipy = "1.11.4"`` plus ``RGPKGS_LOCK_PINS={"numpy": "2.0.0"}`` made
+    this function return ``{"numpy": "1.26.4", "scipy": "1.11.4"}``.
+    The same inputs return ``{}``. With only
+    ``RGPKGS_LOCK_PINS={"numpy": "2.0.0"}``, rgpycrumbs 1.10.10 returned
+    ``{"numpy": "2.0.0"}``. That call returns ``{}``.
+    """
+    import importlib
+    import warnings
+
+    need_release = (
+        "rgpycrumbs.api.suite_pins is missing. "
+        "Suite pins need rgpycrumbs 1.11.0 or newer."
+    )
     try:
         mod = importlib.import_module("rgpycrumbs.api")
-        fn = getattr(mod, "suite_pins", None)
-        if callable(fn):
-            return fn()
-    except ImportError:
-        pass
-    try:
-        mod = importlib.import_module("rgpycrumbs.api")
-        pins_from_env = mod.pins_from_env
-        load_config = mod.load_config
-    except (ImportError, AttributeError):
+    except ModuleNotFoundError as exc:
+        missing = exc.name or ""
+        if missing == "rgpycrumbs":
+            return {}
+        if missing == "rgpycrumbs.api":
+            warnings.warn(need_release, stacklevel=2)
+            return {}
+        warnings.warn(f"Importing rgpycrumbs.api failed: {exc}", stacklevel=2)
         return {}
-    pins = dict(pins_from_env())
-    try:
-        cfg = load_config()
-        pins.update(cfg.merged_package_pins_normalized())
-    except Exception:
-        # Older hubs raise while reading a partial config. An empty pin set
-        # is the same result as a missing hub.
-        pass
-    return pins
+    except ImportError as exc:
+        warnings.warn(f"Importing rgpycrumbs.api failed: {exc}", stacklevel=2)
+        return {}
+    fn = getattr(mod, "suite_pins", None)
+    if not callable(fn):
+        warnings.warn(need_release, stacklevel=2)
+        return {}
+    return fn()
 
 
 def __getattr__(name: str) -> Any:
