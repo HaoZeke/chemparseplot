@@ -2,6 +2,39 @@
 
 <!-- towncrier release notes start -->
 
+## [1.21.0](https://github.com/HaoZeke/chemparseplot/tree/v1.21.0) - 2026-12-31
+
+### Added
+
+- Draw the path of a spectral instanton orbit for a journal. `plot.spectral_instanton.plot_orbit_figure` shows the atoms along the orbit, the bond that breaks and the bond that forms, and the energy. `plot_orbit_path` and `plot_orbit_distances` draw the first two panels on axes of your own.
+
+### Changed
+
+- Require `rgsafemath` 0.25.0 or newer, export certified exponential, logarithm, sigmoid, and reproducible-sum helpers through `chemparseplot._numerics`, and route free-energy surface, landscape, metadynamics, force-check, ring, and instanton numerics through those helpers.
+- `chemparseplot.api.suite_pins` calls `rgpycrumbs.api.suite_pins`.
+  A missing rgpycrumbs install returns an empty dict and stays silent.
+  No `rgpycrumbs.api` module warns that release 1.11.0 is required.
+  No callable `suite_pins` warns the same way.
+  Both of those warnings return an empty dict.
+  An import error while loading `rgpycrumbs.api` warns with that error.
+  That warning also returns an empty dict.
+  On rgpycrumbs 1.10.10 a project file pinned numpy to 1.26.4.
+  That file also pinned scipy to 1.11.4.
+  `RGPKGS_LOCK_PINS` was `{"numpy": "2.0.0"}`.
+  The old call returned `{"numpy": "1.26.4", "scipy": "1.11.4"}`.
+  The same inputs now return `{}`.
+  On 1.10.10 the environment pin alone returned `{"numpy": "2.0.0"}`.
+  That call now returns `{}`.
+
+### Fixed
+
+- Interactive figures on the documentation site now link back to the manual
+  and include its reading controls, usage figures and citation links.
+  The standalone figure files still work offline.
+- Links to the manual show the same figure in Twitter cards and Open Graph previews.
+- The edit link on each manual page opens its Org source. Generated reference pages without an Org chapter omit the link. A missing page returns HTTP 404 and lists links to the manual.
+- Options such as `columns="onehalf"` show as code in the manual instead of falling apart at the second equals sign.
+
 ## [1.20.0](https://github.com/HaoZeke/chemparseplot/tree/v1.20.0) - 2026-12-23
 
 ### Removed
