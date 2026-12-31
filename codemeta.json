@@ -16,7 +16,7 @@
   "softwareRequirements": [
     "numpy>=1.26.2",
     "pint>=0.22",
-    "rgsafemath>=0.10.1"
+    "rgsafemath>=0.25.0"
   ],
   "keywords": [
     "computational chemistry",
