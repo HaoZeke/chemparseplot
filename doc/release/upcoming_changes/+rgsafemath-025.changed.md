@@ -1,0 +1,1 @@
+Bump the `rgsafemath` floor to `0.25.0`, export certified exponential, logarithm, sigmoid, and reproducible-sum kernels through `chemparseplot._numerics`, and route free-energy surface, landscape, metadynamics, force-check, ring, and instanton numerics through those helpers.

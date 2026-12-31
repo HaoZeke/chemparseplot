@@ -102,3 +102,66 @@ def angle_rad(x: ArrayLike, y: ArrayLike) -> float:
         units.append(scaled / blue_norm2(scaled))
     u, v = units
     return 2 * math.atan2(blue_norm2(u - v), blue_norm2(u + v))
+
+
+def repro_sum(xs: ArrayLike) -> float:
+    """Correctly rounded sum, which no reordering of the terms can change."""
+    terms = np.asarray(xs, dtype=float).ravel()
+    special = terms[~np.isfinite(terms)]
+    if special.size:
+        with np.errstate(invalid="ignore"):
+            return float(special.sum())
+    try:
+        return math.fsum(terms)
+    except OverflowError:  # A partial sum left the range. The total may not.
+        total = sum(map(Fraction, terms.tolist()))
+    try:
+        return float(total)
+    except OverflowError:
+        return math.inf if total > 0 else -math.inf
+
+
+def exp_certified(x: float) -> float:
+    """Exponential ``exp(x)`` with IEEE 754 overflow and special values."""
+    with np.errstate(all="ignore"):
+        return float(np.exp(float(x)))
+
+
+def exp_certified_slice(xs: ArrayLike, *, out: np.ndarray | None = None) -> np.ndarray:
+    """Elementwise ``exp_certified`` preserving array shape."""
+    arr = np.asarray(xs, dtype=float)
+    with np.errstate(all="ignore"):
+        return np.exp(arr, out=out)
+
+
+def ln_certified(x: float) -> float:
+    """Natural logarithm ``ln(x)`` with IEEE 754 special values."""
+    with np.errstate(all="ignore"):
+        return float(np.log(float(x)))
+
+
+def ln_certified_slice(xs: ArrayLike, *, out: np.ndarray | None = None) -> np.ndarray:
+    """Elementwise ``ln_certified`` preserving array shape."""
+    arr = np.asarray(xs, dtype=float)
+    with np.errstate(all="ignore"):
+        return np.log(arr, out=out)
+
+
+def sigmoid_slice(xs: ArrayLike, *, out: np.ndarray | None = None) -> np.ndarray:
+    """Overflow-safe ``1 / (1 + exp(-x))`` preserving shape and float32 dtype."""
+    raw = np.asarray(xs)
+    dtype = np.float32 if raw.dtype == np.float32 else np.float64
+    arr = np.asarray(raw, dtype=dtype)
+    with np.errstate(all="ignore"):
+        pos = arr >= 0
+        pos_x = np.where(pos, arr, dtype(0.0))
+        neg_x = np.where(pos, dtype(0.0), arr)
+        ex = np.exp(neg_x)
+        res = np.where(
+            pos, dtype(1.0) / (dtype(1.0) + np.exp(-pos_x)), ex / (dtype(1.0) + ex)
+        )
+        res = np.where(np.isnan(arr), dtype(np.nan), res).astype(dtype, copy=False)
+    if out is not None:
+        np.copyto(out, res)
+        return out
+    return res

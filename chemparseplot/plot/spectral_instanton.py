@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from chemparseplot._numerics import blue_norm2, blue_norm2_rows
 from chemparseplot.units import Q_, energy_label
 
 if TYPE_CHECKING:
@@ -116,15 +117,15 @@ def _view(
     moving, donor, acceptor = rows
     mean = positions.mean(axis=0)
     along = mean[acceptor] - mean[donor]
-    length = np.linalg.norm(along)
+    length = blue_norm2(along)
     if not length > 0:
         msg = "the donor and the acceptor are at one place"
         raise ValueError(msg)
     along /= length
     bend = positions[:, moving] - positions[:, donor]
     bend = bend - np.outer(bend @ along, along)
-    largest = bend[np.argmax(np.linalg.norm(bend, axis=1))]
-    size = np.linalg.norm(largest)
+    largest = bend[np.argmax(blue_norm2_rows(bend))]
+    size = blue_norm2(largest)
     first, second = np.triu_indices(len(mean), 1)
     if size > _BENT:
         up = largest / size
@@ -133,7 +134,7 @@ def _view(
     else:
         up = np.eye(3)[np.argmin(np.abs(along))]
         up -= (up @ along) * along
-        up /= np.linalg.norm(up)
+        up /= blue_norm2(up)
         turns = np.linspace(0, 2 * math.pi, 360, endpoint=False)
         touching, enough = 1.0, np.inf
     side = np.cross(along, up)
@@ -141,7 +142,7 @@ def _view(
     for angle in turns:
         trial = math.cos(angle) * up + math.sin(angle) * side
         flat = mean @ np.array([along, trial]).T
-        gaps = np.linalg.norm(flat[first] - flat[second], axis=1) / touching
+        gaps = blue_norm2_rows(flat[first] - flat[second]) / touching
         gap = min(gaps.min(), enough)
         # The margin keeps the choice stable when two turns are equally clear.
         if gap > clearest + 1e-6:
@@ -321,7 +322,7 @@ def plot_orbit_distances(
     symbols = record.batch.symbols
     lines = []
     for index, (i, j) in enumerate(((donor, moving), (moving, acceptor))):
-        distance = np.linalg.norm(whole[:, i] - whole[:, j], axis=1)
+        distance = blue_norm2_rows(whole[:, i] - whole[:, j])
         options = {
             "label": f"{symbols[i]}\N{EN DASH}{symbols[j]}",
             **series_style(index, ax.get_facecolor()),

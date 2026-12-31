@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from chemparseplot import please_cite
-from chemparseplot._numerics import blue_norm2, blue_norm2_rows
+from chemparseplot._numerics import blue_norm2, blue_norm2_rows, dot2
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -603,7 +603,7 @@ def _backbone_ranks(
     centered = centroids - centroids.mean(axis=0)
     _, _, vt = np.linalg.svd(centered, full_matrices=False)
     axis = np.asarray(vt[0], dtype=float)
-    if previous_axis is not None and float(np.dot(axis, previous_axis)) < 0.0:
+    if previous_axis is not None and dot2(axis, previous_axis) < 0.0:
         axis = -axis
     projection = centroids @ axis
     order = np.argsort(projection, kind="mergesort")

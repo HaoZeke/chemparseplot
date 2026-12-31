@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 
 from chemparseplot import please_cite
+from chemparseplot._numerics import ln_certified, ln_certified_slice, repro_sum
 from chemparseplot.parse.types import LandfoldFesResult
 from chemparseplot.plot.theme import publication_style
 
@@ -39,7 +40,9 @@ def grid_values(
         values = np.full(rho.shape, np.nan, dtype=float)
         keep = rho > floor * peak
         with np.errstate(over="raise"):
-            values[keep] = grid.kt * (np.log(peak) - np.log(rho[keep]))
+            values[keep] = grid.kt * (
+                ln_certified(float(peak)) - ln_certified_slice(rho[keep])
+            )
     else:
         values = grid.free_energy.copy()
         if floor > 0 and peak > 0:
@@ -77,8 +80,11 @@ def marginal_masses(grid: LandfoldFesResult) -> tuple[np.ndarray, np.ndarray]:
         raise ValueError(msg)
     dx, dy = np.diff(_edges(grid.x)), np.diff(_edges(grid.y))
     mass = (rho / rho.max()) * (dx / dx.max())[None, :] * (dy / dy.max())[:, None]
-    mass /= mass.sum()
-    return mass.sum(axis=0), mass.sum(axis=1)
+    mass /= repro_sum(mass)
+    return (
+        np.array([repro_sum(mass[:, j]) for j in range(mass.shape[1])], dtype=float),
+        np.array([repro_sum(mass[i, :]) for i in range(mass.shape[0])], dtype=float),
+    )
 
 
 @publication_style()
