@@ -416,7 +416,10 @@ def _write_agent_skills(app, exception):
             "",
             "# chemparseplot Guide",
             "",
-            "Use this skill when parsing computational chemistry outputs and rendering publication figures with chemparseplot.",
+            (
+                "Use this skill when parsing computational chemistry outputs and "
+                "rendering publication figures with chemparseplot."
+            ),
             "",
             "## Discovery endpoints",
             "",
@@ -427,7 +430,11 @@ def _write_agent_skills(app, exception):
             "",
             "## Content negotiation",
             "",
-            f"Request public pages on `{base_url}/` with `Accept: text/markdown` to receive Markdown with `x-markdown-tokens`, `Vary: Accept`, `Content-Signal`, and RFC 8288 `Link` headers.",
+            (
+                f"Request public pages on `{base_url}/` with `Accept: text/markdown` "
+                "to receive Markdown with `x-markdown-tokens`, `Vary: Accept`, "
+                "`Content-Signal`, and RFC 8288 `Link` headers."
+            ),
             "",
         ]
     )
