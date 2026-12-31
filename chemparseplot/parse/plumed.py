@@ -10,6 +10,7 @@ import warnings
 import numpy as np
 
 from chemparseplot import please_cite
+from chemparseplot._numerics import exp_certified_slice
 from chemparseplot.parse.types import PlumedFesResult, PlumedMinimaResult
 
 _MIN_COLS_1D = 5
@@ -33,7 +34,7 @@ def _kernels(grid, centers, sigmas, periodic):
     distance /= sigmas
     np.square(distance, out=distance)
     distance *= -0.5
-    return np.exp(distance, out=distance)
+    return exp_certified_slice(distance, out=distance)
 
 
 def _calculate_fes_2d(hills_data, x, y, per, npoints):

@@ -8,7 +8,18 @@ other module imports them from here, so the package makes the choice once.
 """
 
 try:
-    from rgsafemath import angle_rad, blue_norm2, blue_norm2_rows, dot2
+    from rgsafemath import (
+        angle_rad,
+        blue_norm2,
+        blue_norm2_rows,
+        dot2,
+        exp_certified,
+        exp_certified_slice,
+        ln_certified,
+        ln_certified_slice,
+        repro_sum,
+        sigmoid_slice,
+    )
 
     BACKEND = "rgsafemath"
 except ImportError:
@@ -17,8 +28,26 @@ except ImportError:
         blue_norm2,
         blue_norm2_rows,
         dot2,
+        exp_certified,
+        exp_certified_slice,
+        ln_certified,
+        ln_certified_slice,
+        repro_sum,
+        sigmoid_slice,
     )
 
     BACKEND = "numpy"
 
-__all__ = ["BACKEND", "angle_rad", "blue_norm2", "blue_norm2_rows", "dot2"]
+__all__ = [
+    "BACKEND",
+    "angle_rad",
+    "blue_norm2",
+    "blue_norm2_rows",
+    "dot2",
+    "exp_certified",
+    "exp_certified_slice",
+    "ln_certified",
+    "ln_certified_slice",
+    "repro_sum",
+    "sigmoid_slice",
+]

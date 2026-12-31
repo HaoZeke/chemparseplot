@@ -4,8 +4,8 @@
   "name": "chemparseplot",
   "description": "chemparseplot parses computational chemistry outputs (ORCA, eOn, Sella, ChemGP, PLUMED) into unit-aware Python objects and produces publication-quality plots.",
   "disambiguatingDescription": "Parsers and plotting tools for computational chemistry",
-  "version": "1.20.0",
-  "datePublished": "2026-12-23",
+  "version": "1.21.0",
+  "datePublished": "2026-12-31",
   "license": "https://spdx.org/licenses/MIT",
   "identifier": "https://doi.org/10.5281/zenodo.18529752",
   "codeRepository": "https://github.com/HaoZeke/chemparseplot",
@@ -16,7 +16,7 @@
   "softwareRequirements": [
     "numpy>=1.26.2",
     "pint>=0.22",
-    "rgsafemath>=0.10.1"
+    "rgsafemath>=0.25.0"
   ],
   "keywords": [
     "computational chemistry",

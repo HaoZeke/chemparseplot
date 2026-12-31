@@ -86,7 +86,7 @@ fig.savefig("structures.pdf")
 #+end_src
 
 The middle panel shows image 7 at 0.623 eV. A shared projection
-(=rotation="principal"=) keeps the camera still. A shared length scale
+(~rotation="principal"~) keeps the camera still. A shared length scale
 (=uniform_scale=True=) means you can compare a distance across panels
 with a ruler. Leave it off to fit each structure to its own panel.
 
@@ -528,7 +528,7 @@ the file that matches the reader's colour scheme.
 #+end_src
 
 For a fitted band, pass the same result from =fit_neb_map= to
-=plot_neb_map= for each drawing. The argument =theme="ruhi-dark"= changes
+=plot_neb_map= for each drawing. The argument ~theme="ruhi-dark"~ changes
 the canvas and the labels. Both drawings use the same energy scale.
 =write_neb_atlas= writes both previews for the plan and relief views.
 The interactive page keeps the selected image when the colour scheme changes.

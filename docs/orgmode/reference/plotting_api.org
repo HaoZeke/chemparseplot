@@ -174,8 +174,8 @@ plus optional =f_para= (synthetic path-tangent gradients, Savitzky-Golay
 on the coordinates) or explicit =(grad_x, grad_y)=. Occupancy FES
 results are rejected.
 
-=frame="rmsd"= rotates =(r, p)= to =(s, d)= (=project_path= true).
-=frame="landfold"= or ="progress"= keeps the given plane. Default
+~frame="rmsd"~ rotates =(r, p)= to =(s, d)= (=project_path= true).
+~frame="landfold"~ or ="progress"= keeps the given plane. Default
 kernel =grad_imq=. Colorbar is =E=. Variance contours come from
 =plot_landscape_surface=.
 
@@ -196,9 +196,9 @@ Draw a landfold free-energy surface on the same GP landscape stack
 as NEB (=plot_landscape_surface= / =rgpycrumbs.surfaces=). The fit
 target is the observation cloud, not a clipped histogram of =F=.
 
-- =on="density"= (default): unclipped =z = -kT ln(rho/rhomax)= on
+- ~on="density"~ (default): unclipped =z = -kT ln(rho/rhomax)= on
   occupied bins
-- =on="free-energy"=: landfold's =F= grid
+- ~on="free-energy"~: landfold's =F= grid
 - =cloud=(s1, s2, z[, gs1, gs2])=: frames, landmarks, or minima
   energies
 
@@ -428,7 +428,7 @@ Renders a horizontal gallery of atomic structures.
 
 - Adaptive font size: shrinks for more than 4 items
 - Multi-row layout with =max_cols= wrapping
-- Use =renderer="spheres"= for the built-in renderer. The xyzrender backend is available with =chemparseplot[xyzrender]=.
+- Use ~renderer="spheres"~ for the built-in renderer. The xyzrender backend is available with =chemparseplot[xyzrender]=.
 - =StructurePlacement= lets callers pass a typed strip payload instead of parallel =atoms_list= / =labels= lists
 - Supplying =label_ax= keeps captions out of the structure-image axis and uses matching normalized row and column positions
 
@@ -689,7 +689,7 @@ Keep one line width and one edge opacity within a run; give an atom without an o
 ** =align_reaction(atoms_list, reference=1, *, weights=None)=
 
 Fits every frame onto the reference frame by a proper rotation and rotates all of them into the principal axes of that frame.
-=weights="mass"= weighs each atom by its mass, which keeps the heavy-atom frame in place when a hydrogen migrates; the default weighs all atoms equally.
+~weights="mass"~ weighs each atom by its mass, which keeps the heavy-atom frame in place when a hydrogen migrates; the default weighs all atoms equally.
 
 ** =plot_reaction_atlas(cases, *, density=False, width=7.2)=
 

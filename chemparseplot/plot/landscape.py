@@ -29,7 +29,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from chemparseplot._geometry import pairwise_distances
-from chemparseplot._numerics import blue_norm2
+from chemparseplot._numerics import blue_norm2, repro_sum, sigmoid_slice
 from chemparseplot.plot.theme import RUHI_THEME
 
 ARM_MARKERS = ["o", "^", "s", "P", "X"]
@@ -76,7 +76,8 @@ def cn_matrix(structures, symbols, cutoff=1.5, cn_species=None):
             pos = pos[keep]
         d = pairwise_distances(pos, pos)
         np.fill_diagonal(d, np.inf)
-        cn = (1.0 / (1.0 + np.exp((d - cutoff) / width))).sum(axis=1)
+        weights = sigmoid_slice((cutoff - d) / width)
+        cn = np.array([repro_sum(row) for row in weights], dtype=float)
         rows.append(np.sort(cn))
     return np.vstack(rows)
 

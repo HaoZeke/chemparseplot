@@ -6,6 +6,8 @@ import math
 from datetime import datetime
 from pathlib import Path
 
+from chemparseplot._numerics import blue_norm2_rows
+
 PROGRESS_FIELDS = 10
 PRINTED_FORCE_TOLERANCE = 5.01e-7
 
@@ -80,7 +82,7 @@ def check_mlneb_forces(history, frames):
     for row in history:
         frame = frames[row["observations"] - 1]
         forces = frame.calc.results["forces"]
-        maximum = max(math.sqrt(sum(float(x) ** 2 for x in atom)) for atom in forces)
+        maximum = float(blue_norm2_rows(forces).max())
         error = abs(maximum - row["sample_fmax_eV_A"])
         if error > PRINTED_FORCE_TOLERANCE:
             msg = "Printed force does not match the measured trajectory"

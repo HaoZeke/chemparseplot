@@ -16,6 +16,7 @@ MARKUP = re.compile(
     r"|:(?:py:)?(?:ref|doc|meth|data|attr|mod|class|func|download|term|exc|obj|const|code|command|math):[\x60\u2018]"
     r"|\[\[(?:https?:|file:|#)|\]\[[^]]{1,100}\]\]|(?:^|\s)\*{2}[^ *][^*]{1,120}\*{2}"
     r"|(?<!\w)=[A-Za-z][A-Za-z0-9._()/:-]+=($|[\s.,)?:])|(?:^|\s)~[A-Za-z][\w./()_-]+~"
+    r"|[\"\u201d](?:=|\x60\x60)(?=$|[\s.,)?:])"
     r"|(?<!\\)\[.{1,140}\]\((?:https?://|[^ ]+\.html|[^ ]+\.org|[^ ]+\.md)|\x60\x60\x60",
     re.IGNORECASE,
 )
