@@ -24,6 +24,9 @@ from chemparseplot.parse.grammar._deps import (
 )
 from chemparseplot.units import Q_
 
+# Element symbol, the same symbol plus one ">", or the dummy label "-".
+_ATOM_LABEL = r"(?:[A-Za-z][a-zA-Z0-9]{0,2}>?|-)"
+
 # Named rules are real expressions (not aliases) so visitors fire reliably.
 _ENERGY_LINE_GRAMMAR_SRC = r"""
 energy_line = label ws value ws?
@@ -37,11 +40,11 @@ cart_block  = header newline dashes newline (atom_line newline)+
 header      = "CARTESIAN COORDINATES (ANGSTROEM)"
 dashes      = ~r"-{3,}"
 atom_line   = ws? atype ws float_ ws float_ ws float_ ws?
-atype       = ~r"[A-Za-z][a-zA-Z0-9]{0,2}"
+atype       = ~r"LABEL"
 float_      = ~r"[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?"
 newline     = ~r"\n"
 ws          = ~r"[ \t]+"
-"""
+""".replace("LABEL", _ATOM_LABEL)
 
 _energy_grammar: Any | None = None
 _cart_grammar: Any | None = None
@@ -55,7 +58,7 @@ _ENERGY_LINE_RE = re.compile(
 _CART_BLOCK_RE = re.compile(
     r"CARTESIAN COORDINATES \(ANGSTROEM\)\n"
     r"-{3,}\n"
-    r"((?:[ \t]*[A-Za-z][a-zA-Z0-9]{0,2}[ \t]+"
+    r"((?:[ \t]*" + _ATOM_LABEL + r"[ \t]+"
     r"[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[ \t]+"
     r"[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[ \t]+"
     r"[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[ \t]*\n)+)",
@@ -95,7 +98,14 @@ def _flatten(xs: Any) -> list[Any]:
 
 @dataclass(frozen=True, slots=True)
 class OrcaAtomCoord:
-    """One atom in an ORCA Cartesian (Å) block."""
+    """One atom in an ORCA Cartesian (Å) block.
+
+    ``symbol`` is the label as ORCA printed it.
+    It can be an element symbol.
+    It can be ``-`` or ``XX`` for a dummy atom.
+    It can be an element followed by ``>``, such as ``Mg>``.
+    That form is an ECP embedding centre.
+    """
 
     symbol: str
     x: float
@@ -161,7 +171,14 @@ def extract_final_energies_hartree(text: str) -> list[float]:
 
 
 def extract_cartesian_angstrom_blocks(text: str) -> list[list[OrcaAtomCoord]]:
-    """Parse every ``CARTESIAN COORDINATES (ANGSTROEM)`` block via grammar."""
+    """Parse every ``CARTESIAN COORDINATES (ANGSTROEM)`` block via grammar.
+
+    ```{versionchanged} 1.22.0
+    Reads a dummy atom printed as ``-``.
+    Reads an ECP embedding centre such as ``Mg>``.
+    A block used to end at the first of those labels.
+    ```
+    """
     g = _cart_g()
     NodeVisitor = get_node_visitor_class()
 
@@ -171,9 +188,7 @@ def extract_cartesian_angstrom_blocks(text: str) -> list[list[OrcaAtomCoord]]:
 
         def visit_atom_line(self, node: Any, visited_children: Any) -> OrcaAtomCoord:
             flat = _flatten(visited_children)
-            symbol = next(
-                x for x in flat if isinstance(x, str) and x.strip() and x[0].isalpha()
-            )
+            symbol = next(x.text for x in node.children if x.expr_name == "atype")
             nums = [x for x in flat if isinstance(x, float)]
             atom = OrcaAtomCoord(symbol=symbol, x=nums[0], y=nums[1], z=nums[2])
             self.atoms.append(atom)
