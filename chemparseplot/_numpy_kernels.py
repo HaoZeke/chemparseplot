@@ -43,7 +43,7 @@ def blue_norm2(x: ArrayLike) -> float:
 def _paired(x: ArrayLike, y: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
     a, b = (np.asarray(v, dtype=float).ravel() for v in (x, y))
     if a.size != b.size:
-        msg = "x and y must have identical lengths"
+        msg = f"x and y must have the same number of elements, got {a.size} and {b.size}"
         raise ValueError(msg)
     return a, b
 
@@ -61,29 +61,35 @@ def dot2(x: ArrayLike, y: ArrayLike) -> float:
     products exact (Dekker, Numer. Math. 18, 224 (1971),
     doi:10.1007/BF01397083). The compiled kernel is the Dot2 of Ogita, Rump
     and Oishi (SIAM J. Sci. Comput. 26, 1955 (2005), doi:10.1137/030601818),
-    whose result is as good as one computed in twice the precision. Both give
-    nan for a non-finite operand and for a product outside the range.
+    whose result is as good as one computed in twice the precision.
+    An infinite term keeps its sign. Opposite infinities and zero times
+    infinity give NaN. Finite products may cancel even when they overflow.
     """
     a, b = _paired(x, y)
-    (a, power_a), (b, power_b) = np.frexp(a), np.frexp(b)
+    exceptional = ~(np.isfinite(a) & np.isfinite(b))
+    if exceptional.any():
+        with np.errstate(invalid="ignore"):
+            return float((a[exceptional] * b[exceptional]).sum())
+    (mantissa_a, power_a), (mantissa_b, power_b) = np.frexp(a), np.frexp(b)
     with np.errstate(all="ignore"):
-        terms = np.concatenate(
-            [
-                np.ldexp(left * right, power_a + power_b)
-                for left in _halves(a)
-                for right in _halves(b)
-            ]
-        )
-    if not np.isfinite(terms).all():
-        return math.nan
+        products = [
+            np.ldexp(left * right, power_a + power_b)
+            for left in _halves(mantissa_a)
+            for right in _halves(mantissa_b)
+        ]
+    total = repro_sum(np.concatenate(products))
+    if math.isfinite(total):
+        return total
+
+    # A partial product exceeded the range. Sum before rounding to binary64.
+    exact = sum(
+        Fraction(x_i) * Fraction(y_i)
+        for x_i, y_i in zip(a.tolist(), b.tolist(), strict=True)
+    )
     try:
-        return math.fsum(terms)
-    except OverflowError:  # A partial sum left the range. The total may not.
-        total = sum(map(Fraction, terms.tolist()))
-    try:
-        return float(total)
+        return float(exact)
     except OverflowError:
-        return math.nan
+        return math.inf if exact > 0 else -math.inf
 
 
 def angle_rad(x: ArrayLike, y: ArrayLike) -> float:
