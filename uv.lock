@@ -497,7 +497,7 @@ requires-dist = [
     { name = "rgpycrumbs", marker = "extra == 'compute'", specifier = ">=1.17.2,<2" },
     { name = "rgpycrumbs", marker = "extra == 'doc'", specifier = ">=1.17.2,<2" },
     { name = "rgpycrumbs", marker = "extra == 'test'", specifier = ">=1.17.2,<2" },
-    { name = "rgsafemath", specifier = ">=0.10.1" },
+    { name = "rgsafemath", specifier = ">=0.25.0" },
     { name = "ruff", marker = "extra == 'lint'", specifier = ">=0.1.6" },
     { name = "scipy", marker = "extra == 'all'", specifier = ">=1.11" },
     { name = "scipy", marker = "extra == 'compute'", specifier = ">=1.11" },
@@ -3364,18 +3364,19 @@ wheels = [
 
 [[package]]
 name = "rgsafemath"
-version = "0.10.1"
+version = "0.26.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/bc/ee/c9f3eb8b6f70c50135f6eefe50d32b800228fae8bad9d49a3403b919a42a/rgsafemath-0.10.1.tar.gz", hash = "sha256:656b1e246f955ffa3199dec645df7b74242d96c5bb1d71783e786f0fe1d84843", size = 296806, upload-time = "2026-12-21T00:22:28.769Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ee/85/6b7b46ac7225e56a407ac3eae97ad3b3a84bdaaa6456b740e0509ff3bef5/rgsafemath-0.26.0.tar.gz", hash = "sha256:877f55f27ddab727ccd1b579370e58434fbc87bfd8e05c5dd910e44901921677", size = 1647675, upload-time = "2026-12-31T20:59:12.894Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/14/ff/0536a20ffb0d1ce2396a9452a66e842f937012fd22ca3828d247738b9256/rgsafemath-0.10.1-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:6cf04f06247bcb64cd97c3e04fbd78e09b0e70b37d6f091721ca55eca7e4d958", size = 810701, upload-time = "2026-12-21T00:22:19.439Z" },
-    { url = "https://files.pythonhosted.org/packages/7c/dd/fa032dac32c9d82824a3feb7ab86b7a31964198bd943e8e64d9c91f54ba7/rgsafemath-0.10.1-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:ec5e58464a66564394db7a9d1b1b600f97b0b1a4eda2e4ff4c8a8db29e911a8d", size = 700834, upload-time = "2026-12-21T00:22:21.13Z" },
-    { url = "https://files.pythonhosted.org/packages/94/90/bcdd8411cf05eb0c82fa1f17838adcb5c51886dacc11933cf19abd35b22f/rgsafemath-0.10.1-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:12be90b3d03b8fd724d7cbc5c6ca341d143eddaaaef06050fb889db2f8b10e84", size = 764826, upload-time = "2026-12-21T00:22:22.927Z" },
-    { url = "https://files.pythonhosted.org/packages/31/76/bbf4cc15bd54c5408e57af80fe0eb9727e2311bb52c1f4b2e9c7ac1cc9a9/rgsafemath-0.10.1-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:76b5af0f3c49e1ddf7d800df614db2b044ee128805e98b002fe4d302a02448c2", size = 878601, upload-time = "2026-12-21T00:22:24.955Z" },
-    { url = "https://files.pythonhosted.org/packages/9e/e1/8c938d349bfe9022262b718342c0b447b79248125cf79452bdd820406530/rgsafemath-0.10.1-cp310-abi3-win_amd64.whl", hash = "sha256:c685beacae2328d49bc3f988e144d189020bdba51f73df9b508f9cffbc796428", size = 703428, upload-time = "2026-12-21T00:22:27.28Z" },
+    { url = "https://files.pythonhosted.org/packages/91/8a/05dd2bddc084496b83f1a55594e5c24022d439023028f5953a3bdfdb96d1/rgsafemath-0.26.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:7821ddb207240ef6815404065f79614c30c7ea05146bed6f4c0d3112e5ba54cf", size = 3436942, upload-time = "2026-12-31T20:59:01.715Z" },
+    { url = "https://files.pythonhosted.org/packages/92/00/6b7d80a6cee413d750fff2b211fb100fe9845e917cd666d7e363571b81b7/rgsafemath-0.26.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:77f3791298ea54bb01f73b9c97941683a1cea3958e11aeb9fa3381666cb4835d", size = 1602772, upload-time = "2026-12-31T20:59:04.096Z" },
+    { url = "https://files.pythonhosted.org/packages/db/c6/5f7f1c43c5ea096e12f3a36354014c24c3cc245646a21cafbe0e3b95cc5a/rgsafemath-0.26.0-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:27abd85c4141c76f93482f897c5ed292a43c3ecbba3fa4827bc60eec0296197a", size = 1677441, upload-time = "2026-12-31T20:59:05.874Z" },
+    { url = "https://files.pythonhosted.org/packages/88/04/c02c7ea6b98e456d6d26b62c77c47fcd065fadc60855118452a7fd63e876/rgsafemath-0.26.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:5fced4676a33bf148abb8dcc8bc559de5553bd75ffe793e04c56808cb4c34c74", size = 2764343, upload-time = "2026-12-31T20:59:07.335Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/a2/853c2a693a503887a9d9ef2d090964fe4047748d32a4735be38258bd1d57/rgsafemath-0.26.0-cp310-abi3-win_amd64.whl", hash = "sha256:5d9c93d00dddf7e44c5401ddba66b25663e1099b327ace7ff09680592b29c69b", size = 3575524, upload-time = "2026-12-31T20:59:08.813Z" },
+    { url = "https://files.pythonhosted.org/packages/3d/da/51c11ac88b4c415bee1b22a9058a2b0997754002220f5ea06cf4cf692254/rgsafemath-0.26.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl", hash = "sha256:ead1030b4b0116cfd279173f6d59e541c849ae46ef2e6e44b24c8e7ae05813cd", size = 960456, upload-time = "2026-12-31T20:59:10.701Z" },
 ]
 
 [[package]]
