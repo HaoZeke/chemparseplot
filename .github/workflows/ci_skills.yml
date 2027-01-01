@@ -22,9 +22,9 @@ jobs:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: llms-full.txt matches the manual and the site map
-        run: python scripts/llms/build_llms.py --check
+        run: python scripts/manual/build_manual.py --check
       - name: Generator tests
-        run: python -m unittest discover -s scripts/llms -p "test_*.py" -v
+        run: python -m unittest discover -s scripts/manual -p "test_*.py" -v
       - name: Skill frontmatter, script references and links
         run: python scripts/skills/run_skills.py --no-run
       # plot and test give the scan plot matplotlib, cmcrameri, rgpycrumbs

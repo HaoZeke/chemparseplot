@@ -1,4 +1,4 @@
-# Input for scripts/llms/build_llms.py. It writes llms-full.txt at the
+# Input for scripts/manual/build_manual.py. It writes llms-full.txt at the
 # repository root: every page of the manual in toctree order but those
 # under [docs] full_exclude, which its header names, converted to
 # Markdown from the Org sources under docs/orgmode/ and the MyST pages

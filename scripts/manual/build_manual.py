@@ -9,7 +9,7 @@ docs.full_exclude is left out, and the header names it.
 
 The page list comes from the toctree directives of the docs index, so a
 page added to a toctree appears here on the next run. A page summary is
-taken, in order, from the [descriptions] table of llms.toml, from a
+taken, in order, from the [descriptions] table of manual.toml, from a
 description list on the index page, from a ``#+description:`` keyword,
 and from the first sentence of the page.
 
@@ -31,8 +31,8 @@ link in that file under the site address must then resolve to a page
 of the manual, or generation fails with exit status 2; pages the file
 does not link are printed as notes.
 
-    python scripts/llms/build_llms.py          # rewrite the outputs
-    python scripts/llms/build_llms.py --check  # exit 1 when one is stale
+    python scripts/manual/build_manual.py          # rewrite the outputs
+    python scripts/manual/build_manual.py --check  # exit 1 when one is stale
 
 Standard library only. Needs Python 3.11 or newer for tomllib.
 """
@@ -49,7 +49,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-CONFIG = HERE / "llms.toml"
+CONFIG = HERE / "manual.toml"
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 HEADING_CAP = 6
@@ -1818,7 +1818,7 @@ class Builder:
             out += [note.strip(), ""]
         return out
 
-    def llms_txt(self) -> str:
+    def render_index(self) -> str:
         sections: dict[str, list[str]] = {}
 
         def add(section: str, line: str) -> None:
@@ -1862,7 +1862,7 @@ class Builder:
             return []
         return [f"Left out of this file: {'; '.join(entries)}.", ""]
 
-    def llms_full(self) -> str:
+    def render_full(self) -> str:
         project = self.cfg["project"]
         out = self.header()
         note = project.get("full_note")
@@ -1907,7 +1907,7 @@ class Builder:
     def build(self) -> dict[str, str]:
         self.discover()
         self.describe()
-        render = {"index": self.llms_txt, "full": self.llms_full}
+        render = {"index": self.render_index, "full": self.render_full}
         return {rel: render[kind]() for kind, rel in self.outputs().items()}
 
     def guard(self, outputs: dict[str, str]) -> list[str]:
@@ -1962,7 +1962,7 @@ def main(argv: list[str] | None = None) -> int:
         for problem in problems:
             print(f"machine-local path: {problem}", file=sys.stderr)
         print(
-            "Fix the source page, or list it under docs.full_exclude in llms.toml.",
+            "Fix the source page, or list it under docs.full_exclude in manual.toml.",
             file=sys.stderr,
         )
         return 2
@@ -1981,7 +1981,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             "stale: "
             + ", ".join(stale)
-            + ". Regenerate with: python scripts/llms/build_llms.py",
+            + ". Regenerate with: python scripts/manual/build_manual.py",
             file=sys.stderr,
         )
         return 1

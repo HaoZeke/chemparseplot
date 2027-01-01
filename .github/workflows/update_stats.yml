@@ -23,7 +23,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Refresh the text manual, which carries the same table
-        run: python3 scripts/llms/build_llms.py
+        run: python3 scripts/manual/build_manual.py
 
       - name: Commit updated stats snapshot
         run: |
