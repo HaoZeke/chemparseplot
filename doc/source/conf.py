@@ -83,6 +83,7 @@ html_static_path = ["_static"]
 html_extra_path = [
     "404.html",
     "_headers",
+    "_routes.json",
     "llms.txt",
     "../../llms-full.txt",
     "robots.txt",
@@ -453,15 +454,22 @@ def _write_agent_skills(app, exception):
         encoding="utf-8",
     )
     (out_dir / ".well-known" / "security.txt").write_text(
-        "\n".join(
-            [
-                "Contact: mailto:rgoswami@ieee.org",
-                "Expires: 2027-12-31T23:59:59.000Z",
-                "Preferred-Languages: en",
-                f"Canonical: {base_url}/.well-known/security.txt",
-                "",
-            ]
-        ),
+        "-----BEGIN PGP SIGNED MESSAGE-----\n"
+        "Hash: SHA512\n"
+        "\n"
+        "Contact: mailto:rgoswami@ieee.org\n"
+        "Expires: 2027-12-31T23:59:59Z\n"
+        "Encryption: openpgp4fpr:74b1f67d8e43a94a755407689ccce36402cb49a6\n"
+        "Preferred-Languages: en\n"
+        "Canonical: https://chemparseplot.rgoswami.me/.well-known/security.txt\n"
+        "\n"
+        "-----BEGIN PGP SIGNATURE-----\n"
+        "\n"
+        "iHUEARYKAB0WIQTLWnIjE7Jxfx+YNxaG0nKo6W94UwUCazcYogAKCRCG0nKo6W94\n"
+        "U4U/AQDKxTFzEPdn30W0YFVQMjRCuqDth6v1Ri2iwhiGLp5e3wEAh224avbXBhj3\n"
+        "jAmC6GAN72q6yS68uAwIL+ho76RAEwo=\n"
+        "=0R7S\n"
+        "-----END PGP SIGNATURE-----\n",
         encoding="utf-8",
     )
 
