@@ -1,4 +1,4 @@
-#+TITLE: How-to: Create Publication NEB Figures
+#+TITLE: How-to: create publication nudged elastic band (NEB) figures
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
@@ -43,14 +43,14 @@ uvx --from 'rgpycrumbs>=1.18.1,<2' rgpycrumbs eon plt-neb \
   --contact-cutoff 1.32 --atlas-dir atlas
 #+end_src
 
-Open =atlas/index.html= offline. The print files are =atlas/plan.pdf=
+Open =atlas/index.html= offline to inspect both views from that database. The print files are =atlas/plan.pdf=
 and =atlas/height.pdf=. For the numbers behind the figure, compare
 =atlas/path.csv= with the field and variance in =atlas/field.npz=.
 The [[file:../tutorials/neb-corpus.org][five-site tutorial]] shows how to fit the same map in Python.
 
-* Structure Rendering
+* Structure rendering
 
-** Structure Strip (Gallery)
+** Structure strip (gallery)
 
 To place three structures below the energy profile, use
 =chemparseplot[plot,neb,compute]= and the same =cluster/readcon.db=.
@@ -87,8 +87,8 @@ fig.savefig("structures.pdf")
 
 The middle panel shows image 7 at 0.623 eV. A shared projection
 (~rotation="principal"~) keeps the camera still. A shared length scale
-(=uniform_scale=True=) means you can compare a distance across panels
-with a ruler. Leave it off to fit each structure to its own panel.
+(=uniform_scale=True=) preserves physical proportions across panels
+for direct comparison with a ruler. Leave it off to fit each structure to its own panel.
 
 #+begin_export rst
 .. figure:: /_figures/chemparseplot/structures-web.png
@@ -104,7 +104,7 @@ with a ruler. Leave it off to fit each structure to its own panel.
    the images uses the measured values.
 #+end_export
 
-** Inset Structure Annotation
+** Inset structure annotation
 
 To label a fourth image, add this block immediately before the
 =fig.savefig= call. The arrow and the inset use the same frame index.
@@ -120,7 +120,7 @@ plot_structure_inset(
 )
 #+end_src
 
-* 2D Landscape Surfaces
+* 2D landscape surfaces
 
 #+begin_export rst
 .. mermaid::
@@ -142,13 +142,13 @@ plot_structure_inset(
 #+end_export
 
 
-** Gradient-Enhanced Matern (Default)
+** Gradient-enhanced Gaussian process kernel (default)
 
-To customise the axes, read the same database and transform all
+To customise the plot coordinates, read the same database and transform all
 bands to a common pair of endpoints. The final band supplies the
 path drawn over the surface. Its colours use the same normalisation.
 This example uses a Matérn kernel. The map above uses an inverse
-multiquadric kernel. Both use the JAX backend in double precision.
+multiquadric (IMQ) kernel. Both use the numerical array library (JAX) backend in double precision.
 
 #+begin_src python
 import matplotlib.pyplot as plt
@@ -184,9 +184,9 @@ plot_landscape_path_overlay(
 fig.savefig("landscape.pdf")
 #+end_src
 
-** Gradient-Enhanced IMQ
+** Gradient-enhanced IMQ
 
-For very large NEB histories, =grad_imq= can switch to Nystrom approximation
+For large NEB histories, =grad_imq= can switch to Nystrom approximation
 above the suite threshold. Dense *single-ended* force-eval movies are a
 different problem: prefer opt-in thinning (below) rather than always thinning.
 
@@ -198,7 +198,7 @@ plot_landscape_surface(
 )
 #+end_src
 
-** Dense clouds: =SurfaceFitConfig= / =auto_thin= (default off)
+** Dense cloud thinning (default off)
 
 eOn ~write_movies~ can dump every force evaluation. On ~100+~ nearly collinear
 points, GradientIMQ may raise
@@ -222,10 +222,10 @@ plot_landscape_surface(
 # Equivalent kwargs: auto_thin=True, max_surface_points=64
 #+end_src
 
-When enabled, only the GP *training* set is subsampled (first/last + evenly
+When opt-in thinning is enabled, only the GP *training* set is subsampled (first/last + evenly
 spaced intermediates). Path scatter and viewport still use the full cloud.
 
-From the CLI suite, set the same keys in plot TOML (not CLI flags):
+From the CLI suite, set the same keys in Tom's Obvious, Minimal Language (TOML) plot config (not CLI flags):
 
 #+begin_src toml
 [shared]
@@ -233,7 +233,7 @@ auto_thin = true
 max_surface_points = 64
 #+end_src
 
-** Standard RMSD Axes (No Projection)
+** Standard root mean square deviation (RMSD) coordinates (no projection)
 
 Set =project_path=False= to plot in raw (RMSD-R, RMSD-P) coordinates:
 
@@ -246,7 +246,7 @@ ax.set_xlabel(r"RMSD from Reactant ($\AA$)")
 ax.set_ylabel(r"RMSD from Product ($\AA$)")
 #+end_src
 
-** Extra Points on the Surface
+** Extra points on the surface
 
 Plot additional structures (saddle points, local minima) on the landscape:
 
@@ -264,11 +264,11 @@ plot_landscape_surface(
 )
 #+end_src
 
-* 1D Energy Profiles
+* 1D energy profiles
 
 ** Which pair is closer at the barrier?
 
-In the Diels–Alder example one pair of carbon atoms is about
+In the Diels-Alder example one pair of carbon atoms is about
 0.60 Å closer than the other at the highest image. The two
 distances agree to within 0.001 Å in the product.
 
@@ -287,7 +287,7 @@ distances agree to within 0.001 Å in the product.
 
 Run both commands from the root of [[https://github.com/HaoZeke/rgpycrumbs/tree/c560e53a1b591058969cfce05354862e1c4ddb6f][the example checkout]].
 The [[https://github.com/HaoZeke/rgpycrumbs/blob/c560e53a1b591058969cfce05354862e1c4ddb6f/examples/neb/diels_alder.py][first script]] checks all four archived bands against the new
-readcon-db corpus. It measures both C–C distances in each
+readcon-db corpus. It measures both C-C distances in each
 geometry of the last band. The second command fits the surface
 to all 88 observations and writes =diels/atlas/index.html=.
 Use a new output directory for each run.
@@ -300,13 +300,13 @@ uvx --from 'rgpycrumbs==1.18.2' rgpycrumbs eon plt-neb \
   --atlas-dir diels/atlas
 #+end_src
 
-Open =diels/forming-bonds.pdf= alongside the energy map. Select
+From that output directory, open =diels/forming-bonds.pdf= alongside the energy map. Select
 image 14 in the viewer and compare the two gaps. The projected
 positions can be deceptive when one carbon sits behind another.
 
 ** Read the stored band in Python
 
-The input consists of four CON trajectories and the corresponding
+The input consists of four configuration (CON) trajectories and the corresponding
 tables of relative energies and parallel forces. The example above
 keeps the numbered bands together. See [[file:parse_eon_neb.org][the eOn reader guide]] for
 the conversion. With =chemparseplot[plot,neb,compute]= and SciPy
@@ -328,7 +328,7 @@ print(f"Band {last.band}, image {peak}, {rc[peak]:.3f} Å, {energy[peak]:.3f} eV
 Band 14, image 14, 3.720 Å, 0.788 eV
 #+end_example
 
-Band 14 is the optimisation step. Image 14 is the position along that
+In that stored corpus, Band 14 is the optimisation step and Image 14 is the position along that
 band. The two indices happen to coincide here. For a one-column
 profile use the journal preset.
 
@@ -367,8 +367,8 @@ Subtract one to index the coordinates in NumPy.
    The pictures share one viewing direction and one length scale.
 #+end_export
 
-[[https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/forming-bonds.csv][Download the measured distances]] or reproduce the figure with the
-following code. The numbers do not depend on how the renderer
+[[https://huggingface.co/datasets/HaoZeke/plot-docs/resolve/1ce3d5f2f6c937fc7a7cd9814471619f28945c2d/chemparseplot/diels-alder/forming-bonds.csv][Download the measured pair distances]] or reproduce the bond figure from those endpoint coordinates with the
+following code. The coordinate distances stay independent of how the renderer
 infers connectivity.
 
 #+begin_src python
@@ -412,15 +412,15 @@ fig.savefig("forming-bonds.pdf")
 fig.savefig("forming-bonds-web.png", dpi=180)
 #+end_src
 
-For a standalone labelled PNG see
+For a standalone labelled Portable Network Graphics (PNG) file see
 [[file:../reference/structure_render.org][Structure render]].
 
-** Hermite Spline (Default)
+** Hermite spline (default)
 
 Cubic Hermite interpolation uses the derivative of energy with respect
-to the coordinate on the horizontal axis. Here that derivative is the
+to the horizontal coordinate. Here that derivative is the
 negative parallel force. The example smooths the derivatives over five
-images. A missing force switches the curve to PCHIP. To compare the
+images. A missing force switches the curve to a piecewise cubic Hermite interpolating polynomial (PCHIP). To compare the
 effect on the barrier, [[file:create_energy_representation.org][withhold one image at a time]].
 
 #+begin_src python
@@ -447,7 +447,7 @@ ax.set_ylabel("Energy (eV)")
 save_figure(fig, "hermite.pdf")
 #+end_src
 
-** Standard Cubic Spline
+** Standard cubic spline
 
 Set =method= to ="spline"= for B-spline interpolation without force information:
 
@@ -459,10 +459,10 @@ plot_energy_path(
 )
 #+end_src
 
-** Eigenvalue Profile
+** Eigenvalue profile
 
 With the lowest eigenvalue of the Hessian at each image in =eigenvalues=,
-plot it against the same path length on a fresh axis.
+plot it against the same path length on a fresh panel.
 
 #+begin_src python
 from chemparseplot.plot.neb import plot_eigenvalue_path
@@ -478,9 +478,9 @@ plot_eigenvalue_path(
 )
 #+end_src
 
-* Theme System
+* Theme system
 
-** Built-in Themes
+** Built-in themes
 
 #+begin_src python
 from chemparseplot.plot.theme import get_theme, setup_global_theme
@@ -515,7 +515,7 @@ def profile(theme):
 light, dark = save_web_pair(profile, "plots/band", dpi=144)
 #+end_src
 
-The two files are =plots/band-web.png= and =plots/band-web-dark.png=.
+That profile export writes two image files, =plots/band-web.png= and =plots/band-web-dark.png=, for light and dark screens.
 Each call to =profile= gets a fresh figure. The export closes both figures
 and restores the plotting settings. On a web page the browser can choose
 the file that matches the reader's colour scheme.
@@ -533,14 +533,14 @@ the canvas and the labels. Both drawings use the same energy scale.
 =write_neb_atlas= writes both previews for the plan and relief views.
 The interactive page keeps the selected image when the colour scheme changes.
 
-** Custom Theme Overrides
+** Custom theme overrides
 
 #+begin_src python
 theme = get_theme("ruhi", font_size=14, facecolor="#f5f5f5")
 setup_global_theme(theme)
 #+end_src
 
-** Publication Preset
+** Publication preset
 
 Adds line width, spine removal, and DPI defaults on top of the base theme:
 
@@ -557,7 +557,7 @@ With =journal=, every size comes from the journal preset instead:
 setup_publication_theme(theme, journal="jctc")
 #+end_src
 
-** Per-Axis Theming
+** Per-axis theming
 
 #+begin_src python
 from chemparseplot.plot.theme import apply_axis_theme
@@ -565,9 +565,9 @@ from chemparseplot.plot.theme import apply_axis_theme
 apply_axis_theme(ax, theme)
 #+end_src
 
-* Journal Export
+* Journal export
 
-** Size for the Journal
+** Size for the journal
 
 =journal_figure= makes a figure exactly one or two journal columns wide, with lettering at the journal's text sizes.
 Journals are named by abbreviation (=jctc=, =jcim=, =jcp=, =cpc=, =pccp=) or by preset key, such as =acs=:
@@ -593,16 +593,16 @@ save_figure(fig, "figure.png")  # 1200 dpi for ACS
 
 [[file:journal_figures.org][How-to: Make Journal Figures]] lists the presets and the rest of the style.
 
-* Single-Ended Method Visualization
+* Single-ended visualization
 
-The same 2D reaction valley projection works for dimer/saddle search and minimization trajectories. The interpretation changes: =s= becomes optimization progress and =d= becomes lateral deviation.
+We apply our 2D reaction valley projection to dimer, saddle-search, and minimization trajectories. The projection computes progress =s= and lateral deviation =d= for each frame.
 
-** Dimer/Saddle Search Landscape
+** Dimer/saddle search landscape
 
 Requires eOn output with =write_movies=true= and a =climb= movie file.
 Metadata-rich full CON movies are treated as the canonical structured source;
 =climb.dat= remains available as a fallback/export table when the embedded
-metadata is incomplete. Provide the compiled IRA module for alignment.
+metadata is incomplete. Provide the compiled Iterative Rotations and Assignments (IRA) module for alignment.
 The parallel force here is a finite difference estimate along the projected
 arc of the movie. Treat it as an estimate when interpreting the surface.
 
@@ -638,7 +638,7 @@ plot_optimization_landscape(
 fig.savefig("saddle_landscape.pdf", dpi=300, bbox_inches="tight")
 #+end_src
 
-** Minimization Landscape
+** Minimization landscape
 
 #+begin_src python
 from chemparseplot.parse.eon.min_trajectory import load_min_trajectory
@@ -652,7 +652,7 @@ rmsd_a, rmsd_b = calculate_landscape_coords(
 # ... same pattern as above with plot_optimization_landscape
 #+end_src
 
-** Energy/Convergence Profiles
+** Energy/convergence profiles
 
 #+begin_src python
 from chemparseplot.plot.journal import get_preset
@@ -678,7 +678,7 @@ plot_single_ended_convergence(
 )
 #+end_src
 
-** OCI-NEB/RONEB: MMF Peak Overlay
+** Minimum-mode following (MMF) peak overlay
 
 When OCI-NEB produces =peak{NN}_pos.con= files, overlay them on the landscape.
 If a metadata-rich =climb= / =climb.con= refinement movie is also present in the
@@ -694,7 +694,7 @@ plot_mmf_peaks_overlay(
 )
 #+end_src
 
-** CLI Shortcuts
+** CLI shortcuts
 
 #+begin_src shell
 # Saddle search landscape
@@ -707,10 +707,10 @@ rgpycrumbs eon plt-min --job-dir min_job/ --plot-type profile
 rgpycrumbs eon plt-neb --mmf-peaks --peak-dir . --plot-type landscape
 #+end_src
 
-* See Also
+* See also
 
-- [[file:journal_figures.org][How-to: Make Journal Figures]]
-- [[file:parse_eon_neb.org][How-to: Parse eOn NEB Calculations]]
-- [[file:parse_orca_neb.org][How-to: Parse ORCA NEB Calculations]]
-- [[file:../reference/plotting_api.org][Plotting API Reference]]
-- [[file:../explanation/neb_parsing_design.org][NEB Parsing Design]]
+- [[file:journal_figures.org][How-to: make journal figures]]
+- [[file:parse_eon_neb.org][How-to: parse eOn NEB calculations]]
+- [[file:parse_orca_neb.org][How-to: parse quantum chemistry program (ORCA) NEB calculations]]
+- [[file:../reference/plotting_api.org][Plotting API reference]]
+- [[file:../explanation/neb_parsing_design.org][NEB parsing design]]

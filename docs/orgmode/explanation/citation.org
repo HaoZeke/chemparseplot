@@ -1,4 +1,4 @@
-#+TITLE: How to Cite chemparseplot
+#+TITLE: How to cite chemparseplot
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
@@ -6,24 +6,24 @@
 * Cite the software
 
 Record the release and the command or function that produced the result.
-Rohit Goswami's [[https://doi.org/10.5281/zenodo.18529752][chemparseplot software record]] covers all releases.
-The repository supplies a [[https://github.com/HaoZeke/chemparseplot/blob/main/CITATION.cff][machine-readable citation]].
+Rohit Goswami's [[https://doi.org/10.5281/zenodo.18529752][record for chemparseplot]] covers all releases.
+The repository supplies a [[https://github.com/HaoZeke/chemparseplot/blob/main/CITATION.cff][Citation File Format (CFF) metadata file]].
 If the workflow also uses rgpycrumbs, include
-[[https://doi.org/10.5281/zenodo.18529798][its software record]].
+[[https://doi.org/10.5281/zenodo.18529798][its own software record]].
 
-For a figure, report the energy reference, units and interpolation method.
+Each record belongs beside the metadata for the figure: report the energy reference, units and interpolation method.
 The following papers describe specific parts of a workflow. Choose the
 ones that apply to the calculation and its analysis.
 
 ** Reaction paths
 
-- For a path drawn in terms of its distances from both endpoints, cite
+- For a path drawn in terms of root mean square deviation (RMSD) distances from both endpoints, cite
   R. Goswami, [[https://doi.org/10.1016/j.mex.2026.103851][Two-Dimensional RMSD Projections for Reaction Path Visualization and Validation]] (/MethodsX/, 2026).
-  The rotation separates reaction progress from departure along the
-  perpendicular axis.
+  The rotation separates progress along the reaction from departure along the
+  perpendicular coordinate.
 - For a climbing image refined with Hessian information, cite
-  R. Goswami and coauthors, [[https://doi.org/10.3389/fchem.2026.1807063][Enhanced Climbing Image Nudged Elastic Band Method with Hessian Eigenmode Alignment]] (/Frontiers in Chemistry/, 2026).
-  Parsing the output of an ordinary band alone does not imply this refinement.
+  R. Goswami and coauthors on [[https://doi.org/10.3389/fchem.2026.1807063][enhanced climbing-image nudged elastic band (NEB) methods with Hessian eigenmode alignment]] (/Frontiers in Chemistry/, 2026).
+  Ordinary band output is parsed independently of that refinement.
 
 ** Gaussian processes
 
@@ -35,23 +35,23 @@ ones that apply to the calculation and its analysis.
 ** Comparing algorithms
 
 For a hierarchical analysis of performance across test problems, cite
-R. Goswami, [[https://doi.org/10.1063/5.0283639][Bayesian Hierarchical Models for Quantitative Estimates for Performance Metrics Applied to Saddle Search Algorithms]] (/AIP Advances/, 2025).
+R. Goswami, [[https://doi.org/10.1063/5.0283639][Bayesian Hierarchical Models for Quantitative Estimates for Performance Metrics Applied to Saddle Search Algorithms]] (/American Institute of Physics (AIP) Advances/, 2025).
 Keep the number of force evaluations separate from the number of iterations.
 
 ** Simulation and data formats
 
-- For ORCA, follow the [[https://www.faccts.de/docs/orca/5.0/tutorials/first_steps/howtocite.html][citation instructions]] for the version and methods
+- For the quantum chemistry program (ORCA), follow the [[https://www.faccts.de/docs/orca/5.0/tutorials/first_steps/howtocite.html][citation instructions]] for the version and methods
   used. For ORCA 5, see [[https://doi.org/10.1002/wcms.1606][F. Neese's software update]] (2022).
-- For eOn, see S. T. Chill and coauthors,
-  [[https://doi.org/10.1088/0965-0393/22/5/055002][EON software for long time simulations of atomic scale systems]] (2014),
+- For eOn, see S. T. Chill and coauthors on
+  [[https://doi.org/10.1088/0965-0393/22/5/055002][eOn software for long time simulations of atomic scale systems]] (2014),
   and the [[https://github.com/TheochemUI/eOn][references for the selected method]].
 - For atomistic models or tensors exchanged through Metatomic and Metatensor,
-  see F. Bigi and coauthors, [[https://doi.org/10.1063/5.0304911][Metatensor and Metatomic: Foundational Libraries for Interoperable Atomistic Machine Learning]] (/The Journal of Chemical Physics/, 2026).
+  see F. Bigi and coauthors on [[https://doi.org/10.1063/5.0304911][the Metatensor and Metatomic libraries for interoperable atomistic machine learning]] (/The Journal of Chemical Physics/, 2026).
 
 ** Export the references for a figure
 
 For the [[file:../howto/create_neb_figures.org][two-dimensional path]], search for =RMSD= to find the projection
-paper. Search for =climbing= to find the band method. Select the papers
+paper. Filter by =climbing= to locate the band method. Select the papers
 that apply to the calculation and export their BibTeX alongside the
 software record. The [[https://ookcite.turtletech.us/shared/vHUlEf95XzN2][eOn collection]] also opens separately.
 
@@ -69,8 +69,8 @@ software record. The [[https://ookcite.turtletech.us/shared/vHUlEf95XzN2][eOn co
    :collapsed: true
 #+end_export
 
-** See Also
+** See also
 
-- [[file:../reference/index.org][Reference Documentation]]
+- [[file:../reference/index.org][Reference documentation]]
 - [[file:../tutorials/index.org][Tutorials]]
-- [[file:../explanation/orca_neb_design.org][ORCA NEB Design]]
+- [[file:../explanation/orca_neb_design.org][ORCA NEB design]]

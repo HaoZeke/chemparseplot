@@ -4,9 +4,9 @@
 
 * Can the curve recover the highest image?
 
-In this [[https://github.com/HaoZeke/rgpycrumbs/tree/de87b87a6d6781fd59cb842ef33adf2fa7c98a9e/docs/orgmode/tutorials/data/diels_alder][Diels–Alder band]], image 14 has the highest measured
+In this [[https://github.com/HaoZeke/rgpycrumbs/tree/de87b87a6d6781fd59cb842ef33adf2fa7c98a9e/docs/orgmode/tutorials/data/diels_alder][Diels-Alder band]], image 14 has the highest measured
 energy, 0.788 eV above the reactant. Leave it out. A shape-preserving
-cubic fit falls short by 218 meV. Giving the cubic the slopes from
+cubic fit underestimates the peak by 218 meV. Giving the cubic the slopes from
 the neighbouring forces cuts that shortfall to 78 meV.
 
 #+begin_export rst
@@ -43,7 +43,7 @@ geometries, distances and endpoints remain available throughout.
 
 These errors describe one path with one choice of parameters. The
 two representations answer different questions. Along a known band
-the order of the images is valuable information. A plane also lets us
+the order of the images provides strong information. A plane also lets us
 compare different paths between the same endpoints.
 
 ** Draw the plane
@@ -83,12 +83,12 @@ r, p = native_rmsd(band, (band[0], band[-1]))
 image, length, energy, force = np.loadtxt(data / "neb_014.dat", skiprows=1, unpack=True)
 #+end_src
 
-The distance travelled on a projection can differ from the length
+For the gradient fit, the distance travelled on a projection can differ from the length
 of the molecular path. Supply the original cumulative lengths to
 =from_path_forces=. The following check verifies that taking the
 dot product of the gradient with the projected tangent recovers
-the negative parallel force. The path alone cannot determine a force
-normal to that tangent.
+the negative parallel force. The path alone leaves any force
+normal to that tangent unconstrained.
 
 #+begin_src python
 from chemparseplot.parse.representation import from_path_forces
@@ -105,7 +105,7 @@ fig.savefig("energy.png", dpi=170, bbox_inches="tight")
 print(field.method, np.max(abs(field.residuals)))
 #+end_src
 
-The maximum absolute residual is zero. IDW reproduces a measurement
+In that projection check, the maximum absolute residual is zero. IDW reproduces a measurement
 at a distinct site exactly. The missing-image experiment measures
 the cost of estimating an energy at a site excluded from the fit.
 

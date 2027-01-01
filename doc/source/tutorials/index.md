@@ -22,18 +22,18 @@ print(len(report.bonds), report.census)
 90 {5: 12, 6: 20}
 ```
 
-Each edge belongs to two faces. Counting the edges around the faces
-gives 12 × 5 + 20 × 6 = 180, twice the number of bonds.
+Each bond edge in the 60-atom cage belongs to two ring faces. Counting the edges around the faces
+gives 12 * 5 + 20 * 6 = 180, twice the number of bonds.
 The [plate source](https://github.com/HaoZeke/rgpycrumbs/tree/main/examples/plot_atlas)
 uses the returned ring indices to draw the polygons.
 
 ## Follow the energy
 
-- [Read an ORCA geometry scan](orca/geomscan.md) and check which units the output carries.
+- [Read a quantum chemistry program (ORCA) geometry scan](orca/geomscan.md) and check which units the output carries.
 - [Inspect an ethane saddle search](eon/saddle.md) and compare the endpoint barrier with the optimization history.
 - [Set a band to journal width](journal_figure.rst) and check the size of the exported PDF.
 
-![The profile of a Diels–Alder reaction and its two forming bonds](/_figures/atlas/reaction-web.png)
+![The profile of a Diels-Alder reaction and its two forming bonds](/_figures/atlas/reaction-web.png)
 
 ## Work with a grid
 

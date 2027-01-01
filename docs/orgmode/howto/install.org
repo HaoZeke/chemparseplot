@@ -1,4 +1,4 @@
-#+TITLE: Installation Guide
+#+TITLE: Installation guide
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+OPTIONS: toc:nil num:nil ^:nil
 
@@ -12,8 +12,8 @@ rgpycrumbs, ASE and SciPy.
 uv add 'chemparseplot[plot,neb,compute]'
 #+end_src
 
-For a single script, run the [[file:../tutorials/orca_neb.org][seven-image example]] in a file called
-=band.py=. The following command also works outside a project.
+For a single script outside a uv project, run the [[file:../tutorials/orca_neb.org][seven-image example]] in a file called
+=band.py= with the same plotting and band extras.
 
 #+begin_src bash
 uv run --no-project --with 'chemparseplot[plot,neb,compute]' band.py
@@ -28,8 +28,8 @@ uv run --no-project --with 'chemparseplot[plot,neb,compute]' band.py
    energies. Select the figure for the vector PDF.
 #+end_export
 
-The example writes =orca-images.pdf= and =orca-images.png=. It needs
-no ORCA executable. For an example that calculates its own energies,
+The seven-image script in =band.py= writes =orca-images.pdf= and =orca-images.png= using those same extras. It needs
+no quantum chemistry program (ORCA) executable. For an example that calculates its own energies,
 [[file:../tutorials/journal_figure.org][move a gold atom across aluminium]].
 
 ** Other environments
@@ -50,14 +50,14 @@ pixi add --pypi 'chemparseplot[plot,neb,compute]'
 |-----------------+-------+------------------|
 | Text tables | Base package | Numerical arrays and quantities with units |
 | Profiles | =plot= | Matplotlib and scientific colour maps |
-| NEB bands | =neb= | ASE, h5py, Polars, readcon and readcon-db |
+| Nudged elastic band (NEB) bands | =neb= | ASE, h5py, Polars, readcon and readcon-db |
 | Optional computations | =compute= | rgpycrumbs, ASE and SciPy |
-| ORCA property table | =opi= | The ORCA Python Interface |
+| ORCA property table | =opi= | The ORCA Python Interface (OPI) |
 | Ring tracks | =rings= | d-SEAMS bindings and xyzrender |
 | Structure strips | =xyzrender= | Molecular images in the xyzrender styles |
 
-Install =chemparseplot[all]= for the combined extras. JAX is needed
-for gradient kernels. A compiled IRA module is required for operations
+Install =chemparseplot[all]= for the combined extras. The numerical array library (JAX) is needed
+for gradient kernels. A compiled Iterative Rotations and Assignments (IRA) module is required for operations
 that match atoms across structures. The sphere renderer can draw
 orthographic views without a separate graphics program.
 
@@ -66,7 +66,7 @@ in an ORCA 6.1 workflow request =orca-pi>=2,<3= alongside the OPI extra.
 
 ** Run a script from a saddle search archive
 
-The [[https://github.com/TheochemUI/otgpd_repro][OTGPD]] and [[https://github.com/TheochemUI/gpr_sella_repro][GPR and Sella]] calculations use the import paths below.
+Two archived repositories use the import paths below: the [[https://github.com/TheochemUI/otgpd_repro][optimal-transport Gaussian process dimer (OTGPD)]] study and the [[https://github.com/TheochemUI/gpr_sella_repro][Gaussian process regression (GPR) and Sella]] study.
 For the structure and spline calculations install =chemparseplot[compute]=.
 The plotting examples also use =plot=. For IRA matching, add =ira= from
 conda-forge to the environment that runs the comparison.
@@ -83,7 +83,7 @@ the IRA search factor. For =is_ira_pair= it sets the Hausdorff distance
 cutoff, in the units of the input coordinates. Use the keyword arguments
 =k_factor= and =hd_tol= to distinguish them.
 
-Try a hydrogen molecule and an isolated helium atom. The closest atoms
+To test those coordinate distances, try a hydrogen molecule and an isolated helium atom. The closest atoms
 are 3.4 Å apart. The two fragment centres are 3.7 Å apart.
 
 #+begin_src python
@@ -99,7 +99,7 @@ print(fragments, centres[0, 1], pairs[0][0])
 [[0, 1], [2]] 3.7 3.4
 #+end_example
 
-The archived spline draws 100 points by default. For the same grid in
+The archived spline helper draws 100 points by default for those fragment distances. For the same grid in
 a new plot, pass ~num=100~ to =rgpycrumbs.interpolation.spline_interp=.
 The [[file:../tutorials/neb-corpus.org][five-site example]] shows how to keep measured images distinct from
 the fitted surface.
@@ -111,7 +111,7 @@ uv run python -c "from chemparseplot.parse.orca.neb import parse_orca_neb"
 uv run python -c "from chemparseplot.plot.neb import plot_neb_profile"
 #+end_src
 
-A successful import returns silently. If Python cannot locate a package,
+A successful import exits with status zero. If Python fails to find a package,
 check =sys.executable= in the interpreter that runs the script and
 install into that environment.
 

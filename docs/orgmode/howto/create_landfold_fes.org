@@ -1,4 +1,4 @@
-#+TITLE: How-to: Draw a landfold FES
+#+TITLE: How-to: draw a landfold free energy surface (FES)
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+OPTIONS: toc:nil num:nil ^:nil
 
@@ -29,7 +29,7 @@ landfold fes --input out/ts.proj --nx 80 --ny 80 --kt 0.168 \
     --csv-metadata --csv out/fes.csv
 #+end_src
 
-The file records the coordinates, inverted occupancy and density of
+The histogram step writes =out/fes.csv= with the coordinates, inverted occupancy and density of
 each cell. The parser reads the thermal energy of 0.168 in reduced
 units from the header. Keep the four-column table to retain the
 information needed for the marginal distributions.
@@ -51,13 +51,13 @@ This example interpolates that quantity with inverse-square distance
 weights. A circle marks each retained cell. Only 300 of the cells
 enter the fit, chosen by farthest-point sampling.
 
-Several cells on a regular grid can be equally far from the selected
+Multiple cells on a regular grid can be equally far from the selected
 sites. To break these ties consistently, the sampler counts the
 intervening columns and rows and multiplies by their physical widths.
 For example, a displacement of three columns and four rows in a grid
 of square cells spans five cell widths. Ties go to the first cell in
-row order. The fit itself uses the supplied coordinates. On a
-nonuniform grid the sampler also uses the supplied coordinates.
+row order. The fit itself uses the supplied coordinates, and on a
+nonuniform grid the sampler relies on those coordinates directly.
 
 #+begin_export rst
 .. figure:: /_figures/rgpycrumbs/gallery/density.png
@@ -70,7 +70,7 @@ nonuniform grid the sampler also uses the supplied coordinates.
 #+end_export
 
 Continue with the same =grid=. This part uses =chemparseplot[plot,neb]=,
-SciPy and the IDW implementation in rgpycrumbs.
+SciPy and the inverse distance weighting (IDW) implementation in rgpycrumbs.
 
 #+begin_src python
 import numpy as np
@@ -96,12 +96,12 @@ sampling weights.
 
 ** Where does the map extrapolate?
 
-The two axes also locate the reference structures. The example writes
+The two coordinates also locate the reference structures. The example writes
 them to =out/allrefs.proj= in the same order as =out/allrefs.cv=. The
 first row is the face-centred cubic cluster and the second is the
 icosahedral minimum. Both were projected independently of the density.
 
-Keep =grid= from the first plot. Fit an inverse multiquadric Gaussian
+Using that same density =grid= from the first plot, fit an inverse multiquadric Gaussian
 process and ask for the arrays behind the figure. The script uses
 the 300 representative cells for the fit and evaluates the residuals
 at every occupied cell.
@@ -125,7 +125,7 @@ print(fit.method, fit.values.shape, len(fit.residuals))
 imq (150, 150) 1208
 #+end_example
 
-The grid contains occupied cells with no neighbour along one axis.
+The grid contains occupied cells with no neighbour along one direction.
 A gradient fit would need both slopes there. The reported method
 =imq= fits the values alone, keeping these cells in the sample.
 
@@ -188,8 +188,8 @@ print(native.metadata["provenance"]["input_digest"] == f"sha256:{digest}")
 True
 #+end_example
 
-Pass =native= to either plot in place of =grid=. The four arrays
-agree with the CSV at its printed precision. The in-memory result
+Pass =native= to either plot in place of =grid=. We find that the four arrays
+agree with the CSV at its printed precision, and the in-memory result
 retains the full precision of the bin centres, cost and density.
 
 ** Choose the field

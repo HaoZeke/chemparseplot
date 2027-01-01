@@ -1,11 +1,11 @@
-#+TITLE: Plotting API Reference
+#+TITLE: Plotting API reference
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil ^:nil
 
 * Module: =chemparseplot.plot.neb=
 
-** Data Structures
+** Data structures
 
 *** =InsetImagePos=
 
@@ -26,7 +26,7 @@ Dataclass for Savitzky-Golay smoothing of NEB force profiles.
 | =window_length= | =int= | =5= | Savitzky-Golay window length |
 | =polyorder= | =int= | =2= | Polynomial order |
 
-** 1D Profile Functions
+** 1D profile functions
 
 *** =plot_energy_path=
 
@@ -44,8 +44,8 @@ Plots a 1D energy profile with optional Hermite spline interpolation.
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =ax= | =matplotlib.axes.Axes= | - | Target axes |
-| =rc= | =np.ndarray= | - | Reaction coordinate (RMSD or image index) |
+| =ax= | =matplotlib.axes.Axes= | - | Target Matplotlib panel |
+| =rc= | =np.ndarray= | - | Reaction coordinate (root mean square deviation (RMSD) or image index) |
 | =energy= | =np.ndarray= | - | Energy values |
 | =f_para= | =np.ndarray= | - | Parallel force component |
 | =color= | =str= | - | Line and marker color |
@@ -61,7 +61,7 @@ Plots a 1D energy profile with optional Hermite spline interpolation.
 
 **** Notes
 
-- =hermite=: CubicHermiteSpline using Savitzky-Golay smoothed force derivatives. Missing force information selects PCHIP.
+- =hermite=: CubicHermiteSpline using Savitzky-Golay smoothed force derivatives. Missing force information selects Piecewise Cubic Hermite Interpolating Polynomial (PCHIP).
 - =spline=: Standard B-spline via =splrep/splev= (cubic, k=3). Does not use force information.
 - =none=: markers joined by straight segments.
 - Normalizes reaction coordinate to [0, 1] before fitting, then maps back.
@@ -136,7 +136,7 @@ Plots a 1D eigenvalue profile with cubic spline interpolation.
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =ax= | =matplotlib.axes.Axes= | - | Target axes |
+| =ax= | =matplotlib.axes.Axes= | - | Target Matplotlib panel |
 | =rc= | =np.ndarray= | - | Reaction coordinate |
 | =eigenvalue= | =np.ndarray= | - | Eigenvalue array |
 | =color= | =str= | - | Line and marker color |
@@ -149,7 +149,7 @@ Plots a 1D eigenvalue profile with cubic spline interpolation.
 - Adds a horizontal dashed line at eigenvalue = 0
 - Uses square markers (="s"=)
 
-** Energy representation (MethodsX)
+** Energy representation (2D metric plane)
 
 *** =chemparseplot.plot.representation.plot_energy(rep, ...)=
 
@@ -165,14 +165,14 @@ plot_energy(
 
 Pass =return_surface=True= for the pair of figure and fitted surface.
 The signed residuals compare predictions at every observation with its
-input value. [[file:../howto/create_energy_representation.org][The Diels–Alder example]] compares those residuals
+input value. [[file:../howto/create_energy_representation.org][The Diels-Alder example]] compares those residuals
 with an error measured by withholding a complete image.
 
-Potential energy on a metric 2D plane. =rep= is
+The fitted surface models potential energy on a metric 2D plane. =rep= is
 =chemparseplot.energy.v1= / =EnergyRepresentation=: =(x, y, energy)=
 plus optional =f_para= (synthetic path-tangent gradients, Savitzky-Golay
-on the coordinates) or explicit =(grad_x, grad_y)=. Occupancy FES
-results are rejected.
+on the coordinates) or explicit =(grad_x, grad_y)=. Occupancy free-energy surface (FES)
+tables are rejected.
 
 ~frame="rmsd"~ rotates =(r, p)= to =(s, d)= (=project_path= true).
 ~frame="landfold"~ or ="progress"= keeps the given plane. Default
@@ -194,7 +194,7 @@ rgpycrumbs landfold plot-energy --input cloud.energy.csv \
 
 Draw a landfold free-energy surface on the same GP landscape stack
 as NEB (=plot_landscape_surface= / =rgpycrumbs.surfaces=). The fit
-target is the observation cloud, not a clipped histogram of =F=.
+targets the observation cloud directly rather than a clipped histogram of =F=.
 
 - ~on="density"~ (default): unclipped =z = -kT ln(rho/rhomax)= on
   occupied bins
@@ -259,11 +259,11 @@ rgpycrumbs landfold plot-fes --input fes.csv --output fes.png \
     --kt 0.168 --fmax 2 --method grad_imq
 #+end_src
 
-** 2D Landscape Functions
+** 2D landscape functions
 
 *** =plot_landscape_surface(...)=
 
-Plots a 2D landscape surface using gradient-enhanced GP/RBF interpolation.
+Plots a 2D landscape surface using gradient-enhanced GP or radial basis function (RBF) interpolation.
 
 Use =fade_distance_above= to limit how far the field extends from observations.
 =evaluate_observations=True= also evaluates the fit at the original sites.
@@ -286,7 +286,7 @@ plot_landscape_surface(
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =ax= | =matplotlib.axes.Axes= | - | Target axes |
+| =ax= | =matplotlib.axes.Axes= | - | Target Matplotlib panel |
 | =rmsd_r= | =np.ndarray= | - | RMSD from reactant |
 | =rmsd_p= | =np.ndarray= | - | RMSD from product |
 | =grad_r= | =np.ndarray= | - | Synthetic gradient (R direction) |
@@ -303,14 +303,14 @@ plot_landscape_surface(
 | =n_inducing= | =int= or =None= | =None= | Inducing points for Nystrom approximation |
 | =auto_thin= | =bool= | =False= | Opt-in: subsample dense clouds for the *fit* only |
 | =max_surface_points= | =int= | =64= | Cap when =auto_thin= is true |
-| =surface_fit= | =SurfaceFitConfig= / mapping / =None= | =None= | TOML-friendly config; overrides the two keys above when set |
+| =surface_fit= | =SurfaceFitConfig= / mapping / =None= | =None= | Config object matching =.toml= keys; overrides the two keys above when set |
 | =show_variance_contours= | =bool= | =True= | Draw the dashed predictive-variance contours |
 | =fade_distance_above= | =float= or =None= | =None= | Fade cells farther than this distance from every observation |
 
-**** =SurfaceFitConfig= (v1.9.10+)
+**** Surface fit configuration (=SurfaceFitConfig=)
 
 Prefer a small config object over growing kwargs. Key names match rgpycrumbs
-eOn plot TOML (~auto_thin~, ~max_surface_points~):
+eOn =.toml= plot configuration (~auto_thin~, ~max_surface_points~):
 
 #+begin_src python
 from chemparseplot.plot.neb import SurfaceFitConfig, plot_landscape_surface
@@ -328,9 +328,9 @@ plot_landscape_surface(
 The default keeps all observations. Set =optimize=False= to hold kernel
 parameters fixed. Set =smoothing= for the diagonal regularisation.
 
-**** Interpolation Methods
+**** Surface kernels
 
-| Method | Description |
+| Kernel | Description |
 |--------+-------------|
 | ="grad_matern"= | Gradient-enhanced Matern kernel (default) |
 | ="grad_imq"= | Gradient-enhanced Inverse MultiQuadric |
@@ -356,7 +356,7 @@ Overlays a colored NEB path line on the landscape surface.
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =ax= | =matplotlib.axes.Axes= | - | Target axes |
+| =ax= | =matplotlib.axes.Axes= | - | Target Matplotlib panel |
 | =r= | =np.ndarray= | - | RMSD from reactant (path images) |
 | =p= | =np.ndarray= | - | RMSD from product (path images) |
 | =z= | =np.ndarray= | - | Energy coloring values |
@@ -366,7 +366,7 @@ Overlays a colored NEB path line on the landscape surface.
 
 **** Returns
 
-=matplotlib.colorbar.Colorbar= -- The created colorbar instance.
+=matplotlib.colorbar.Colorbar=: the created colorbar instance.
 
 **** Notes
 
@@ -374,11 +374,11 @@ Overlays a colored NEB path line on the landscape surface.
 - Scatter points with black edge at each image position
 - Creates and returns a colorbar
 
-** Structure Rendering Functions
+** Structure rendering functions
 
 *** =render_structure_to_image(atoms, zoom, rotation)=
 
-Renders an ASE Atoms object to a numpy RGBA image array using ASE's built-in PNG writer.
+Renders an ASE Atoms object to a numpy red green blue alpha (RGBA) image array using ASE's built-in Portable Network Graphics (PNG) writer.
 
 **** Parameters
 
@@ -390,7 +390,7 @@ Renders an ASE Atoms object to a numpy RGBA image array using ASE's built-in PNG
 
 **** Returns
 
-=np.ndarray= -- RGBA image array with shape =(H, W, 4)= and float dtype.
+=np.ndarray=: RGBA image array with shape =(H, W, 4)= and float dtype.
 
 *** =plot_structure_strip=
 
@@ -412,7 +412,7 @@ Renders a horizontal gallery of atomic structures.
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =ax= | =matplotlib.axes.Axes= | - | Target axes (turned off) |
+| =ax= | =matplotlib.axes.Axes= | - | Target Matplotlib panel (turned off) |
 | =atoms_list= | =list[Atoms]= or =list[StructurePlacement]= | - | Structures to render, or typed strip entries |
 | =labels= | =list[str]= or =None= | =None= | Labels below each image; inferred from =StructurePlacement= entries when omitted |
 | =zoom= | =float= | =0.3= | Image zoom level |
@@ -420,7 +420,7 @@ Renders a horizontal gallery of atomic structures.
 | =theme_color= | =str= | ="black"= | Label text color |
 | =max_cols= | =int= | =6= | Maximum columns before wrapping |
 | =renderer= | =str= or =None= | =None= | Use xyzrender if available, otherwise spheres |
-| =label_ax= | =matplotlib.axes.Axes= or =None= | =None= | Optional caption-only axis aligned with the structure gallery |
+| =label_ax= | =matplotlib.axes.Axes= or =None= | =None= | Optional caption-only panel aligned with the structure gallery |
 | =label_fontsize= | =float= or =None= | =None= | Caption size in points; =None= keeps the adaptive size |
 | =label_padding_px= | =float= | =3.0= | Inset in pixels from the bottom of the row; ignored when =label_ax= is set |
 
@@ -430,7 +430,7 @@ Renders a horizontal gallery of atomic structures.
 - Multi-row layout with =max_cols= wrapping
 - Use ~renderer="spheres"~ for the built-in renderer. The xyzrender backend is available with =chemparseplot[xyzrender]=.
 - =StructurePlacement= lets callers pass a typed strip payload instead of parallel =atoms_list= / =labels= lists
-- Supplying =label_ax= keeps captions out of the structure-image axis and uses matching normalized row and column positions
+- Supplying =label_ax= keeps captions out of the structure-image panel and uses matching normalized row and column positions
 
 *** =plot_structure_inset=
 
@@ -448,12 +448,12 @@ Plots a single structure as an annotation inset with an arrow.
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =ax= | =matplotlib.axes.Axes= | - | Target axes |
+| =ax= | =matplotlib.axes.Axes= | - | Target Matplotlib panel |
 | =atoms= | =ase.Atoms= | - | Structure to render |
 | =x= | =float= | - | Data x coordinate for arrow target |
 | =y= | =float= | - | Data y coordinate for arrow target |
 | =xybox= | =tuple= | - | Offset in points for image placement |
-| =rad= | =float= | - | Arrow curvature (=arc3,rad=...=) |
+| =rad= | =float= | - | Arrow curvature (=arc3,rad=0.2=) |
 | =zoom= | =float= | =0.4= | Image zoom level |
 | =rotation= | =str= | ="0x,90y,0z"= | ASE rotation string |
 | =arrow_props= | =dict= or =None= | =None= | Override default arrow properties |
@@ -464,7 +464,7 @@ Plots a single structure as an annotation inset with an arrow.
 - Default arrow style: Fancy with =head_length=0.4=, =head_width=0.4=, =tail_width=0.1=
 - Image zorder set to 80 (above most plot elements)
 
-** OCI-NEB/RONEB Functions
+** OCI-NEB overlay functions
 
 *** =plot_mmf_peaks_overlay=
 
@@ -475,13 +475,13 @@ plot_mmf_peaks_overlay(
 )
 #+end_example
 
-Overlays MMF (mode-following) refinement peak positions on the landscape. Used for OCI-NEB/RONEB to show where dimer refinement was applied.
+Overlays mode-following (MMF) refinement peak positions on the landscape. Used for OCI-NEB workflows to show where dimer refinement was applied.
 
 **** Parameters
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =ax= | =matplotlib.axes.Axes= | - | Target axes (same as landscape) |
+| =ax= | =matplotlib.axes.Axes= | - | Target Matplotlib panel (same as landscape) |
 | =peak_rmsd_r= | =np.ndarray= | - | RMSD-R coordinates of peak structures |
 | =peak_rmsd_p= | =np.ndarray= | - | RMSD-P coordinates of peak structures |
 | =peak_energies= | =np.ndarray= | - | Energy at each peak |
@@ -501,17 +501,17 @@ Shows NEB band evolution across optimization iterations with fading older bands.
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =ax= | =matplotlib.axes.Axes= | - | Target axes |
+| =ax= | =matplotlib.axes.Axes= | - | Target Matplotlib panel |
 | =step_rmsd_r_list= | =list[np.ndarray]= | - | RMSD-R arrays per NEB iteration |
 | =step_rmsd_p_list= | =list[np.ndarray]= | - | RMSD-P arrays per NEB iteration |
 | =project_path= | =bool= | =True= | Apply reaction valley projection |
 | =cmap= | =str= or =None= | =None= | Colormap for band fading; when =None=, the entries of =ruhi_seq= that reach 3:1 on the panel background, light to dark |
 
-** High-Level ORCA Functions
+** Convenience wrappers for ORCA
 
 *** =plot_orca_neb_profile(neb_data, output, *, width=7.0, height=5.0, dpi=200)=
 
-Simple ORCA NEB energy profile. Plots image index vs energy with labeled reactant, product, and saddle.
+Simple energy profile for the quantum chemistry program (ORCA). Plots image index against energy with labeled reactant, product, and saddle.
 
 **** Parameters
 
@@ -536,15 +536,13 @@ Publication ORCA NEB energy profile using the eOn-style =plot_energy_path()= fun
 
 **** Parameters
 
+Accepts =neb_data=, =output=, =width= (default =5.37=), =height= (default =5.37=), and =dpi= as in =plot_orca_neb_profile()=, plus:
+
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =neb_data= | =OrcaNebResult= / =Mapping= | - | Typed result from =parse_orca_neb()= |
-| =output= | =Path= | - | Output file path |
-| =width= | =float= | =5.37= | Figure width (inches) |
-| =height= | =float= | =5.37= | Figure height (inches) |
-| =dpi= | =int= | =200= | Output resolution |
 | =method= | =str= | ="hermite"= | Interpolation method |
-| =smoothing= | =Any= | =None= | Smoothing parameters |
+| =smoothing= | =Any= | =None= | Savitzky-Golay smoothing settings |
+| =energy_unit= | =str= | ="eV"= | Display unit for energies |
 
 **** Notes
 
@@ -565,15 +563,12 @@ Publication ORCA NEB 2D landscape using =plot_landscape_surface()= and =plot_lan
 
 **** Parameters
 
+Accepts =neb_data=, =output=, =width= (default =5.37=), =height= (default =5.37=), =dpi=, and =energy_unit= as above, plus:
+
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =neb_data= | =OrcaNebResult= / =Mapping= | - | Typed result from =parse_orca_neb()= |
-| =output= | =Path= | - | Output file path |
-| =width= | =float= | =5.37= | Figure width (inches) |
-| =height= | =float= | =5.37= | Figure height (inches) |
-| =dpi= | =int= | =200= | Output resolution |
-| =method= | =str= | ="grad_matern"= | Surface interpolation method |
-| =project_path= | =bool= | =True= | Project to reaction valley coordinates |
+| =method= | =str= | ="grad_matern"= | 2D surface kernel |
+| =project_path= | =bool= | =True= | Rotate onto reaction-valley coordinates |
 
 **** Raises
 
@@ -592,16 +587,16 @@ Frozen dataclass holding all aesthetic parameters.
 | =name= | =str= | Theme identifier |
 | =font_family= | =str= | Font family name |
 | =font_size= | =int= | Base font size |
-| =facecolor= | =str= | Figure/axes background |
+| =facecolor= | =str= | Figure and panel background |
 | =textcolor= | =str= | Text and label color |
-| =edgecolor= | =str= | Axes edge color |
+| =edgecolor= | =str= | Panel border color |
 | =gridcolor= | =str= | Grid line color |
 | =cmap_profile= | =str= | Default colormap for profiles |
 | =cmap_landscape= | =str= | Default colormap for landscapes |
 | =highlight_color= | =str= | Accent color |
 | =caption_font= | =str= | Structure caption face. The default is Atkinson Hyperlegible, the ruhi face. |
 
-** Built-in Themes
+** Built-in themes
 
 | Name | Font | Colormap | Notes |
 |------+------+----------+-------|
@@ -624,7 +619,7 @@ With =journal= (a preset key or alias such as ="jctc"=), applies the style of =c
 
 ** =apply_axis_theme(ax, theme)=
 
-Applies theme properties to a specific axes instance (facecolor, spine colors, tick colors).
+Applies theme properties to a specific Matplotlib panel (facecolor, spine colors, tick colors).
 
 ** =build_cmap(hex_list, name, positions=None)=
 
@@ -641,8 +636,8 @@ Builds and registers a =LinearSegmentedColormap= from hex color strings.
 
 * Module: =chemparseplot.plot.molecule=
 
-Vector ball-and-stick drawings on matplotlib axes.
-Atoms are discs in angstrom; text sizes and line widths are in points, so labels stay legible at any panel size and the saved figure contains no raster structure.
+Vector ball-and-stick drawings on Matplotlib panels.
+Atoms are discs in Å; text sizes and line widths are in points, so labels stay legible at any panel size and the saved figure contains no raster structure.
 
 ** =MoleculeStyle=
 
@@ -650,7 +645,7 @@ Frozen dataclass of sizes and colours.
 
 | Field | Default | Description |
 |-------+---------+-------------|
-| =radius_scale= | =0.5= | Disc radius as a fraction of the covalent radius |
+| =radius_scale= | =0.5= | Multiplier applied to the covalent radius for disc size |
 | =outline=, =outline_width= | ="#1C2421"=, =0.6= | Disc outline and bond casing colour, outline width in points |
 | =bond_width= | =1.5= | Points of coloured width per unit bond order |
 | =bond_width_min=, =bond_width_max= | =1.0=, =4.6= | Limits of the coloured width of a solid bond |
@@ -664,12 +659,12 @@ Frozen dataclass of sizes and colours.
 
 ** =frame_structure(fig, box, centre, scale)=
 
-Adds an axes at =box= (=x0, y0, width, height= in points from the lower-left corner of the figure) that draws =scale= points per angstrom with =centre= in its middle.
+Adds a Matplotlib panel at =box= (=x0, y0, width, height= in points from the lower-left corner of the figure) that draws =scale= points per Å with =centre= in its middle.
 
 ** =draw_molecule(ax, symbols, positions, bonds, *, labels=None, style=None, cmap=None, norm=None)=
 
 Draws depth-sorted discs and bonds.
-=positions= holds the drawing plane in its first two columns and the depth, growing towards the viewer, in the third.
+=positions= stores the drawing plane in its first two columns and the depth, growing towards the viewer, in the third.
 =bonds= lists =(i, j, order)= with zero-based indices.
 =labels= maps an atom index to a text placed beside the atom, clear of discs, bonds and other labels.
 Returns the drawn artists under the keys =bonds=, =atoms= and =labels=.
@@ -688,14 +683,20 @@ Keep one line width and one edge opacity within a run; give an atom without an o
 
 ** =align_reaction(atoms_list, reference=1, *, weights=None)=
 
-Fits every frame onto the reference frame by a proper rotation and rotates all of them into the principal axes of that frame.
+Fits every frame onto the reference frame by a proper rotation and rotates all of them into the principal directions of that frame.
 ~weights="mass"~ weighs each atom by its mass, which keeps the heavy-atom frame in place when a hydrogen migrates; the default weighs all atoms equally.
 
 ** =plot_reaction_atlas(cases, *, density=False, width=7.2)=
 
 Lays out pre-rendered structure images, one row per reaction, with bond annotations and a bond-order colour bar.
 
-** =plot_bonding_atlas(cases, *, width=7.0, style=None, cmap="ruhi_bond_order", vmax=3.0, ...)=
+** =plot_bonding_atlas=
+
+#+begin_example
+plot_bonding_atlas(
+    cases, *, width=7.0, style=None, cmap="ruhi_bond_order", vmax=3.0, ...
+)
+#+end_example
 
 Draws the same rows with =draw_molecule=, so every panel comes from one renderer and the figure stays vector.
 
@@ -708,7 +709,7 @@ Draws the same rows with =draw_molecule=, so every panel comes from one renderer
 | =subtitle= | Optional lines printed above the bond annotations |
 | =labels= | Optional atom labels; by default the atoms of the annotated bonds are numbered |
 
-All structures of a row share one scale in points per angstrom.
+All structures of a row share one scale in points per Å.
 Text sizes are in points at =width=; include the figure at that width to keep them.
 
 ** =visible_bond_orders(symbols, positions, bond_orders, *, minimum=0.1, max_contact=2.5)=
@@ -797,7 +798,7 @@ Missing ones give way to their metric clones (Nimbus Sans, Liberation Sans, Arim
 =pitch= is the baseline spacing of stacked =\small= labels, 1.5 h at that size.
 =marker_large= is one sqrt(2) step larger than =marker=.
 
-** =apply_style= and =journal_style=
+** Applying journal styles (=apply_style= and =journal_style=)
 
 #+begin_example
 apply_style(journal='acs', **kwargs)
@@ -978,13 +979,13 @@ plot_optimization_landscape(
 )
 #+end_example
 
-Wraps =plot_landscape_surface()= and =plot_landscape_path_overlay()= with semantically correct axis labels for single-ended methods.
+Wraps =plot_landscape_surface()= and =plot_landscape_path_overlay()= with semantically correct coordinate labels for single-ended methods.
 
 *** Parameters
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =label_mode= | =str= | ="optimization"= | ="optimization"= or ="reaction"= for axis labels |
+| =label_mode= | =str= | ="optimization"= | ="optimization"= or ="reaction"= for coordinate labels |
 
 All other parameters (including =auto_thin=, =max_surface_points=, =surface_fit=)
 are passed through to =plot_landscape_surface()=.
@@ -1060,7 +1061,7 @@ plot_dimer_mode_evolution(
 #+end_example
 
 Plots alignment of per-iteration dimer mode with the final converged mode (=|cos(mode, final)|=).
-=DimerTrajectoryData.iteration_modes= holds the modes and their iterations:
+=DimerTrajectoryData.iteration_modes= stores the modes and their iterations:
 
 #+begin_src python
 modes = load_dimer_trajectory(job_dir).iteration_modes
@@ -1137,10 +1138,10 @@ Forward projection from RMSD space to reaction valley coordinates.
 
 Inverse transform for grid evaluation on projected surfaces.
 
-* See Also
+* See also
 
-- [[file:../howto/create_neb_figures.org][How-to: Create Publication Figures]]
-- [[file:../howto/journal_figures.org][How-to: Make Journal Figures]]
-- [[file:../explanation/figure_style.org][Figure Style]]
-- [[file:orca_neb_api.org][ORCA NEB API Reference]]
-- [[file:eon_neb_api.org][eOn NEB API Reference]]
+- [[file:../howto/create_neb_figures.org][How-to: create publication figures]]
+- [[file:../howto/journal_figures.org][How-to: make journal figures]]
+- [[file:../explanation/figure_style.org][Figure style]]
+- [[file:orca_neb_api.org][ORCA NEB API reference]]
+- [[file:eon_neb_api.org][eOn NEB API reference]]

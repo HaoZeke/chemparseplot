@@ -1,9 +1,9 @@
-#+TITLE: Release Process
+#+TITLE: Release process
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
 
-* Release Workflow
+* Release workflow
 
 This project keeps release notes in ~towncrier~ fragments and uses
 ~cocogitto~ (~cog~) to determine the next semantic version from Conventional
@@ -15,7 +15,7 @@ is no manual version file to edit.
 The actual publish step is handled by ~.github/workflows/release.yml~ after a
 ~v*~ tag is pushed.
 
-** Canonical Docs Note
+** Canonical docs note
 
 Org sources are authoritative. Generated Markdown or rendered docs should not
 be edited separately.
@@ -28,7 +28,7 @@ Sphinx reads the version from =codemeta.json=. The same fields appear in
 requirements from =pyproject.toml= into CodeMeta. Running it without
 =--write= checks all three files and reports any differences.
 
-Use a clean =develop= checkout with the published tags available. Inspect
+Start a release from a clean =develop= checkout after verifying those metadata files and published tags. Inspect
 the release notes and staged fragments before committing. The tag belongs
 on the same commit as =main= and =develop=. Pushing that tag starts the
 wheel and source distribution builds.

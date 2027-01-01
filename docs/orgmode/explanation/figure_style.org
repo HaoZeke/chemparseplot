@@ -1,4 +1,4 @@
-#+TITLE: Figure Style
+#+TITLE: Figure style
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil ^:nil
@@ -88,11 +88,11 @@ That advice is in section 7.9 of its Special Publication 811.
 Tick labels keep that range in plain numbers and switch to powers of ten, written with mathtext, outside it.
 They never print an offset.
 Errors that span decades go on log scales, with decades labelled as powers of ten.
-A relative error below machine epsilon cannot be resolved and would vanish from a log scale, so it is drawn at epsilon.
+A relative error below machine epsilon falls below numerical resolution and would vanish from a log scale, so it is drawn at epsilon.
 
 * Colour
 
-** The Ruhi palette
+** Ruhi palette
 
 | Colour   | sRGB      | Contrast on white |
 |----------+-----------+-------------------|
@@ -152,7 +152,7 @@ Gold and platinum go with hydrogen, aluminium with carbon, sodium with nitrogen,
 Of the 109 elements in the table, teal goes to 34, sunshine to 32, sky to 27 and magenta to 16.
 Silver is the closest call: its Jmol colour is 14.05 from carbon's and 14.12 from hydrogen's.
 
-Giving each element the Ruhi colour nearest its own Jmol colour does not work.
+Giving each element the Ruhi colour nearest its own Jmol colour collapses the assignment.
 Carbon's grey and nitrogen's blue are both nearest sky, and teal would go to only 5 elements.
 
 Sky is also the dash of a hydrogen bond.
@@ -161,7 +161,7 @@ Nitrogen would then take carbon's teal, and 61 elements would share it.
 Nitrogen keeps sky instead.
 An atom is a disc outlined in ink and the dash is a broken line, so their shapes tell them apart.
 
-Four colours cannot keep every element apart.
+Four colours share assignments across elements.
 Hydrogen shares sunshine with sulfur, chlorine, gold and platinum.
 Without coral, the closest pair for normal vision is teal and sky, 39.8 apart.
 For protan vision it is teal and magenta, 11.4 apart, so carbon and oxygen come close.

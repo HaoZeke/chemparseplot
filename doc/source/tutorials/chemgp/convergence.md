@@ -10,13 +10,14 @@ kernelspec:
   display_name: Python 3 (ipykernel)
   language: python
   name: python3
+
 ---
 
-# ChemGP 1D Plots (Convergence, RFF, Profile, FPS)
+# ChemGP line plots
 
 This tutorial produces four plotnine-based figures from ChemGP HDF5 data:
-a convergence curve, an RFF quality comparison, an energy profile, and
-an FPS scatter plot.
+a convergence curve, a random Fourier features (RFF) quality comparison, an energy profile, and
+a farthest point sampling (FPS) scatter plot.
 
 ```{code-cell} ipython3
 import h5py
@@ -35,7 +36,7 @@ from chemparseplot.plot.chemgp import (
 ## Load sample data
 
 The sample HDF5 file contains a `table/convergence` group with columns
-`oracle_calls`, `max_fatom`, and `method` for three NEB methods.
+`oracle_calls`, `max_fatom`, and `method` for three nudged elastic band (NEB) methods.
 
 ```{code-cell} ipython3
 DATA = Path("data")
@@ -66,7 +67,7 @@ fig
 
 ### Per-method thresholds
 
-Pass a dict to `conv_tol` to draw per-method dashed lines in matching colors:
+We report per-method dashed lines in matching colors when a dict is passed to `conv_tol`:
 
 ```{code-cell} ipython3
 fig = plot_convergence_curve(
@@ -98,8 +99,8 @@ fig
 
 ## Energy profile
 
-`plot_energy_profile` draws NEB image energies. The sample data below has
-two methods with 7 images each.
+We compute NEB image energy curves with `plot_energy_profile`. The sample data below compares
+two optimizers with 7 images each.
 
 ```{code-cell} ipython3
 n_img = 7
@@ -117,7 +118,7 @@ fig
 
 ## FPS projection
 
-`plot_fps_projection` shows PCA coordinates of FPS-selected vs pruned points.
+`plot_fps_projection` shows principal component analysis (PCA) coordinates of FPS-selected vs pruned points.
 
 ```{code-cell} ipython3
 rng = np.random.default_rng(42)
@@ -132,5 +133,5 @@ fig
 
 ## Next steps
 
-- [2D surface plots tutorial](surfaces.md) covers contour, GP progression, NLL landscape, variance overlay, trust region, and sensitivity
+- [2D surface plots tutorial](surfaces.md) covers contour, GP progression, negative log-likelihood (NLL) landscape, variance overlay, trust region, and sensitivity
 - [rgpycrumbs chemgp plot-gp CLI](https://rgpycrumbs.rgoswami.me/tools/chemgp/plt_gp.html) for batch figure generation from HDF5 files

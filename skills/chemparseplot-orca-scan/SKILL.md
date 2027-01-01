@@ -70,7 +70,7 @@ from chemparseplot.units import Q_
 distance = Q_(distance.magnitude, "angstrom")
 ```
 
-`scripts/scan_table.py` does not take the label on trust.
+`scripts/scan_table.py` verifies the unit directly instead of trusting the label.
 It rebuilds the scanned bond from the geometry of step 1 and keeps the unit that matches the first row, to 1e-3 Å, and it stops when neither ångström nor bohr matches.
 Only bond scans were checked.
 The same label is put on the first column of any scan, so for an angle or a dihedral look at the output by hand.
@@ -104,7 +104,7 @@ plotter.fig.savefig("scan.png")
 `plot_energy_paths` takes a list of `EnergyPath(label, distance, energy)`, converts each to the units given, draws a spline through the points and returns a `BasePlotter` with `.fig` and `.ax`.
 
 - Sort first.
-  ORCA scans run in the order of the input, here from long to short, and the spline then fails with `ValueError: Error on input data`.
+  ORCA scans run in input order (from long to short here). Unsorted input makes the spline fail with `ValueError: Error on input data`.
 - It imports `rgpycrumbs.interpolation` when called, and that needs scipy.
   Neither comes with the plot extra or with `[all]`.
   Of the chemparseplot extras, only `test` installs them.

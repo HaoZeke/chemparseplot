@@ -1,10 +1,10 @@
-#+TITLE: Plot a general readcon CON trajectory
+#+TITLE: Plot a general readcon trajectory
 #+STATUS: Active
 
 * Goal
 
-Load any CON/convel (readcon-core) — or chemfiles-supported XYZ/PDB/GRO when
-the readcon build links chemfiles — and plot energy / force profiles, overlays,
+Load any =.con= or =.convel= trajectory via readcon-core (or chemfiles-supported =.xyz=, =.pdb=, and =.gro= files when
+the readcon build links chemfiles) and plot energy and force profiles, overlays,
 and structure strips without an eOn job directory.
 
 * Library

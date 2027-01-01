@@ -8,6 +8,7 @@ kernelspec:
   display_name: Python 3
   language: python
   name: python3
+
 ---
 
 # How high is the barrier to rotating ethane?
@@ -16,7 +17,7 @@ The dimer search in [this eOn run](https://github.com/HaoZeke/rgpycrumbs/tree/6a
 uses GFN2-xTB. The highest energy the optimizer visits is over 1 eV above the
 minimum. Using that number as a barrier would be a sizeable mistake.
 
-The example includes `results.dat` with both endpoint energies in eV,
+This dimer run includes `results.dat` with both endpoint energies in eV,
 `pos.con` with the minimum, `saddle.con` with the saddle and `climb.con` with
 the iteration history. [The generator](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/docs/generate_singleended_data.py)
 also minimizes on both sides of the saddle.
@@ -41,7 +42,7 @@ print(result.termination_status, result.iter_steps, result.pes_calls)
 print(f"{result.saddle_energy:.6f} − ({result.init_energy:.6f}) = {result.barrier:.6f} eV")
 ```
 
-The run took 38 steps and 157 force evaluations.
+The estimator run took 38 steps and 157 force evaluations.
 Subtracting the energy of the minimum from that of the saddle gives **0.112429 eV**.
 An incomplete results file can still report the number of calls.
 Check `success` and the termination status before including a run in a comparison.
@@ -69,8 +70,8 @@ b.set(xlabel="Dimer iteration", ylabel="Curvature (eV/Å²)")
 plt.show()
 ```
 
-The last curvature is negative, about −0.31 eV/Å².
+The last curvature in the movie is negative, about -0.31 eV/Å².
 A full Hessian would be needed to count unstable modes.
-The peak in the upper trace describes the route the optimizer took.
+The peak in the upper trace describes the route the optimizer took to reach the saddle.
 
-Data from [rgpycrumbs](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/LICENSE), © Rohit Goswami, MIT.
+Data from [rgpycrumbs](https://github.com/HaoZeke/rgpycrumbs/blob/6ac8e3e2e1c8b355da5d1cfb9a4677a87f491f43/LICENSE), © Rohit Goswami, Massachusetts Institute of Technology (MIT).

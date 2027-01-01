@@ -1,15 +1,15 @@
-#+TITLE: How-to: Run Tests and Check Coverage
+#+TITLE: How-to: run tests and check coverage
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
 
 * Problem
 
-You want to run tests and check coverage across all optional dependency sets.
+Run the test suite and check coverage across all optional dependency sets.
 
-* Quick Start
+* Quick start
 
-** Single Environment (uv)
+** Single environment (uv)
 
 Run the full Python suite in the locked environment.
 
@@ -26,7 +26,7 @@ uv run --no-project --with-editable '.[plot,neb,compute]' --with pytest --with s
   python -m pytest tests/plot/test_strip_rendering.py
 #+END_SRC
 
-** Full Coverage (pixi)
+** Full coverage (pixi)
 
 pixi manages multiple environments with different optional deps. Each env runs its test subset, then results combine:
 
@@ -38,14 +38,14 @@ This runs:
 
 | Environment | Deps | What it tests |
 |-------------+------+---------------|
-| test | ase, polars, scipy, matplotlib | Core parsers, projection, NEB, trajectory |
+| test | ase, polars, scipy, matplotlib | Core parsers, projection, nudged elastic band (NEB), trajectory |
 | plot | + jax, cmcrameri | Surface fitting, landscape rendering |
-| chemgp | + pandas, plotnine | ChemGP HDF5/JSONL parsers, plotnine plots |
-| plumed | + pandas | PLUMED FES parsing and reconstruction |
+| chemgp | + pandas, plotnine | ChemGP HDF5 and JSON Lines (JSONL) parsers, plotnine plots |
+| plumed | + pandas | PLUMED free energy surface (FES) parsing and reconstruction |
 
 The ~cov~ task cleans stale files, runs all four env tasks, then calls ~coverage combine~ and ~coverage report~.
 
-** Individual Environments
+** Individual environments
 
 #+BEGIN_SRC shell
 pixi run -e test test-base     # base tests only
@@ -54,7 +54,7 @@ pixi run -e chemgp test-chemgp # with pandas + plotnine
 pixi run -e plumed test-plumed # plumed tests only
 #+END_SRC
 
-** Coverage Report
+** Coverage report
 
 After any test run:
 
@@ -69,15 +69,15 @@ uv run coverage html
 # open htmlcov/index.html
 #+END_SRC
 
-* How Coverage Combine Works
+* How coverage combine works
 
 Each environment sets =COVERAGE_FILE= to a distinct path.
 For example, the plotting run writes =.coverage.plot=.
 The =cov= task combines the four files and prints the report.
 
-* Writing Tests
+* Writing tests
 
-** Test Markers
+** Test markers
 
 #+BEGIN_SRC python
 import pytest
@@ -99,9 +99,9 @@ def test_energy_scale():
     assert float(result) == pytest.approx(0.27211386246)
 #+END_SRC
 
-** Smoke Tests for Plot Functions
+** Smoke tests for plot functions
 
-Plot functions are tested by creating a figure, calling the function, and checking axes properties:
+Plot functions are tested by creating a figure, calling the function, and checking panel properties:
 
 #+BEGIN_SRC python
 import matplotlib
@@ -117,7 +117,7 @@ def test_some_plot():
     plt.close(fig)
 #+END_SRC
 
-* Quality Guidelines
+* Quality guidelines
 
 - New modules must have tests in the same PR
 - The [[https://github.com/HaoZeke/chemparseplot/blob/main/.github/workflows/ci_coverage.yml][coverage workflow]] sets the threshold for the combined report.
@@ -125,7 +125,7 @@ def test_some_plot():
 - Parsers: synthetic input data + output schema validation
 - Keep base-env tests free of the heavier optional stacks (jax, pandas, plotnine)
 
-* See Also
+* See also
 
-- [[file:../reference/plotting_api.org][Plotting API Reference]]
-- [[file:../dev/contributing.org][Contributing Guide]]
+- [[file:../reference/plotting_api.org][Plotting API reference]]
+- [[file:../dev/contributing.org][Contributing guide]]

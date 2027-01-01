@@ -1,4 +1,4 @@
-# ChemGP Tutorials
+# ChemGP tutorials
 
 Plotting functions for GP-based optimization output from
 ChemGP. These tutorials cover

@@ -1,18 +1,18 @@
 # chemparseplot
 
-> Pure-Python parsers and unit-aware plotters for computational chemistry outputs (eOn, ORCA, ChemGP, PLUMED).
+> Pure-Python parsers and unit-aware plotters for computational chemistry outputs (eOn, the quantum chemistry program (ORCA), ChemGP, PLUMED).
 
 Docs: https://chemparseplot.rgoswami.me/
 Repo: https://github.com/HaoZeke/chemparseplot
 PyPI / conda-forge: chemparseplot
 Context7: /haozeke/chemparseplot
 
-This file is a map of the published pages. It does not restate the API.
-Import the public `chemparseplot` parse and plot API. Do not import private `_` modules.
+This file maps the published pages and leaves full API details to the reference pages.
+Import the public `chemparseplot` parse and plot API and skip private `_` modules.
 
 ## eOn options
 
-eOn configuration options are not listed here. The option schema is published with the eOn docs, not restated here: [eOn user guide](https://eondocs.org/user_guide/).
+The eOn option schema lives in the [eOn user guide](https://eondocs.org/user_guide/).
 
 ## Getting started
 
@@ -25,13 +25,13 @@ eOn configuration options are not listed here. The option schema is published wi
 ## Tutorials
 
 - [Tutorial introduction](https://chemparseplot.rgoswami.me/tutorials/): tutorial index
-- [A journal figure from a nudged elastic band](https://chemparseplot.rgoswami.me/tutorials/journal_figure): compare two print widths using a calculated barrier
+- [A journal figure from a nudged elastic band (NEB)](https://chemparseplot.rgoswami.me/tutorials/journal_figure): compare two print widths using a calculated barrier
 - [An interactive band](https://chemparseplot.rgoswami.me/tutorials/neb-corpus) with native readcon-db records, relative variance and projected energy
-- [ORCA NEB parsing and plotting](https://chemparseplot.rgoswami.me/tutorials/orca_neb): end-to-end ORCA NEB tutorial
+- [ORCA NEB parsing and plotting](https://chemparseplot.rgoswami.me/tutorials/orca_neb): complete ORCA NEB tutorial
 - [Contributing tutorials](https://chemparseplot.rgoswami.me/tutorials/contribdoc): how tutorial notebooks are written
 - [ChemGP tutorials](https://chemparseplot.rgoswami.me/tutorials/chemgp/): GP optimization plots
-- [ChemGP 1D plots](https://chemparseplot.rgoswami.me/tutorials/chemgp/convergence): convergence, RFF, profile, and FPS
-- [ChemGP 2D plots](https://chemparseplot.rgoswami.me/tutorials/chemgp/surfaces): surfaces, NLL, variance, trust, and sensitivity
+- [ChemGP 1D plots](https://chemparseplot.rgoswami.me/tutorials/chemgp/convergence): convergence, random Fourier features (RFF), profile, and farthest point sampling (FPS)
+- [ChemGP 2D plots](https://chemparseplot.rgoswami.me/tutorials/chemgp/surfaces): surfaces, negative log-likelihood (NLL), variance, trust, and sensitivity
 - [Geometry scan](https://chemparseplot.rgoswami.me/tutorials/orca/geomscan): ORCA geometry-scan plots
 - [eOn saddle search analysis](https://chemparseplot.rgoswami.me/tutorials/eon/saddle): parse saddle-search results
 
@@ -41,7 +41,7 @@ eOn configuration options are not listed here. The option schema is published wi
 - [Installation guide](https://chemparseplot.rgoswami.me/howto/install): install for development and use
 - [Parse ORCA NEB calculations](https://chemparseplot.rgoswami.me/howto/parse_orca_neb): energies and barriers from ORCA NEB
 - [Parse eOn NEB calculations](https://chemparseplot.rgoswami.me/howto/parse_eon_neb): data from eOn NEB output
-- [CON trajectories](https://chemparseplot.rgoswami.me/howto/plot_con_trajectory) for structures outside an eOn job
+- [Configuration (CON) trajectories](https://chemparseplot.rgoswami.me/howto/plot_con_trajectory) for structures outside an eOn job
 - [Landfold free energy](https://chemparseplot.rgoswami.me/howto/create_landfold_fes): render the original cells or fit a surface
 - [Energies on a representation plane](https://chemparseplot.rgoswami.me/howto/create_energy_representation): compare the field with the observations
 - [Journal figures](https://chemparseplot.rgoswami.me/howto/journal_figures): select column widths and label sizes
@@ -59,7 +59,7 @@ eOn configuration options are not listed here. The option schema is published wi
 - [Architecture overview](https://chemparseplot.rgoswami.me/explanation/architecture): parsers, plots, and delegated fits
 - [Lazy import pattern](https://chemparseplot.rgoswami.me/explanation/lazy_imports): optional dependency loading
 - [NEB parsing design](https://chemparseplot.rgoswami.me/explanation/neb_parsing_design): shared NEB data
-- [ORCA NEB integration design](https://chemparseplot.rgoswami.me/explanation/orca_neb_design): OPI and compatible formats
+- [ORCA NEB integration design](https://chemparseplot.rgoswami.me/explanation/orca_neb_design): ORCA Python Interface (OPI) and compatible formats
 - [Figure style](https://chemparseplot.rgoswami.me/explanation/figure_style) for print geometry and lettering
 - [How to cite](https://chemparseplot.rgoswami.me/explanation/citation): citation
 
@@ -82,7 +82,7 @@ eOn configuration options are not listed here. The option schema is published wi
 - [Graph trials](https://chemparseplot.rgoswami.me/worklog/graphTrials): worklog on multi-plot graphs
 - [Developer documentation](https://chemparseplot.rgoswami.me/dev/): contributor notes
 - [Contributing guidelines](https://chemparseplot.rgoswami.me/dev/contributing): how to contribute
-- [Best practices](https://chemparseplot.rgoswami.me/dev/best_practices): project practices
+- [Project practices](https://chemparseplot.rgoswami.me/dev/best_practices): coding and review conventions
 
 ## Siblings
 

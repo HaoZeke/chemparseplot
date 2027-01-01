@@ -1,44 +1,44 @@
-#+TITLE: NEB Parsing Design
+#+TITLE: Nudged elastic band (NEB) parsing design
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
 
 * Overview
 
-chemparseplot parses NEB output from multiple codes (eOn, ORCA) into a unified data format. This document explains the design decisions behind the parsing layer.
+chemparseplot reads NEB trajectories from multiple codes (eOn and the quantum chemistry program (ORCA)) into a unified schema. This document explains the design of the parsing layer.
 
-* Unified Data Format Across Codes
+* Unified data format across codes
 
-** The Problem
+** The problem
 
-eOn and ORCA produce different file formats:
-- eOn: paired DAT/CON files per optimization step, with columns for energy, eigenvalue, parallel force, and perpendicular force
-- ORCA: JSON output via OPI, or legacy =.interp= text files
+eOn and ORCA write different file formats:
+- eOn writes paired data table (DAT) and configuration (CON) files at each optimization step, storing energy, eigenvalue, parallel force, and perpendicular force
+- ORCA writes JSON through the ORCA Python Interface (OPI), or legacy =.interp= text files
 
 Without a common format, every plotting function needs code-specific branches.
 
-** The Solution
+** The solution
 
-Both parsers produce compatible output. eOn produces a Polars DataFrame with columns =[r, p, grad_r, grad_p, z, step]=. ORCA produces a dict with fields =energies=, =rmsd_r=, =rmsd_p=, =grad_r=, =grad_p=, =n_images=, =converged=. The shared columns (=r=, =rmsd_r=, etc.) represent the same physical quantities: RMSD from reactant and product in Angstrom.
+Both parsers emit compatible tables. eOn returns a Polars DataFrame with columns =[r, p, grad_r, grad_p, z, step]=. ORCA returns a dict with fields =energies=, =rmsd_r=, =rmsd_p=, =grad_r=, =grad_p=, =n_images=, =converged=. The shared columns (=r=, =rmsd_r=, etc.) measure the same physical distances: root mean square deviation (RMSD) from reactant and product in Ångström.
 
-This means =plot_energy_path()= and =plot_landscape_surface()= work identically for both codes. Adding a new parser (VASP, Quantum ESPRESSO) requires only producing the same columns.
+This shared schema lets =plot_energy_path()= and =plot_landscape_surface()= run identically for both codes. Adding a new parser (Vienna Ab initio Simulation Package (VASP), Quantum ESPRESSO) requires only matching those columns.
 
-* RMSD Calculation
+* RMSD calculation
 
-** Simple vs IRA
+** Simple vs aligned calculation
 
-Two RMSD methods exist:
+We implement two RMSD methods and we compute aligned coordinates through Iterative Rotations and Assignments (IRA) by default:
 
 - *Simple RMSD*: =sqrt(mean(|r_ref - r_mob|^2))= without alignment. Used in =opi_parser.py= as a fallback.
 - *IRA RMSD*: Iterative Rotations and Assignments (from =rgpycrumbs.geom.api.alignment=). Handles permutational symmetry and optimal rotation. Used in =parse/eon/neb.py= and =parse/neb_utils.py=.
 
-IRA is the preferred method because NEB images along a reaction path can have large rotational differences from the reference. Simple RMSD inflates the coordinate values and distorts the landscape surface.
+Our method selects IRA because NEB images along a reaction path can have large rotational differences from the reference. Simple RMSD inflates the coordinate values and distorts the landscape surface.
 
 ** Threading
 
 =calculate_landscape_coords()= in =neb_utils.py= computes RMSD-R and RMSD-P in parallel using =ThreadPoolExecutor(max_workers=2)=. The two calculations are independent (different reference atoms), so this halves the wall time.
 
-* Synthetic Gradient Projection
+* Synthetic gradient projection
 
 The 2D landscape needs gradient information for the GP surface fit. NEB codes provide =f_para= (force parallel to the path) but not gradients in (RMSD-R, RMSD-P) space.
 
@@ -54,13 +54,13 @@ The landscape surface also uses two augmentation strategies:
 - *Minima collars*: Synthetic points in a ring around endpoints with slightly higher energy, forcing the interpolator to curve upward (preventing artificial wells)
 - *Gradient helpers*: Four offset points per data point (=+/- epsilon= in R and P), with energy adjusted by =epsilon * gradient=, encoding the local slope
 
-* Caching Strategy
+* Caching strategy
 
-** Why Parquet
+** Parquet caching
 
-RMSD calculation via IRA is the bottleneck. For a 200-image NEB with 50 optimization steps, computing RMSD for all images takes minutes. Parquet caching avoids this on re-runs.
+RMSD calculation via IRA is the bottleneck. For a 200-image NEB with 50 optimization steps, computing RMSD for all images takes minutes. Parquet caching avoids recomputing those distances on re-runs.
 
-Parquet over other formats:
+That Parquet caching beats other formats:
 - *vs HDF5*: No h5py dependency required. Polars reads/writes parquet natively.
 - *vs CSV*: Parquet preserves column types (Float64, Int64) without parsing overhead. Compressed by default.
 - *vs pickle*: Format-stable across Python/Polars versions. Not vulnerable to arbitrary code execution.
@@ -73,29 +73,29 @@ Cached DataFrames are validated before use:
 
 If validation fails, the cache is discarded and data is recomputed.
 
-** Generic Caching
+** Generic caching
 
 =load_or_compute_data()= provides the caching pattern used by all eOn NEB functions. It takes a =validation_check= callable and a =computation_callback= callable, so each caller defines its own schema requirements.
 
-* Generalization to Single-Ended Methods
+* Generalization to single-ended methods
 
-The parsing and projection code was originally NEB-specific: RMSD references were always =atoms_list[0]= (reactant) and =atoms_list[-1]= (product). This was generalized to support arbitrary reference structures.
+Earlier parsers fixed the RMSD references to =atoms_list[0]= (reactant) and =atoms_list[-1]= (product). We implement explicit reference parameters so our method handles arbitrary reference structures.
 
-** Explicit References in =calculate_landscape_coords()=
+** Explicit references in =calculate_landscape_coords()=
 
-The =ref_a= and =ref_b= parameters allow callers to specify any two reference structures. For NEB, these default to first/last atoms. For dimer searches, pass the initial structure and saddle point. For minimization, pass the initial and final minimum.
+The =ref_a= and =ref_b= parameters allow callers to specify any two reference structures. NEB callers default to the first and last atoms, while dimer searches pass the initial structure and saddle point, and minimizations pass the initial and final minimum.
 
-** Extracted Projection Module
+** Extracted projection module
 
-The (s, d) rotation math was duplicated in =plot/neb.py= (surface and overlay functions). It now lives in =parse/projection.py= as =compute_projection_basis()=, =project_to_sd()=, and =inverse_sd_to_ab()=. The projection is a pure coordinate transform independent of the physical interpretation -- the calling code decides whether s means "reaction progress" or "optimization progress".
+The (s, d) rotation math was duplicated in =plot/neb.py= (surface and overlay functions). We implement it in =parse/projection.py= as =compute_projection_basis()=, =project_to_sd()=, and =inverse_sd_to_ab()=. The projection is a pure coordinate transform independent of the physical interpretation, so the caller maps s to reaction progress or optimization progress.
 
-** New Parsers
+** New parsers
 
-=parse/eon/dimer_trajectory.py= and =parse/eon/min_trajectory.py= read eOn's structured trajectory output with metadata-rich full CON movies as the canonical source, falling back to the =climb.dat= / =min.dat= TSV sidecars only when the embedded metadata is incomplete. These produce dataclasses (=DimerTrajectoryData=, =MinTrajectoryData=) holding atoms lists, metric DataFrames, and reference structures -- everything needed to call =calculate_landscape_coords()= with explicit refs.
+=parse/eon/dimer_trajectory.py= and =parse/eon/min_trajectory.py= read eOn's structured trajectories from full CON movies as the primary source, falling back to =climb.dat= and =min.dat= tab-separated values (TSV) sidecars only when embedded metadata is incomplete. Both parsers return dataclasses (=DimerTrajectoryData=, =MinTrajectoryData=) with atoms lists, DataFrames of metrics, and reference structures ready for =calculate_landscape_coords()= with explicit refs.
 
 * Related
 
-- [[file:orca_neb_design.org][ORCA NEB Integration Design]]
-- [[file:lazy_imports.org][Lazy Import Pattern]]
-- [[file:../reference/eon_neb_api.org][eOn NEB API Reference]]
-- [[file:../reference/plotting_api.org][Plotting API Reference]]
+- [[file:orca_neb_design.org][ORCA NEB integration design]]
+- [[file:lazy_imports.org][Lazy import pattern]]
+- [[file:../reference/eon_neb_api.org][eOn NEB API reference]]
+- [[file:../reference/plotting_api.org][Plotting API reference]]
