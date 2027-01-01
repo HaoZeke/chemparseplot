@@ -1,22 +1,28 @@
-#+TITLE: eOn NEB API Reference
+#+TITLE: eOn NEB API reference
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
 
 * Module: =chemparseplot.parse.eon.neb=
 
-** =load_structures_and_calculate_additional_rmsd(con_file, additional_con, ira_kmax, sp_file=None)=
+** =load_structures_and_calculate_additional_rmsd=
 
-Loads the main NEB trajectory and calculates RMSD for additional comparison structures.
+#+begin_example
+load_structures_and_calculate_additional_rmsd(
+    con_file, additional_con, ira_kmax, sp_file=None,
+)
+#+end_example
+
+Loads the main nudged elastic band (NEB) trajectory and calculates root mean square deviation (RMSD) values for additional comparison structures.
 
 *** Parameters
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =con_file= | =Path= | - | Path to main trajectory CON file |
+| =con_file= | =Path= | - | Path to main trajectory =.con= file |
 | =additional_con= | =list[tuple[Path, str]]= | - | List of (path, label) pairs for extra structures |
-| =ira_kmax= | =float= | - | kmax factor for IRA alignment |
-| =sp_file= | =Path= or =None= | =None= | Path to explicit saddle point CON file |
+| =ira_kmax= | =float= | - | kmax factor for Iterative Rotations and Assignments (IRA) alignment |
+| =sp_file= | =Path= or =None= | =None= | Path to explicit saddle point =.con= file |
 
 *** Returns
 
@@ -30,12 +36,12 @@ Loads the main NEB trajectory and calculates RMSD for additional comparison stru
 
 *** Notes
 
-- Uses IRA (Iterative Rotations and Assignments) for RMSD
-- Raises =ImportError= if =ira_mod= is not available, because landscape coordinates without IRA are chemically misleading for permutationally symmetric systems
+- Uses Iterative Rotations and Assignments (IRA) for RMSD
+- Raises =ImportError= when =ira_mod= is missing; landscape coordinates without IRA are chemically misleading for permutationally symmetric systems
 - RMSD computed relative to first frame (reactant) and last frame (product)
 - Empty labels default to the file stem
 
-*** Overlay Record
+*** Overlay record
 
 =NebOverlayStructure= is a frozen typed record with four fields:
 - =atoms=: ASE structure to render
@@ -43,7 +49,15 @@ Loads the main NEB trajectory and calculates RMSD for additional comparison stru
 - =p=: RMSD to the product
 - =label=: legend / annotation label
 
-** =aggregate_neb_landscape_data(all_dat_paths, all_con_paths, y_data_column, ira_instance, *, cache_file=None, force_recompute=False, ira_kmax=1.8, augment_dat=None, augment_con=None, ref_atoms=None, prod_atoms=None)=
+** =aggregate_neb_landscape_data=
+
+#+begin_example
+aggregate_neb_landscape_data(
+    all_dat_paths, all_con_paths, y_data_column, ira_instance, *,
+    cache_file=None, force_recompute=False, ira_kmax=1.8,
+    augment_dat=None, augment_con=None, ref_atoms=None, prod_atoms=None,
+)
+#+end_example
 
 Aggregates data from multiple NEB optimization steps for 2D landscape visualization.
 
@@ -51,15 +65,15 @@ Aggregates data from multiple NEB optimization steps for 2D landscape visualizat
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =all_dat_paths= | =list[Path]= | - | Sorted list of DAT file paths |
-| =all_con_paths= | =list[Path]= | - | Sorted list of CON file paths (must match DAT order) |
-| =y_data_column= | =int= | - | Column index in DAT file for energy/eigenvalue |
+| =all_dat_paths= | =list[Path]= | - | Sorted list of =.dat= file paths |
+| =all_con_paths= | =list[Path]= | - | Sorted list of =.con= file paths (must match =.dat= order) |
+| =y_data_column= | =int= | - | Column index in =.dat= file for energy/eigenvalue |
 | =ira_instance= | object or =None= | - | IRA instance. Landscape coordinate generation requires a real IRA backend. |
 | =cache_file= | =Path= or =None= | =None= | Parquet file for caching results |
 | =force_recompute= | =bool= | =False= | Bypass cache and recompute |
 | =ira_kmax= | =float= | =1.8= | Factor on the IRA basis cutoff |
-| =augment_dat= | =str= or =None= | =None= | Glob pattern for augmentation DAT files |
-| =augment_con= | =str= or =None= | =None= | Glob pattern for augmentation CON files |
+| =augment_dat= | =str= or =None= | =None= | Glob pattern for augmentation =.dat= files |
+| =augment_con= | =str= or =None= | =None= | Glob pattern for augmentation =.con= files |
 | =ref_atoms= | =Atoms= or =None= | =None= | Reference reactant for augmentation projection |
 | =prod_atoms= | =Atoms= or =None= | =None= | Reference product for augmentation projection |
 
@@ -75,13 +89,19 @@ Aggregates data from multiple NEB optimization steps for 2D landscape visualizat
 
 *** Notes
 
-- DAT files contain columns: image index, energy, eigenvalue, parallel force, perpendicular force
+- =.dat= files contain columns: image index, energy, eigenvalue, parallel force, perpendicular force
 - Column index 1 selects energy, column index 2 selects eigenvalue
 - Cache validation checks for =p= and =grad_r= columns (rejects outdated caches)
 - Augmentation paths receive =step=-1= to distinguish from primary data
-- Mismatched DAT/CON counts are truncated to the shorter list with a warning
+- Mismatched =.dat= and =.con= counts are truncated to the shorter list with a warning
 
-** =load_augmenting_neb_data(dat_pattern, con_pattern, ref_atoms, prod_atoms, y_data_column, ira_kmax)=
+** =load_augmenting_neb_data=
+
+#+begin_example
+load_augmenting_neb_data(
+    dat_pattern, con_pattern, ref_atoms, prod_atoms, y_data_column, ira_kmax,
+)
+#+end_example
 
 Loads external NEB paths to augment the landscape surface fit.
 
@@ -89,23 +109,27 @@ Loads external NEB paths to augment the landscape surface fit.
 
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =dat_pattern= | =str= | - | Glob pattern for DAT files |
-| =con_pattern= | =str= | - | Glob pattern for CON files |
+| =dat_pattern= | =str= | - | Glob pattern for =.dat= files |
+| =con_pattern= | =str= | - | Glob pattern for =.con= files |
 | =ref_atoms= | =Atoms= | - | Reactant atoms for RMSD reference |
 | =prod_atoms= | =Atoms= | - | Product atoms for RMSD reference |
-| =y_data_column= | =int= | - | Column index for energy in DAT files |
+| =y_data_column= | =int= | - | Column index for energy in =.dat= files |
 | =ira_kmax= | =float= | - | kmax factor for IRA |
 
 *** Returns
 
-=pl.DataFrame= -- Same schema as =aggregate_neb_landscape_data()=, or empty DataFrame if no files match.
+=pl.DataFrame=: same schema as =aggregate_neb_landscape_data()=, or an empty DataFrame if no files match.
 
 *** Notes
 
 - Forces RMSD projection onto the main path's reactant/product coordinate frame
 - All augmented data gets =step=-1=
 
-** =compute_profile_rmsd(atoms_list, *, cache_file, force_recompute, ira_kmax)=
+** =compute_profile_rmsd=
+
+#+begin_example
+compute_profile_rmsd(atoms_list, *, cache_file, force_recompute, ira_kmax)
+#+end_example
 
 Computes RMSD from reactant for a 1D energy profile.
 
@@ -129,7 +153,7 @@ Computes RMSD from reactant for a 1D energy profile.
 
 ** =estimate_rbf_smoothing(df)=
 
-Estimates a smoothing parameter for RBF surface interpolation.
+Estimates a smoothing parameter for radial basis function (RBF) surface interpolation.
 
 *** Parameters
 
@@ -139,9 +163,16 @@ Estimates a smoothing parameter for RBF surface interpolation.
 
 *** Returns
 
-=float= -- Median Euclidean distance between sequential images within each step. Returns =0.0= if the median is None or zero.
+=float=: median Euclidean distance between sequential images within each step. Returns =0.0= if the median is None or zero.
 
-** =load_or_compute_data(cache_file, *, force_recompute, validation_check, computation_callback, context_name)=
+** =load_or_compute_data=
+
+#+begin_example
+load_or_compute_data(
+    cache_file, *, force_recompute, validation_check,
+    computation_callback, context_name,
+)
+#+end_example
 
 Generic caching helper. Loads from parquet or computes via callback.
 
@@ -159,14 +190,14 @@ Generic caching helper. Loads from parquet or computes via callback.
 
 =pl.DataFrame=
 
-* DataFrame Schema
+* DataFrame schema
 
 All landscape DataFrames follow this schema:
 
 | Column | Polars Type | Unit | Description |
 |--------+-------------+------+-------------|
-| =r= | =Float64= | Angstrom | RMSD from reactant reference |
-| =p= | =Float64= | Angstrom | RMSD from product reference |
+| =r= | =Float64= | Å | RMSD from reactant reference |
+| =p= | =Float64= | Å | RMSD from product reference |
 | =grad_r= | =Float64= | (projected) | Synthetic gradient in R direction |
 | =grad_p= | =Float64= | (projected) | Synthetic gradient in P direction |
 | =z= | =Float64= | eV or unitless | Energy or eigenvalue |
@@ -183,7 +214,7 @@ Dataclass containing the full trajectory:
 | Field | Type | Description |
 |-------+------+-------------|
 | =atoms_list= | =list[Atoms]= | Per-iteration structures from movie file |
-| =dat_df= | =pl.DataFrame= | Metrics reconstructed from per-frame CON metadata when available, otherwise from =climb.dat= (iteration, step_size, delta_e, convergence, eigenvalue, torque, angle, rotations) |
+| =dat_df= | =pl.DataFrame= | Metrics reconstructed from per-frame =.con= metadata when available, otherwise from =climb.dat= (iteration, step_size, delta_e, convergence, eigenvalue, torque, angle, rotations) |
 | =initial_atoms= | =Atoms= | Starting structure (=reactant.con= or =pos.con=) |
 | =saddle_atoms= | =Atoms= or =None= | Saddle point (=saddle.con=) |
 | =mode_vector= | =np.ndarray= or =None= | Eigenvector (=mode.dat=) |
@@ -191,18 +222,15 @@ Dataclass containing the full trajectory:
 
 ** =load_dimer_trajectory(job_dir) -> DimerTrajectoryData=
 
-Loads the complete trajectory from an eOn saddle search job directory. Expects a =climb= movie file; the parser prefers per-frame CON metadata and falls back to =climb.dat= only when the embedded metadata is incomplete.
+Loads the complete trajectory from an eOn saddle search job directory. Expects a =climb= movie file; the parser prefers per-frame =.con= metadata and falls back to =climb.dat= only when the embedded metadata is incomplete.
 
 ** =parse_climb_dat(path) -> pl.DataFrame=
 
-Reads the =climb.dat= TSV file into a DataFrame. This is a compatibility
-utility; metadata-native callers should prefer =load_dimer_trajectory(...)=.
+Reads the =climb.dat= tab-separated file into a DataFrame. This utility provides compatibility; metadata-native callers should prefer =load_dimer_trajectory(...)=.
 
 ** =parse_climb_con(path) -> list[Atoms]=
 
-Reads the concatenated =climb= movie file via ASE. This is a lower-level
-compatibility helper; metadata-native callers should prefer
-=load_dimer_trajectory(...)=.
+Reads the concatenated =climb= movie file via ASE. This helper provides lower-level compatibility; metadata-native callers should prefer =load_dimer_trajectory(...)=.
 
 * Module: =chemparseplot.parse.eon.min_trajectory=
 
@@ -215,36 +243,44 @@ Dataclass containing the full trajectory:
 | Field | Type | Description |
 |-------+------+-------------|
 | =atoms_list= | =list[Atoms]= | Per-iteration structures from movie file |
-| =dat_df= | =pl.DataFrame= | Metrics reconstructed from per-frame CON metadata when available, otherwise from =minimization.dat= (or =<prefix>.dat=) with columns iteration, step_size, convergence, energy |
+| =dat_df= | =pl.DataFrame= | Metrics reconstructed from per-frame =.con= metadata when available, otherwise from =minimization.dat= (or =<prefix>.dat=) with columns iteration, step_size, convergence, energy |
 | =initial_atoms= | =Atoms= | Starting structure (first frame) |
 | =final_atoms= | =Atoms= | Final minimized structure (prefers =<prefix>.con=, then legacy =min.con=, otherwise last movie frame) |
 
-** =load_min_trajectory(job_dir, prefix="minimization") -> MinTrajectoryData=
+** =load_min_trajectory=
 
-Loads the complete trajectory from an eOn minimization job directory. The movie file is required; the parser prefers per-frame CON metadata and falls back to the sidecar =.dat= table only when the embedded metadata is incomplete.
+#+begin_example
+load_min_trajectory(job_dir, prefix="minimization") -> MinTrajectoryData
+#+end_example
+
+Reads an eOn minimization job directory into a =MinTrajectoryData= record. Requires the minimization movie file, reads per-frame =.con= metadata first, and uses the sidecar =.dat= table only for missing fields.
 
 ** =parse_min_dat(path) -> pl.DataFrame=
 
-Reads the minimization TSV data file. This remains available as a
-compatibility utility; metadata-native callers should prefer
-=load_min_trajectory(...)=.
+Legacy helper for parsing standalone =minimization.dat= tables when an eOn movie lacks embedded frame metadata.
 
-* Module: =chemparseplot.parse.neb_utils= (updated)
+* Module: =chemparseplot.parse.neb_utils=
 
-** =calculate_landscape_coords(atoms_list, ira_instance, ira_kmax, ref_a=None, ref_b=None)=
+** =calculate_landscape_coords=
+
+#+begin_example
+calculate_landscape_coords(
+    atoms_list, ira_instance, ira_kmax, ref_a=None, ref_b=None,
+)
+#+end_example
 
 Calculates RMSD-A and RMSD-B coordinates for landscape plots.
 
 *** Notes
 
 - This function now requires a non-=None= IRA instance
-- If =ira_instance= is missing it raises =ImportError= instead of silently falling back to order-dependent alignment
+- If =ira_instance= is missing it raises =ImportError= rather than falling back without warning to order-dependent alignment
 - =ref_a= and =ref_b= allow single-ended methods to reuse the same coordinate machinery with explicit endpoint references
 
 Now accepts explicit =ref_a= and =ref_b= reference structures. Defaults to first/last atoms for backward compatibility. For single-ended methods, pass the initial and final structures explicitly.
 
-* See Also
+* See also
 
-- [[file:../howto/parse_eon_neb.org][How-to: Parse eOn NEB Calculations]]
-- [[file:plotting_api.org][Plotting API Reference]]
-- [[file:../explanation/neb_parsing_design.org][NEB Parsing Design]]
+- [[file:../howto/parse_eon_neb.org][How-to: parse eOn NEB calculations]]
+- [[file:plotting_api.org][Plotting API reference]]
+- [[file:../explanation/neb_parsing_design.org][NEB parsing design]]

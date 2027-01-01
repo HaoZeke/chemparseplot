@@ -1,4 +1,4 @@
-#+TITLE: How-to: Read gpridge NEB Bands and HDF5 Band Files
+#+TITLE: Read gpridge NEB bands and HDF5 band files
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
@@ -23,7 +23,7 @@ frames or a =plt-neb= figure.
 
 A gpridge run keeps its band in readcon files:
 
-| File                        | Holds                                                                |
+| File                        | Contents                                                             |
 |-----------------------------+----------------------------------------------------------------------|
 | =band.con=                  | one frame per image: energy, forces, =neb_bead=, =role=; the run summary on the first frame under =neb_summary= |
 | =band.con.corpus/=          | the same frames as a readcon-db corpus                               |
@@ -40,9 +40,9 @@ band.summary["barrier_eV"], band.summary["oracle_calls"]
 obs = read_observations("out/obs-archive")  # positions, energies, gradients per evaluation
 #+end_src
 
-Atoms come back in the order of the input CON (their =atom_id=), with atomic
+Atoms come back in the order of the input =.con= file (their =atom_id=), with atomic
 numbers, cell and the fixed-atom mask (=band.moving=). =band.con= files
-written before gpridge wrote =neb_summary= hold gradients in their forces
+written before gpridge wrote =neb_summary= store gradients in their forces
 section; =read_band= recognises them and returns forces.
 
 ** Plot it
@@ -54,7 +54,7 @@ rgpycrumbs eon plt-neb --source traj --input-traj out/band.con \
 #+end_src
 
 =--augment-observations= adds the oracle evaluations to the landscape surface:
-=r= and =p= are their RMSDs from the band's endpoints and the Cartesian
+=r= and =p= are their root mean square deviation (RMSD) values from the band's endpoints and the Cartesian
 gradient is projected onto those two directions by least squares
 (=observations_to_landscape_df=). They carry step -1, so =--landscape-path
 last= leaves them out.
@@ -81,12 +81,9 @@ last= leaves them out.
   observation archive or =band.con= beside the file, or takes
   =atomic_numbers== and =cell==.
 
-Of =/training=, =read_observations= returns the rows that =n_rows= counts, or
-every row if the file has no count. Gradients that were not stored are NaN. A
-file whose arrays hold fewer rows than that, or a row with part of an atom, is
-refused.
+In those HDF5 files, =read_observations= reads =/training= up to the rows that =n_rows= counts, or reads every row when the file has no count. Unstored gradients are NaN. The reader rejects any file whose arrays contain fewer rows than =n_rows= or contain a partial atom.
 
-The default gpridge =band.h5= (schema =gprn-gp-trace/1=) holds no band and
+The default gpridge =band.h5= (schema =gprn-gp-trace/1=) contains no band and
 =read_band= says where the band is. The readers of
 =chemparseplot.parse.trajectory.hdf5= take the same files, so
 =plt-neb --source hdf5 --input-h5= plots ChemGP files, =--full-h5= output and
@@ -110,7 +107,7 @@ frames = band_frames(old)                     # readcon.ConFrame per image
 =convert_layout= writes one HDF5 layout from another; going to ChemGP it
 computes =rxn_coord= (cumulative distance) and =f_para= (force on the improved
 tangent) and keeps =/training=. =write_observation_archive= writes the archive
-gpridge writes during a run; it holds an orthorhombic box only.
+gpridge writes during a run; it stores an orthorhombic box only.
 
 ** Inspect an outer iteration
 

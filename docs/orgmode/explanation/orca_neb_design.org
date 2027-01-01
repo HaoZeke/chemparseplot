@@ -1,4 +1,4 @@
-#+TITLE: ORCA NEB Integration Design
+#+TITLE: Quantum chemistry program (ORCA) nudged elastic band (NEB) integration design
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
@@ -25,19 +25,19 @@ the curve separately.
 =extract_interp_points= returns every iteration, with the original
 Bohr and Hartree units attached. Use it to compare the motion of the
 images as the band relaxes. The higher level =parse_orca_neb= returns
-one band and converts lengths to angstrom and energies to eV.
+one band and converts lengths to ångström and energies to eV.
 
 For a text file the last image table supplies the band. In a property
 file the energies, coordinates and gradients share a geometry index.
-A count of orbital files can be quite different. Give the property
+A count of orbital files can differ markedly. Give the property
 reader a table for a single band in image order.
 
 ** The derivative that belongs on the path
 
 A Cartesian gradient has a sign. Reversing the direction of a path
 reverses the work of a force along it. A norm would lose this sign.
-The structured reader changes Hartree per Bohr to eV per angstrom
-and negates the gradient to obtain the force.
+The structured reader converts energies to eV and lengths to ångström,
+then negates the gradient to obtain the force.
 
 Write the two distances from the endpoints as /r/ and /p/. For an
 increment in the full Cartesian coordinates, the projected gradient
@@ -49,7 +49,7 @@ must satisfy
    g_r\,\Delta r + g_p\,\Delta p = -\mathbf F \cdot \Delta \mathbf X .
 #+end_export
 
-This is one equation for two unknowns. The minimum norm solution lies
+That relation gives one equation for two unknowns. The minimum norm solution lies
 along the observed tangent. The path alone gives no information about
 the slope perpendicular to it. If the projected tangent vanishes, that
 image supplies no directional constraint. A fit without a complete set
@@ -63,13 +63,13 @@ case. The text reader has an additional option, the measured arc length.
 
 ** What the geometry can tell us
 
-OPI returns coordinates in angstrom. The endpoint distances use the
+The ORCA Python Interface (OPI) returns coordinates in ångström. The endpoint distances use the
 atom correspondence and coordinate frame in the file. The reader
-rejects a change in the sequence of elements. It cannot detect a
-permutation of two atoms of the same element. Align the structures
+rejects a change in the sequence of elements, while leaving permutations
+of two atoms of the same element undetected. Align the structures
 before interpreting these distances if their frames differ.
 
-An interpolation table gives no evidence that optimisation converged.
+Even with aligned structures, the distances in an interpolation table give no evidence that optimisation converged.
 Normal program termination and satisfaction of a force threshold are
 also separate checks. Inspect the final NEB convergence table before
 reporting a stationary point.

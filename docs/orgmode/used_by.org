@@ -1,4 +1,4 @@
-#+TITLE: Used By
+#+TITLE: Used by
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+OPTIONS: toc:nil todo:nil num:nil author:t title:t ^:nil
 
@@ -13,13 +13,13 @@ The following projects use ~chemparseplot~ as a dependency or tool.
   computational chemistry. Companion: ~pychum~ writes inputs,
   ~chemparseplot~ reads outputs.
 
-* Reproducibility Packages
+* Reproducibility packages
 
 - [[https://github.com/HaoZeke/brms_idrot_repro][brms_idrot_repro]] :: Bayesian
   reaction mechanism studies reproduction package. Uses both ~chemparseplot~
   and ~rgpycrumbs~ for parsing and analysis.
 
-* Academic Work
+* Academic work
 
 - Rohit Goswami, /Efficient Exploration of Chemical Kinetics/, Doctoral
   dissertation, University of Iceland, 2025.

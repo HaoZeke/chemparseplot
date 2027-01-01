@@ -10,6 +10,7 @@ kernelspec:
   display_name: Python 3 (ipykernel)
   language: python
   name: python3
+
 ---
 
 ```{code-cell} ipython3
@@ -22,9 +23,9 @@ import matplotlib.pyplot as plt
 from chemparseplot.parse.orca import geomscan
 ```
 
-# Geometry Scan
+# Geometry scan
 
-![Hydrogen distance and the 33 energies measured with ORCA](/_figures/atlas/hydrogen-web.png)
+![Hydrogen distance and the 33 energies measured with the quantum chemistry program (ORCA)](/_figures/atlas/hydrogen-web.png)
 
 Often it is of interest to scan for energies over a particular aspect of
 molecular geometry. Here we consider the example of scanning over the bond
@@ -48,7 +49,7 @@ metadata added by `ase`, hence the newline comment.
 
 +++
 
-### ORCA Input
+### ORCA input
 
 To run `orca`, we can use an input file such as:
 
@@ -65,7 +66,7 @@ end
 
 ## Execution
 
-Following the best practices for running ORCA, we have[^2]:
+Following standard ORCA execution steps, we run[^2]:
 
 ```bash
 export PATH=$PATH:/blah/orca_5_0_4_linux_x86-64_openmpi411/
@@ -93,8 +94,8 @@ act_energy = geomscan.extract_energy_data(orcaout, "Actual")
 print(act_energy)
 ```
 
-Check the first distance against the coordinates printed for step 1. The two
-hydrogen atoms have z coordinates of +3.779452 and −3.779452 Å. Their
+After parsing the file with `chemparseplot`, check the first distance against the coordinates printed for step 1. The two
+hydrogen atoms have z coordinates of +3.779452 and -3.779452 Å. Their
 separation is 7.558904 Å, the number in the first column of the surface
 table. The bond scan header lets the parser attach angstroms. A table
 copied without that header needs `coordinate_unit="angstrom"` to carry
@@ -107,8 +108,8 @@ print(act_energy[0][0], act_energy[0][0].to('bohr'))
 ## Plot the scan
 
 The lowest sampled energy occurs at about 0.671 Å. The spacing between
-samples is 0.230 Å, so the position of that point alone cannot give a
-precise equilibrium distance.
+samples is 0.230 Å, so that grid point leaves a 0.230 Å bound on the
+equilibrium distance.
 The scan runs from long to short distances, so put the distances in increasing
 order for the interpolating spline. Subtract the smallest sampled energy before
 converting to electron volts.
@@ -129,8 +130,8 @@ scan.add_data(XYData("UHF scan", distance[order], relative[order]))
 plt.show()
 ```
 
-The dots show the geometries evaluated by ORCA.
-The line interpolates between them.
+In the scan plot, the dots show the geometries evaluated by ORCA.
+The interpolating line connects them.
 A minimum between the dots would require another electronic structure calculation to check.
 
 [^1]: I use [ChemCraft](https://chemcraftprog.com/) for visualization

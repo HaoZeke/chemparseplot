@@ -1,14 +1,14 @@
 # From a scan to a figure
 
-The [ORCA example](tutorials/orca/geomscan.md) contains 33 calculations on
+The [quantum chemistry program (ORCA) example](tutorials/orca/geomscan.md) contains 33 calculations on
 a pair of hydrogen atoms. Which one has the lowest energy?
 
 ![A 33 point scan of the hydrogen bond distance. The lowest sampled energy occurs at 0.671 Å.](/_figures/atlas/hydrogen-web.png)
 
 ## Open the example
 
-Start at the root of a checkout so that the scan and the saddle search
-below are both on disk. The plot extra supplies Matplotlib, and the NEB
+Start at the root of a checkout so both the scan and the saddle search
+sit on disk. The plot extra supplies Matplotlib, and the nudged elastic band (NEB)
 extra includes the trajectory readers. The compute extra supplies the
 rgpycrumbs interpolator, which uses SciPy.
 

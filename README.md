@@ -19,7 +19,7 @@ Given just the atomic positions, can we recover all 32 rings?
 simulation output into Python. Keep units on the data, plot the measured
 points, then decide which interpolation the calculation supports.
 
-The [quickstart](https://chemparseplot.rgoswami.me/quickstart.html) takes a 33 point ORCA scan to a PDF. The lowest sampled
+For an electronic structure example, the [quickstart](https://chemparseplot.rgoswami.me/quickstart.html) takes a 33 point ORCA scan to a PDF. The lowest sampled
 energy is at 0.671 Å. The spacing between samples limits how precisely
 we can locate the minimum.
 
@@ -30,12 +30,12 @@ we can locate the minimum.
 
 -   [About](#about)
     -   [Installation](#installation)
-    -   [Ecosystem Overview](#ecosystem-overview)
+    -   [Ecosystem overview](#ecosystem-overview)
     -   [Features](#features)
-        -   [Supported Engines](#supported-engines)
+        -   [Supported engines](#supported-engines)
     -   [Documentation](#documentation)
     -   [Contributing](#contributing)
-    -   [Release Process](#release-process)
+    -   [Release process](#release-process)
 -   [License](#license)
 -   [Acknowledgments](#acknowledgments)
 
@@ -63,7 +63,7 @@ structure strips are in `neb`.
 
     pip install chemparseplot
 
-Suite config (shared with rgpycrumbs — **no** `~/.config/chemparseplot`):
+Suite config (shared with rgpycrumbs; **no** `~/.config/chemparseplot`):
 
     # ~/.config/rgpkgs/config.toml  or  ./rgpkgs.toml
     # [pins] lock = "uv.lock"
@@ -88,13 +88,13 @@ starts with a band and produces an interactive energy map.
 
 <a id="ecosystem-overview"></a>
 
-## Ecosystem Overview
+## Ecosystem overview
 
 `chemparseplot` is part of the `rgpkgs` suite of interlinked libraries (hub: `rgpycrumbs`).
 
 -   Hub / CLI: [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs)
 -   Inputs: [`pychum`](https://github.com/HaoZeke/pychum)
--   CON/convel I/O: [`readcon-core`](https://github.com/lode-org/readcon-core) (PyPI: [`readcon`](https://pypi.org/project/readcon/))
+-   Configuration (CON)/convel I/O: [`readcon-core`](https://github.com/lode-org/readcon-core) (PyPI: [`readcon`](https://pypi.org/project/readcon/))
 -   Engine: [eOn](https://eondocs.org)
 
 ![img](branding/logo/ecosystem.png)
@@ -115,7 +115,7 @@ starts with a band and produces an interactive energy map.
 
 <a id="supported-engines"></a>
 
-### Supported Engines
+### Supported engines
 
 -   ORCA (**5.x**)
     -   Geometry scan (`OPT`) energy profiles.
@@ -163,7 +163,7 @@ For bug reports or questions, open an issue on [GitHub](https://github.com/HaoZe
 
 <a id="release-process"></a>
 
-## Release Process
+## Release process
 
 Versions are derived automatically from Git tags via `hatch-vcs`.
 We keep `towncrier` for release-note aggregation and use `cocogitto` (`cog`) for the semantic version/tag step.
@@ -218,7 +218,7 @@ Run the block as one bash script, since it exits at the first failing command.
 # License
 
 `chemparseplot` is released under the Massachusetts Institute of Technology (MIT) License.
-This is an academic resource, so **please cite** it as much as possible via:
+This library is an academic resource, so **please cite** it as much as possible via:
 
 -   The [Zenodo digital object identifier (DOI)](https://doi.org/10.5281/zenodo.18529752) for general use.
 -   The `wailord` paper for ORCA usage.

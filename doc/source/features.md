@@ -12,7 +12,7 @@ Extract structured tables and ASE structures from engine outputs.
 :::{grid-item-card} Units
 :class-card: sd-shadow-sm
 
-`pint` quantities end-to-end — no silent eV/kcal mix-ups.
+`pint` quantities across parsers and plotters prevent silent eV/kcal mix-ups.
 :::
 
 :::{grid-item-card} Surfaces
@@ -24,11 +24,11 @@ Gradient-enhanced GPs via `rgpycrumbs.surfaces`, optional `SurfaceFitConfig`.
 :::{grid-item-card} CLI suite
 :class-card: sd-shadow-sm
 
-Call from `rgpycrumbs eon plt-*` with TOML `--config` for dense option sets.
+Call from `rgpycrumbs eon plt-*` with Tom's Obvious Minimal Language (TOML) `--config` for dense option sets.
 
 :::
 
-:::{grid-item-card} CON I/O
+:::{grid-item-card} Configuration (CON) I/O
 :class-card: sd-shadow-sm
 
 [readcon-core](https://github.com/lode-org/readcon-core) (PyPI: [readcon](https://pypi.org/project/readcon/)) via `chemparseplot.parse.con`.
@@ -68,7 +68,7 @@ matching keys in rgpycrumbs plot TOML when dense force-eval movies make
 - **Unit preserving** throughout via `pint`
 - **Computation** delegated to [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs)
   for surface fitting, interpolation, and structure analysis
-- **Concurrent** RMSD landscape calculations via `ThreadPoolExecutor`
+- **Concurrent** root-mean-square deviation (RMSD) landscape calculations via `ThreadPoolExecutor`
 
 ## Journal figures
 
@@ -81,16 +81,17 @@ Figures sized and styled for the journal they go to (`chemparseplot.plot.journal
   - `rsc`: Physical Chemistry Chemical Physics
 - **Derived style**: line widths, tick lengths, gaps and marker sizes from the text size
 - **Standards**: proportions from ISO 3098-1 and ISO 128-2 of the International Organization for Standardization (ISO)
-- **Labels**: direct line labels, legends placed off the data and panel letters
+- **Annotations**: direct line labels, legends placed off the data and panel letters
 - **Numbers**: plain from 0.1 to 1000, and log scales for relative errors
 - **Colour**: the Ruhi palette and the perceptually ordered `ruhi_seq` and `ruhi_div` maps
 - **Contrast**: checked against the Web Content Accessibility Guidelines
 - **Colour-vision deficiency**: CIEDE2000 separation checked under simulated protan, deutan and tritan vision
-- **Figures**: nudged elastic band energy profile with earlier bands, energy landscape and convergence panels
+- **Figures**: nudged elastic band (NEB) energy profile with earlier bands, energy landscape and convergence panels
 - **Output**: PDF, SVG and raster files at the exact figure size with TrueType fonts embedded
 
-## Supported Engines
+## Supported engines
 
+Parsers and plotters support the quantum chemistry program (ORCA), eOn, Sella, and ChemGP.
 
 ### ORCA (5.x)
 
@@ -100,7 +101,7 @@ Figures sized and styled for the journal they go to (`chemparseplot.plot.journal
 
 ### eOn
 
-- Saddle search parsing (Dimer, GPRD, LBFGS methods) with status tracking
+- Saddle search parsing tracks optimizer status across Dimer, Gaussian process regression dimer (GPRD), and limited-memory Broyden-Fletcher-Goldfarb-Shanno (LBFGS) runs
 - NEB path energy profiles with RMSD landscape projections
 
 ### Sella
@@ -111,10 +112,10 @@ Figures sized and styled for the journal they go to (`chemparseplot.plot.journal
 
 GP-based optimization visualization from HDF5 output (`chemparseplot.plot.chemgp`):
 
-- **1D plotnine charts**: convergence curves, RFF quality sweeps, NEB energy
-  profiles, FPS subset scatter (PCA projection)
-- **2D matplotlib surfaces**: PES contour with NEB path overlay, GP surrogate
-  progression panels, MAP-NLL landscape, variance overlay with hatching,
+- **1D plotnine charts**: convergence curves, random Fourier features (RFF) quality sweeps, NEB energy
+  profiles, farthest point sampling (FPS) subset scatter (principal component analysis (PCA) projection)
+- **2D matplotlib maps**: potential energy surface (PES) contour with NEB path overlay, GP surrogate
+  progression panels, maximum a posteriori negative log-likelihood (MAP-NLL) landscape, variance overlay with hatching,
   trust region illustration, hyperparameter sensitivity grid
 
 plotnine and pandas are imported when a line chart is first drawn, so the surfaces need only matplotlib.
@@ -128,25 +129,24 @@ and answer the rest from a fitted surrogate
 - **Records**: band history, search history by oracle call, single-ended
   (dimer) history, campaign table; filled by a gpr_optim campaign parser and
   an ASE/CatLearn ML-NEB parser
-- **Figures**: energy profile with posterior mean and true evaluations, band
-  evolution, convergence against oracle calls with acquisition events, model
-  diagnostics, reaction-valley view of the observations, dimer curvature and
-  force, campaign dumbbell, pass matrix and wall time, scaling and efficiency
+- **Figures**: draw energy profiles with posterior mean and true evaluations, band
+  evolution, and convergence against oracle calls with acquisition events. Additional panels show model
+  diagnostics, reaction-valley views, dimer curvature and force, campaign dumbbells, pass matrices, wall time, scaling, and efficiency.
 - **Output**: `chemparseplot.plot.provenance.save_with_provenance` writes
-  byte-reproducible PNG, PDF and SVG that embed the SHA-256 of the inputs
+  byte-reproducible Portable Network Graphics (PNG), PDF and SVG that embed the SHA-256 of the inputs
 
-### Trajectory Formats
+### Trajectory formats
 
 - HDF5 trajectories from ChemGP output (pre-computed forces and reaction
   coordinates)
 - Generic ASE-readable formats (extxyz, `.traj`) for NEB analysis with
   tangent force computation and RMSD landscape coordinates
 
-- **eOn ConFrame series** (`parse.eon.frame_series`): energies and trajectory DTOs from stamped frames for object-plot adapters.
+- **eOn ConFrame series** (`parse.eon.frame_series`): energies and trajectory data transfer object (DTO) values from recorded frames for object-plot adapters.
 
 ## Cite the figure and the method
 
-Copy the software citation for the version used to draw the figure.
+We report the software citation for the version we compute figures with.
 The [five-site projection](tutorials/neb-corpus) uses the two-dimensional
 RMSD construction. Search for **RMSD** in the collection to find the
 paper and export its BibTeX alongside the software record.

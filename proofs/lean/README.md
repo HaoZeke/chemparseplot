@@ -1,10 +1,10 @@
-# Lean 4 proofs for landfold FES observation choice
+# Lean 4 proofs for landfold free energy surface (FES) observation choice
 
 Self-contained Lean 4 library. No Mathlib.
 
-Same contract as the d-SEAMS 2.0 supplementary
-(`TeX/dseams2_paper/lean`): Lea-tagged statements whose Lean names are
-the paper identities, `lake build` sorry-free. The Lea marker contract
+This library follows the d-SEAMS 2.0 supplementary contract
+(`TeX/dseams2_paper/lean`): Lea-tagged statements map Lean names to
+paper identities, and `lake build` compiles sorry-free. The Lea marker contract
 is that of https://github.com/VIDA-NYU/Lea.
 
 ```

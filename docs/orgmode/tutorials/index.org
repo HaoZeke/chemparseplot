@@ -3,26 +3,26 @@
 
 * Tutorials
 
-Tutorials are learning-oriented. Follow them step-by-step to learn chemparseplot.
+Tutorials are learning-oriented. Work through them in sequence to learn chemparseplot.
 
-** Available Tutorials
+** Available tutorials
 
 | Tutorial | Description |
 |----------+-------------|
-| [[file:orca_neb.org][ORCA NEB Parsing and Plotting]] | Complete end-to-end tutorial for ORCA NEB |
-| [[file:journal_figure.org][A Journal Figure from a Nudged Elastic Band]] | From an ASE band to a profile one journal column wide |
+| [[file:orca_neb.org][Quantum chemistry program (ORCA) nudged elastic band (NEB) parsing and plotting]] | Complete ORCA NEB tutorial |
+| [[file:journal_figure.org][A journal figure from a nudged elastic band]] | From an ASE band to a profile one journal column wide |
 
-** What Makes a Good Tutorial?
+** What makes a good tutorial?
 
 Following [[https://onegoodtutorial.org/][One Good Tutorial]] principles:
 - Clear learning objectives
-- Step-by-step instructions
+- Ordered instructions
 - Working code examples
 - Troubleshooting section
 - Summary of what you learned
 
-** Getting Help
+** Getting help
 
-- [[file:../howto/index.org][How-to Guides]] - Solve specific problems
+- [[file:../howto/index.org][How-to guides]] - Solve specific problems
 - [[file:../reference/index.org][Reference]] - API documentation
 - [[file:../explanation/index.org][Explanation]] - Understand concepts

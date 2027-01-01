@@ -76,7 +76,7 @@ It reads the banner that the quantum chemistry program (ORCA) prints at each ste
   Preview with `uv run towncrier build --draft --version X.Y.Z`.
   The draft changes nothing.
 - A how-to page when the parser is meant for users: `docs/orgmode/howto/NAME.org`, added to the How-to toctree in the `#+begin_export rst` block of `docs/orgmode/index.org` and to the table in `docs/orgmode/howto/index.org`, plus a line in the site map `doc/source/llms.txt`.
-  Then run `python scripts/llms/build_llms.py`.
+  Then run `python scripts/manual/build_manual.py`.
   CI fails while `llms-full.txt` is stale.
 - Commit subjects follow the log: `feat(parse): read ORCA scan step banners`.
 

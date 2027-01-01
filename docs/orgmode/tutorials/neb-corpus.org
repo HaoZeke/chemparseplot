@@ -28,12 +28,12 @@ echo '26f3b439bf56fe1a3d98dfd8ad4870330b6aae4e4540e750861bd2f917808aba  cluster_
 uv run --script cluster_rotation.py cluster
 #+end_src
 
-The script minimises the endpoints with rgmin and runs the climbing
+Inside that =cluster= directory, the file minimises the endpoints with rgmin and runs the climbing
 image band with rgsaddle and the Lennard-Jones potential in rgpot.
 Each site has a persistent ID. The well depth is 1 eV and σ is 1 Å.
 
 Save the Python blocks below in order as =map_band.py=. The first
-reads the stamped frames from the [[https://github.com/lode-org/readcon-db][readcon-db]] corpus and identifies
+reads the recorded frames from the [[https://github.com/lode-org/readcon-db][readcon-db]] corpus and identifies
 the highest interior image. Each energy and geometry comes from
 the same frame.
 
@@ -59,7 +59,7 @@ relative energy in eV, parallel force in eV/Å and lowest eigenvalue
 when available. Missing interior forces stay NaN. A missing energy
 raises an error. For eOn, an unnumbered final path follows the
 numbered bands. Select a single run with ~trajectory_ids~ when the
-corpus contains several runs with overlapping band numbers.
+corpus contains multiple runs with overlapping band numbers.
 
 ** Keep the atom identities
 
@@ -78,7 +78,7 @@ for graph in band_contacts(last.atoms, cutoff=1.32):
 
 The d-SEAMS graph loses the contact between atoms 3 and 4 at
 image 3. At image 12, atoms 0 and 1 form a contact. Changing the
-cutoff changes this geometrical test. Each ID keeps its colour in
+cutoff changes this geometric test. Each ID keeps its colour in
 the figure.
 
 ** Fit the entire plane
@@ -146,9 +146,9 @@ JAX_ENABLE_X64=True uv run --no-project --python 3.12 \
   --with scipy --with jax python map_band.py
 #+end_src
 
-Open =pentamer.pdf= to print the plate. The standalone
+Running =map_band.py= in that uv environment writes =pentamer.pdf= as the print plate. The standalone
 =pentamer.html= embeds the grid and coordinates and works offline.
-For the original endpoint axes set ~project_path=False~ when
+For the original endpoint coordinates set ~project_path=False~ when
 fitting the map. The distance calculations in [[https://rgsafemath.rgoswami.me/][rgsafemath]] rescale Cartesian differences
 when accumulating the norm. The coordinates stay in ångströms.
 Omit ~show_height=True~ to use the space for the
@@ -169,14 +169,14 @@ write_neb_atlas(
 #+end_src
 
 Open =pentamer-atlas/index.html= offline and compare the two PDFs,
-=plan.pdf= and =height.pdf=. Each view comes with a full-size PNG
+=plan.pdf= and =height.pdf=. Each view comes with a full-size Portable Network Graphics (PNG)
 and a smaller preview. The points on the path are in =path.csv=.
 The entire fitted plane, samples and relative variance are in
 =field.npz=. The manifest =manifest.json= records units and SHA-256
 digests. The viewer contains the atomic coordinates, so check that
 you can share the structures before distributing the directory.
 
-=references.bib= lists the methods recorded in this Python process.
+That same directory stores =references.bib= beside the viewer and structures, recording the methods used in this Python process.
 See the [[https://doi.org/10.1016/j.mex.2026.103851][MethodsX paper]] for the map construction or
 [[https://chemparseplot.rgoswami.me/features#cite-the-figure-and-the-method][select individual references]] for your bibliography.
 

@@ -40,7 +40,7 @@ compatibility: scripts/where_is.py needs Python 3 and nothing else (checked with
   In the HTML it becomes `href="install.rst"`, which the site does not serve.
   Main has 111 such links in 25 Org files.
   Link pages with an export snippet instead: ``@@rst::doc:`install`@@`` (the target's title) or ``@@rst::doc:`text <install>`@@``, both of which become links to `install.html`.
-- `python scripts/llms/build_llms.py` prints a note for each Org link to a file that does not exist.
+- `python scripts/manual/build_manual.py` prints a note for each Org link to a file that does not exist.
   On main, `docs/orgmode/dev/index.org` links eight such files and `docs/orgmode/dev/contributing.org` one.
 
 ## Build
@@ -76,8 +76,8 @@ uv run sphinx-build doc/source doc/build/html
 - Fetched without a browser, the pages of the site answer HTTP 403 with a Cloudflare challenge (`Just a moment...`).
   Only `llms.txt` comes back.
   Check a page in your own build, `doc/build/html/PAGE.html`, not on the site.
-- `python scripts/llms/build_llms.py` writes `llms-full.txt`: every page in toctree order, converted to Markdown from its Org or MyST source, then the worked examples.
-  Its settings are in `scripts/llms/llms.toml`.
+- `python scripts/manual/build_manual.py` writes `llms-full.txt`: every page in toctree order, converted to Markdown from its Org or MyST source, then the worked examples.
+  Its settings are in `scripts/manual/manual.toml`.
   A page listed under `full_exclude` there is left out, and the header of the file names it.
   With `--check` it changes nothing and exits 1 when the file is stale.
   CI runs that.

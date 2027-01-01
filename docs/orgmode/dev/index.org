@@ -1,9 +1,9 @@
-#+TITLE: Developer Documentation
+#+TITLE: Developer documentation
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
 
-* Developer Documentation
+* Developer documentation
 
 Technical documentation for developers working on chemparseplot.
 
@@ -11,25 +11,25 @@ Technical documentation for developers working on chemparseplot.
 
 | Document | Description |
 |----------+-------------|
-| [[file:../explanation/neb_parsing_design.org][NEB Parsing]] | How parsers extract data from quantum chemistry output |
-| [[file:../explanation/figure_style.org][Figure Style]] | Size, colour and annotations for journal figures |
-| [[file:../explanation/orca_neb_design.org][OPI Integration]] | ORCA Python Interface integration design |
+| [[file:../explanation/neb_parsing_design.org][Nudged elastic band (NEB) parsing]] | How parsers extract data from quantum chemistry output |
+| [[file:../explanation/figure_style.org][Figure style]] | Size, colour and annotations for journal figures |
+| [[file:../explanation/orca_neb_design.org][ORCA Python Interface (OPI) integration]] | Quantum chemistry program (ORCA) Python Interface integration design |
 
 ** Patterns
 
 | Pattern | Description |
 |---------+-------------|
-| [[file:../explanation/lazy_imports.org][Lazy Imports]] | Defer optional dependency loading |
+| [[file:../explanation/lazy_imports.org][Lazy imports]] | Defer optional dependency loading |
 | [[file:../howto/neb_band_h5.org][Band files]] | Compatible data format across different codes |
 | [[file:../index.org][Manual]] | Documentation structure and organization |
 
 ** Contributing
 
-- [[file:contributing.org][Contributing Guidelines]]
-- [[file:../release.org][Release Process]]
-- [[file:../howto/dev_testing.org][Testing Guidelines]]
+- [[file:contributing.org][Contributing guidelines]]
+- [[file:../release.org][Release process]]
+- [[file:../howto/dev_testing.org][Testing guidelines]]
 
-* Quick Start for Developers
+* Quick start for developers
 
 ** Setup
 
@@ -39,14 +39,14 @@ cd chemparseplot
 uv sync --all-extras
 #+end_src
 
-** Run Tests
+** Run tests
 
 #+begin_src bash
 uv run pytest -m pure  # Pure Python tests
 uv run pytest -m neb   # NEB-related tests
 #+end_src
 
-** Add New Parser
+** Add a new parser
 
 1. Create =chemparseplot/parse/<code>/<method>.py=
 2. Return data compatible with existing format

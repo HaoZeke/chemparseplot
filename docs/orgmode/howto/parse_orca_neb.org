@@ -1,4 +1,4 @@
-#+TITLE: How-to: Parse ORCA NEB Calculations
+#+TITLE: Parse ORCA NEB calculations
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
@@ -8,8 +8,8 @@
 ** A profile from =job.interp=
 
 Place =job.interp= in a directory called =calculation=. The result
-contains one energy per image in the final iteration. This route
-works without the ORCA Python Interface (OPI).
+contains one energy per nudged elastic band (NEB) image in the final iteration. This route
+works without the ORCA Python Interface (OPI) for the quantum chemistry program (ORCA).
 
 #+begin_src python
 from pathlib import Path
@@ -58,7 +58,7 @@ The default =parse_orca_neb("job", Path("calculation"))= reads a lone
 on an import error. A parse error in installed OPI is reported to the caller.
 Select the backend explicitly to compare the two files.
 
-* Data Format
+* Data format
 
 The result is an =OrcaNebResult=. Both =band.energies= and
 =band["energies"]= refer to the same array.
@@ -66,8 +66,8 @@ The result is an =OrcaNebResult=. Both =band.energies= and
 | Key | Type | Description |
 |-----+------+-------------|
 | =energies= | =np.ndarray= | Energies in eV |
-| =path_length= | =np.ndarray= or =None= | Arc length in angstrom from the image table |
-| =rmsd_r= | =np.ndarray= or =None= | RMSD from reactant |
+| =path_length= | =np.ndarray= or =None= | Arc length in Å from the image table |
+| =rmsd_r= | =np.ndarray= or =None= | Root mean square deviation (RMSD) from reactant |
 | =rmsd_p= | =np.ndarray= or =None= | RMSD from product |
 | =grad_r= | =np.ndarray= or =None= | Gradients (RMSD-r) |
 | =grad_p= | =np.ndarray= or =None= | Gradients (RMSD-p) |
@@ -79,8 +79,8 @@ The result is an =OrcaNebResult=. Both =band.energies= and
 | =source= | =str= | ='opi'= or ='legacy_interp'= |
 | =orca_version= | =str= | ORCA version string |
 
-* See Also
+* See also
 
-- [[file:../tutorials/orca_neb.org][Tutorial: ORCA NEB Parsing and Plotting]]
-- [[file:../reference/orca_neb_api.org][ORCA NEB API Reference]]
-- [[file:parse_eon_neb.org][How-to: Parse eOn NEB Calculations]]
+- [[file:../tutorials/orca_neb.org][Tutorial: ORCA NEB parsing and plotting]]
+- [[file:../reference/orca_neb_api.org][ORCA NEB API reference]]
+- [[file:parse_eon_neb.org][How-to: parse eOn NEB calculations]]

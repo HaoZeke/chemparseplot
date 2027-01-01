@@ -65,12 +65,11 @@ sets the barrier? Open the calculation behind each figure and check.
 * About
 
 A *pure-python* parsing and plotting library for computational chemistry
-outputs. ~chemparseplot~ extracts structured data from quantum chemistry
-codes (ORCA, eOn, Sella, ChemGP) and produces publication-quality,
+outputs. ~chemparseplot~ extracts structured data from the quantum chemistry program (ORCA), eOn, Sella, and ChemGP. It produces publication-quality,
 unit-aware visualizations with [[https://www.fabiocrameri.ch/colourmaps/][scientific color maps]].
 
-Computational tasks (surface fitting, interpolation, structure analysis)
-are delegated to [[https://rgpycrumbs.rgoswami.me][rgpycrumbs]], a required
+Alongside those scientific color maps and chemistry outputs, ~chemparseplot~ delegates surface fitting and structure analysis
+to [[https://rgpycrumbs.rgoswami.me][rgpycrumbs]], a required
 dependency for landscape GPs. Input files for the same engines are written
 by [[https://pychum.rgoswami.me][pychum]]. The header *Ecosystem* menu jumps
 between the three Shibuya sites.
@@ -78,7 +77,7 @@ between the three Shibuya sites.
 * Test the interpolation
 
 A clean line can miss the highest energy on a band. The
-[[file:howto/create_energy_representation.org][Diels–Alder guide]] compares four estimates for each omitted image.
+[[file:howto/create_energy_representation.org][Diels-Alder guide]] compares four estimates for each omitted image.
 Click the figure for the print version.
 
 #+begin_export rst
@@ -223,13 +222,13 @@ This documentation follows the [[https://diataxis.fr/][Diataxis]] framework.
 
 - [[https://rgpycrumbs.rgoswami.me][rgpycrumbs]] :: Core types, surfaces, CLI orchestrator
 - [[https://pychum.rgoswami.me][pychum]] :: ORCA / NWChem input generators
-- [[https://eondocs.org][eOn]] :: Long-timescale MD / NEB engine
+- [[https://eondocs.org][eOn]] :: Long-timescale MD / nudged elastic band (NEB) engine
 - [[https://www.faccts.de/orca/][ORCA]] :: Quantum chemistry program
-- [[https://github.com/faccts/opi][OPI]] :: ORCA Python Interface
+- [[https://github.com/faccts/opi][ORCA Python Interface (OPI)]] :: Structured ORCA output interface
 
 * License
 
-MIT. Cite via the [[https://doi.org/10.5281/zenodo.18529752][Zenodo DOI]]
+Massachusetts Institute of Technology (MIT) License. Cite via the [[https://doi.org/10.5281/zenodo.18529752][Zenodo digital object identifier (DOI)]]
 and the ~wailord~ paper for ORCA usage.
 
 * Find a function or module

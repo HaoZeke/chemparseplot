@@ -1,4 +1,4 @@
-#+TITLE: Landfold FES observation identities
+#+TITLE: Landfold free energy surface (FES) observation identities
 #+OPTIONS: toc:nil num:nil
 
 A GP posterior mean is linear in the observations, so the field we

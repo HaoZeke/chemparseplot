@@ -1,13 +1,13 @@
-#+TITLE: Best Practices
+#+TITLE: Coding practices
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
 
-* Best Practices for Using chemparseplot
+* Coding practices for using chemparseplot
 
 ** Parsing
 
-*** Always Check Convergence
+*** Always check convergence
 
 #+begin_src python
 data = parse_orca_neb("job")
@@ -15,7 +15,7 @@ if not data["converged"]:
     print("Warning: Calculation did not converge!")
 #+end_src
 
-*** Use Context Managers for Files
+*** Use context managers for files
 
 #+begin_src python
 from pathlib import Path
@@ -24,7 +24,7 @@ work_dir = Path("calculation")
 data = parse_orca_neb("job", working_dir=work_dir)
 #+end_src
 
-*** Handle Missing Data Gracefully
+*** Handle missing data gracefully
 
 #+begin_src python
 energies = data.get("energies")
@@ -35,7 +35,7 @@ if energies is None or len(energies) == 0:
 
 ** Plotting
 
-*** Use Consistent Figure Sizes
+*** Use consistent figure sizes
 
 #+begin_src python
 # Standard single plot
@@ -48,7 +48,7 @@ width, height = 7.0, 5.0
 width, height = 5.0, 7.0
 #+end_src
 
-*** Use Scientific Colormaps
+*** Use scientific colormaps
 
 #+begin_src python
 # Good choices
@@ -61,7 +61,7 @@ cmap = "jet"             # Not perceptually uniform
 cmap = "rainbow"         # Misleading
 #+end_src
 
-*** Set Appropriate DPI
+*** Set appropriate DPI
 
 #+begin_src python
 # For presentations
@@ -76,7 +76,7 @@ dpi = 72
 
 ** Performance
 
-*** Use Parallel Processing for Batches
+*** Use parallel processing for batches
 
 #+begin_src bash
 # Sequential (slow for many files)
@@ -89,7 +89,7 @@ rgpycrumbs chemgp batch -c config.toml -j 4
 rgpycrumbs chemgp batch -c config.toml -j 8
 #+end_src
 
-*** Cache Parsed Data
+*** Cache parsed data
 
 #+begin_src python
 import pickle
@@ -106,7 +106,7 @@ else:
         pickle.dump(data, f)
 #+end_src
 
-*** Downsample Large Datasets
+*** Downsample large datasets
 
 #+begin_src python
 import numpy as np
@@ -119,9 +119,9 @@ indices = np.linspace(0, len(energies)-1, 100, dtype=int)
 energies_ds = energies[indices]
 #+end_src
 
-** Error Handling
+** Error handling
 
-*** Catch Specific Exceptions
+*** Catch specific exceptions
 
 #+begin_src python
 from chemparseplot.parse.orca.neb import parse_orca_neb
@@ -137,7 +137,7 @@ except ValueError as e:
     print(f"Invalid data: {e}")
 #+end_src
 
-*** Validate Input Data
+*** Validate input data
 
 #+begin_src python
 def validate_neb_data(data: dict) -> bool:
@@ -155,7 +155,7 @@ def validate_neb_data(data: dict) -> bool:
 
 ** Documentation
 
-*** Include Examples in Docstrings
+*** Include examples in docstrings
 
 #+begin_src python
 def plot_profile(data, output):
@@ -176,7 +176,7 @@ def plot_profile(data, output):
     ...
 #+end_src
 
-*** Use Cross-References
+*** Use cross-references
 
 #+begin_src org
 See [[file:../howto/parse_orca_neb.org][Parse ORCA NEB Calculations]] for details.
@@ -184,7 +184,7 @@ See [[file:../howto/parse_orca_neb.org][Parse ORCA NEB Calculations]] for detail
 
 ** Testing
 
-*** Test with Mock Data
+*** Test with mock data
 
 #+begin_src python
 import numpy as np
@@ -198,7 +198,7 @@ mock_data = {
 plot_profile(mock_data, "test_profile.pdf")
 #+end_src
 
-*** Test Edge Cases
+*** Test edge cases
 
 #+begin_src python
 # Empty data
@@ -211,9 +211,9 @@ plot_profile({"energies": [0.0], "n_images": 1}, "single.pdf")
 plot_profile({"energies": [0.0, 100.0, 0.0], "n_images": 3}, "large.pdf")
 #+end_src
 
-** Version Control
+** Version control
 
-*** Pin Dependencies in Production
+*** Pin dependencies in production
 
 #+begin_src toml
 # pyproject.toml
@@ -223,16 +223,16 @@ dependencies = [
 ]
 #+end_src
 
-*** Use Semantic Versioning
+*** Use semantic versioning
 
-- MAJOR.MINOR.PATCH
-- MAJOR: Breaking changes
-- MINOR: New features (backward compatible)
-- PATCH: Bug fixes
+- =MAJOR.MINOR.PATCH=
+- Major: breaking changes
+- Minor: new features (backward compatible)
+- Patch: bug fixes
 
 ** Security
 
-*** Validate File Paths
+*** Validate file paths
 
 #+begin_src python
 from pathlib import Path
@@ -243,7 +243,7 @@ if not output.is_relative_to(working_dir):
     raise ValueError("Path outside working directory")
 #+end_src
 
-*** Don't Execute Untrusted Code
+*** Avoid executing untrusted code
 
 #+begin_src python
 # BAD: Never do this
@@ -255,8 +255,8 @@ with open(config_file, "rb") as f:
     config = tomllib.load(f)
 #+end_src
 
-** See Also
+** See also
 
-- [[file:contributing.org][Contributing Guidelines]]
-- [[file:../howto/index.org][How-to Guides]]
+- [[file:contributing.org][Contributing guidelines]]
+- [[file:../howto/index.org][How-to guides]]
 - [[file:../reference/index.org][Reference]]

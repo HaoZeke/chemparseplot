@@ -1,20 +1,24 @@
-#+TITLE: ORCA NEB API Reference
+#+TITLE: ORCA NEB API reference
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
 
 * Module: =chemparseplot.parse.orca.neb=
 
-** =parse_orca_neb(basename, working_dir=None, *, backend="auto")=
+** =parse_orca_neb=
+
+#+begin_example
+parse_orca_neb(basename, working_dir=None, *, backend="auto")
+#+end_example
 
 Pass a basename without an extension and a directory (the default is the
-current directory). Read [[file:../howto/parse_orca_neb.org][the field and unit table]] for the returned
+current directory) to read nudged elastic band (NEB) output from the quantum chemistry program (ORCA). Read [[file:../howto/parse_orca_neb.org][the field and unit table]] for the returned
 =OrcaNebResult=, which offers attributes and mapping access.
 
 | Backend | Input | Missing input |
 |---------+-------+---------------|
 | =legacy= | Final image block of =.interp= | =FileNotFoundError= |
-| =opi= | Property records ordered by image | =ImportError= for missing OPI, otherwise the reader error |
+| =opi= | Property records ordered by image | =ImportError= for missing ORCA Python Interface (OPI), otherwise the reader error |
 | =auto= | Standalone =.interp= or structured output | Falls back to the text table on import failure |
 
 Invalid backends and malformed image records raise =ValueError=.
@@ -27,7 +31,7 @@ Read just the text table. An absent file or missing table returns
 =None=. Incomplete or non-finite rows raise =ValueError=. A text
 table carries no evidence of convergence.
 
-** =opi_available()= and =HAS_OPI=
+** Probing for OPI (=opi_available= and =HAS_OPI=)
 
 =opi_available()= probes for the optional package. =HAS_OPI= reflects
 the probe when the module was imported. Neither confirms compatibility
@@ -71,38 +75,34 @@ plot_orca_neb_energy_profile(data, "profile.pdf")
 
 ** =plot_orca_neb_landscape(neb_data, output, ...)=
 
-Plot ORCA NEB 2D landscape using eOn-style plotting.
+Plot an ORCA NEB 2D landscape using eOn-style plotting.
 
 *** Parameters
 
+Accepts the same =neb_data=, =output=, =width=, =height=, =dpi=, and =energy_unit= arguments as =plot_orca_neb_energy_profile()=, plus:
+
 | Parameter | Type | Default | Description |
 |-----------+------+---------+-------------|
-| =neb_data= | =OrcaNebResult= / =Mapping= | - | Typed result from =parse_orca_neb()= |
-| =output= | =Path= | - | Output file path |
-| =width= | =float= | =5.37= | Figure width (inches) |
-| =height= | =float= | =5.37= | Figure height (inches) |
-| =dpi= | =int= | =200= | Output resolution |
-| =energy_unit= | =str= | =eV= | Display unit for energies and barrier |
-| =method= | =str= | ='grad_matern'= | Surface interpolation |
-| =project_path= | =bool= | =True= | Project to reaction valley |
+| =method= | =str= | ='grad_matern'= | Surface kernel for the 2D landscape fit |
+| =project_path= | =bool= | =True= | Rotate onto the reaction-valley frame |
 
 *** Returns
 
-=None= - Saves plot to =output=
+=None= - Saves landscape figure to =output=
 
 *** Raises
 
 | Exception | Condition |
 |-----------+-----------|
-| =ValueError= | RMSD coordinates not available |
+| =ValueError= | Root mean square deviation (RMSD) coordinates not available |
 
 *** Notes
 
 - Requires =rmsd_r= and =rmsd_p= in =neb_data=
-- Uses same plotting functions as eOn NEB for consistency
+- Shares the eOn NEB plotting routines for consistency
 
-* See Also
+* See also
 
-- [[file:../tutorials/orca_neb.org][Tutorial: ORCA NEB Parsing and Plotting]]
-- [[file:../howto/parse_orca_neb.org][How-to: Parse ORCA NEB Calculations]]
-- [[file:plotting_api.org][Plotting API Reference]]
+- [[file:../tutorials/orca_neb.org][Tutorial: ORCA NEB parsing and plotting]]
+- [[file:../howto/parse_orca_neb.org][How-to: parse ORCA NEB calculations]]
+- [[file:plotting_api.org][Plotting API reference]]

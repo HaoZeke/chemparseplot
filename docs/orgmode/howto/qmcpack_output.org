@@ -1,4 +1,4 @@
-#+TITLE: How-to: Read and Plot QMCPACK Output
+#+TITLE: Read and plot QMCPACK output
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
@@ -35,7 +35,7 @@ root.find("Total/QMCLinearOptimizeBatched/VMCBatched").calls
 #+end_src
 
 A node is addressed by its path from the root, joined with =/=, because one
-timer name recurs under several parents. A file without a profile raises
+timer name recurs under multiple parents. A file without a profile raises
 =ValueError=.
 
 To compare two runs:
@@ -45,11 +45,10 @@ for d in diff_timers(read_timers("before.out"), read_timers("after.out")):
     print(d.path, d.before_s, d.after_s, d.delta_s, d.matched)
 #+end_src
 
-=diff_timers= matches nodes by path and compares inclusive seconds. It does
-not offer exclusive time. A timer added inside a region takes its seconds out
-of the exclusive column of the parent. The parent then reads faster in the run
-with the finer tree while the region costs the same. A path one run lacks has
-=None= on that side.
+=diff_timers= matches nodes by path and compares inclusive seconds only.
+Adding a child timer inside a region deducts that child's time from the parent's exclusive column.
+The parent then looks faster in the run with the finer tree while the total region cost stays unchanged.
+Missing paths carry =None= on the absent side.
 
 ** Energies
 

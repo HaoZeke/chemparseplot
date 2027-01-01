@@ -1,12 +1,12 @@
 #+TITLE: Reference
 #+OPTIONS: toc:nil num:nil
 
-* API Reference
+* API reference
 
-Reference documentation is information-oriented.
-Use it to find technical details.
+Reference pages document the public interfaces for the quantum chemistry program (ORCA), eOn, and nudged elastic band (NEB) workflows.
+Use them to look up signatures, fields, and exceptions.
 
-** Available Reference
+** Available reference pages
 
 | Reference | Description |
 |-----------+-------------|
@@ -27,7 +27,7 @@ Each reference page includes:
 - Examples
 - Notes
 
-** Getting Help
+** Getting help
 
 - [[file:../tutorials/index.org][Tutorials]] - Learn from scratch
 - [[file:../howto/index.org][How-to Guides]] - Solve problems

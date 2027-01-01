@@ -10,6 +10,6 @@ This address has no page in the [[https://chemparseplot.rgoswami.me/][chemparsep
 - [[https://chemparseplot.rgoswami.me/installation][Install]]
 - [[https://chemparseplot.rgoswami.me/quickstart][Quickstart]]
 - [[https://chemparseplot.rgoswami.me/reference/index][Reference]]
-- [[https://chemparseplot.rgoswami.me/tutorials/orca_neb][ORCA paths]]
+- [[https://chemparseplot.rgoswami.me/tutorials/orca_neb][Quantum chemistry program (ORCA) paths]]
 
 [[https://scimap.rgoswami.me/docs#chemparseplot][Find this project on SciMap]]

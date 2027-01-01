@@ -10,6 +10,7 @@ kernelspec:
   display_name: Python 3 (ipykernel)
   language: python
   name: python3
+
 ---
 
 ```{code-cell} ipython3
@@ -22,11 +23,11 @@ import matplotlib.pyplot as plt
 ```
 
 # Overview
-We plan to facilitate two kinds of plots:
+We plan to support two kinds of plots:
 - One-shot paths on multiple files / data sources
 - Interactive plots
 
-The reason why is simple, often one wishes to plot a couple of paths and add or remove paths which aren't very useful.
+The reason why is simple, often one wishes to plot a couple of paths and add or remove paths which are unhelpful.
 
 +++
 

@@ -1,10 +1,10 @@
-#+TITLE: ORCA NEB Parsing and Plotting
+#+TITLE: Parsing and plotting nudged elastic band paths
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+OPTIONS: toc:nil num:nil ^:nil
 
 * Which energy goes on the plot?
 
-The path below has seven images. The highest one is 0.010 Hartree
+The quantum chemistry program (ORCA) nudged elastic band (NEB) path below has seven images. The highest one is 0.010 Hartree
 above the reactant. Farther down the input file there is a larger
 number, 0.012. Taking the maximum over the entire file would give a
 barrier 20% too high for the sampled images.
@@ -29,7 +29,7 @@ blocks in order in the same interpreter.
 uv add 'chemparseplot[plot,neb,compute]' scipy
 #+end_src
 
-The =Images= table holds the image energies. The short =Interp= table
+The =Images= table stores the image energies. The short =Interp= table
 represents points on a fitted curve. ORCA writes both to the same
 [[https://www.faccts.de/docs/orca/6.1/manual/contents/structurereactivity/neb.html][interpolation file]]. Give the reader the basename without the suffix.
 
@@ -75,15 +75,15 @@ reverse barrier is larger.
 2.858 Å along the path
 #+end_example
 
-The energy differences are 0.010 and 0.012 Hartree. The latter is
+Those forward and reverse barrier energy differences equal 0.010 and 0.012 Hartree. The latter is
 the difference between the peak and the product, which lies at
-−0.002 Hartree. The 0.012 in the interpolation table plays no part
+-0.002 Hartree. The 0.012 in the interpolation table plays no part
 in either calculation.
 
 ** Draw the profile
 
 The file has path lengths in Bohr and energies in Hartree. The reader
-converts these to angstrom and eV. The profile uses the measured
+converts these to ångström and eV. The profile uses the measured
 spacing, so the points are unevenly spaced on the page. A piecewise
 cubic Hermite interpolating polynomial (PCHIP) preserves the shape
 between images without requiring forces.
@@ -98,7 +98,7 @@ for extension in ("pdf", "png"):
     )
 #+end_src
 
-Open =orca-images.pdf= to inspect the line close up, or use
+Open =orca-images.pdf= to inspect the profile line close up, or use
 =orca-images.png= in slides. Compare the plotted barrier with the
 difference between the largest energy and the first one.
 
@@ -114,7 +114,7 @@ assert band.converged is None
 ** Put it in a journal column
 
 For a composite figure, keep the figure object. Here the energy zero is
-the first image and the page has the width of one JCTC column.
+the first image and the page has the width of one Journal of Chemical Theory and Computation (JCTC) column.
 
 #+begin_src python
 from chemparseplot.plot.journal import save_figure
@@ -132,10 +132,9 @@ with the first call in [[file:../howto/parse_orca_neb.org][Parse ORCA NEB calcul
 supplies the images. A file can be written during a running job, so
 check the convergence messages in the output separately.
 
-With a property table containing the geometries of one band, the
-ORCA Python Interface can also read Cartesian coordinates and gradients.
+The ORCA Python Interface reads Cartesian coordinates and gradients from a property table containing the geometries of one band.
 An ordinary geometry optimisation has a series of steps as well.
-Check that the records correspond to the images you intend to compare.
+Check that the records correspond to the images you plan to compare.
 
 - [[file:../explanation/orca_neb_design.org][How the reader handles units and signed work]]
 - [[file:../reference/orca_neb_api.org][ORCA NEB API reference]]

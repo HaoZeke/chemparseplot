@@ -1,4 +1,4 @@
-#+TITLE: How-to: Draw Surrogate-assisted Searches
+#+TITLE: Draw surrogate-assisted searches
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
@@ -22,7 +22,7 @@ mlneb = read_search("run/", "ml-neb", force_tolerance=0.05)  # ASE ML-NEB run
 cell.band, cell.search, cell.single_ended, cell.cell
 #+end_src
 
-=band= holds the final band (and snapshots when the producer wrote them),
+=band= stores the final band (and snapshots when the producer wrote them),
 =search= the per-iteration series keyed by oracle call, =single_ended= the
 dimer series and =cell= the row of the campaign table. A quantity the producer
 did not write is absent or NaN, never zero.
@@ -46,7 +46,7 @@ sp.plot_search_comparison([old, new], ["625 calls", "58 calls"])
 | =plot_search_convergence=           | force against oracle calls, acquisition events, training rows |
 | =plot_search_comparison=            | two runs of one reaction and their calls by phase             |
 | =plot_model_diagnostics=            | kernel variances, length scales, training rows, seconds       |
-| =plot_reduced_landscape=            | the NEB progress/deviation landscape: GP surface, evaluations, path, climbing image, saddle |
+| =plot_reduced_landscape=            | the nudged elastic band (NEB) progress/deviation landscape: GP surface, evaluations, path, climbing image, saddle |
 | =plot_single_ended=                 | dimer curvature and force against oracle calls                |
 | =plot_campaign_calls=, =_matrix=, =_walls= | calls per reaction against baselines, pass matrix, wall time |
 | =plot_scaling=, =plot_efficiency_table= | speedup with the ideal line, efficiency as a heat table  |
@@ -71,7 +71,7 @@ never guessed.
 Fill the dataclasses of =chemparseplot.parse.surrogate.model= from your code's
 output: a =BandHistory= (one =BandSnapshot= per iteration, with =sigma= when
 the model gives one), a =SearchHistory= with the standard series names, or a
-=SingleEndedHistory=. Every figure takes those records and nothing else.
+=SingleEndedHistory=. Every figure accepts those records directly.
 
 * See also
 - [[file:create_neb_figures.org][Create Publication-quality Figures]]

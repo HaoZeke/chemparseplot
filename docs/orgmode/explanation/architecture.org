@@ -1,4 +1,4 @@
-#+TITLE: Architecture Overview
+#+TITLE: Architecture overview
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
@@ -38,11 +38,11 @@
       https://github.com/lode-org/readcon-core
 #+end_export
 
-* Architecture Overview
+* Architecture overview
 
-This document explains the high-level architecture of chemparseplot.
+This document explains the architecture of chemparseplot.
 
-** System Overview
+** System overview
 
 #+begin_src text
                     chemparseplot Architecture
@@ -76,7 +76,7 @@ This document explains the high-level architecture of chemparseplot.
                              +------------------+
 #+end_src
 
-** Module Structure
+** Module structure
 
 #+begin_src text
 chemparseplot/
@@ -115,7 +115,7 @@ chemparseplot/
     `-- geomscan.py      # Geometry scan plotting
 #+end_src
 
-** Data Flow
+** Data flow
 
 #+begin_src text
     ORCA/eOn Output
@@ -137,11 +137,11 @@ chemparseplot/
     PDF/PNG Figure
 #+end_src
 
-** Key Design Decisions
+** Key design decisions
 
-*** Lazy Imports
+*** Lazy imports
 
-The ORCA reader loads the optional interface for property tables.
+The quantum chemistry program (ORCA) reader loads the optional interface for property tables.
 A text profile needs only the columns in the interpolation file.
 
 #+begin_src python
@@ -152,7 +152,7 @@ band = parse_orca_neb("job", backend="legacy")
 
 [[file:lazy_imports.org][Optional dependencies]] describes how alignment and rendering are selected.
 
-*** Unified Data Format
+*** Unified data format
 
 All parsers return compatible data structures:
 
@@ -173,7 +173,7 @@ Benefits:
 - Easy to add new parsers
 - Consistent API
 
-*** Separation of Concerns
+*** Separation of concerns
 
 - Parsers: Extract data from output files
 - Plotters: Create visualizations
@@ -214,9 +214,9 @@ chemparseplot delegates heavy computation to rgpycrumbs:
     plot.chemgp     ---->  interpolation
 #+end_src
 
-** See Also
+** See also
 
-- [[file:../reference/index.org][Reference Documentation]]
-- [[file:../dev/index.org][Developer Documentation]]
-- [[file:lazy_imports.org][Lazy Import Pattern]]
+- [[file:../reference/index.org][Reference documentation]]
+- [[file:../dev/index.org][Developer documentation]]
+- [[file:lazy_imports.org][Lazy import pattern]]
 - [[file:../reference/glossary.org][Glossary]]

@@ -1,9 +1,9 @@
-#+TITLE: Frequently Asked Questions
+#+TITLE: Frequently asked questions
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
 
-* Frequently Asked Questions
+* Frequently asked questions
 
 Common questions about chemparseplot with answers and solutions.
 
@@ -47,7 +47,7 @@ python -c "import sys; print(sys.executable)"
 
 ** Usage
 
-*** How do I parse ORCA NEB output?
+*** How do I parse quantum chemistry program (ORCA) nudged elastic band (NEB) output?
 
 #+begin_src python
 from pathlib import Path
@@ -59,7 +59,7 @@ if data.barrier_forward is not None:
     print(f"Barrier: {data.barrier_forward:.2f} eV")
 #+end_src
 
-See: [[file:../tutorials/orca_neb.org][ORCA NEB Tutorial]]
+See: [[file:../tutorials/orca_neb.org][ORCA NEB tutorial]]
 
 *** How do I create an energy profile plot?
 
@@ -69,7 +69,7 @@ from chemparseplot.plot.neb import plot_orca_neb_energy_profile
 plot_orca_neb_energy_profile(data, "profile.pdf")
 #+end_src
 
-See: [[file:../tutorials/orca_neb.org][ORCA NEB Tutorial]]
+See: [[file:../tutorials/orca_neb.org][ORCA NEB tutorial]]
 
 *** How do I make a figure exactly one journal column wide?
 
@@ -84,14 +84,14 @@ save_figure(fig, "profile.pdf")
 Pass the journal to the plotting function, or draw on a figure from =journal_figure=.
 Save with =save_figure=, which keeps the page at the figure's size.
 A tight bounding box crops the page, and the file is then no longer a column wide.
-[[file:journal_figures.org][Make Journal Figures]] lists the journals.
+[[file:journal_figures.org][Make journal figures]] lists the journals.
 
-See: [[file:../tutorials/journal_figure.org][Journal Figure Tutorial]]
+See: [[file:../tutorials/journal_figure.org][Journal figure tutorial]]
 
 *** How do I parse eOn NEB output?
 
-Order the =.dat= and CON files in matching pairs. The third column
-contains the energy in this example. With IRA installed, passing
+Order the =.dat= and configuration (CON) files in matching pairs. The third column
+contains the energy in this example. With Iterative Rotations and Assignments (IRA) installed, passing
 =None= lets the reader construct its own alignment object.
 
 #+begin_src python
@@ -102,14 +102,14 @@ data = aggregate_neb_landscape_data(
 )
 #+end_src
 
-See: [[file:parse_eon_neb.org][Parse eOn NEB Calculations]]
+See: [[file:parse_eon_neb.org][Parse eOn NEB calculations]]
 
 ** Errors
 
 *** "ImportError: No module named 'opi'"
 
 Install =chemparseplot[opi]= for a property table. If you have
-=job.interp=, read it directly without OPI.
+=job.interp=, read it directly without the ORCA Python Interface (OPI).
 
 #+begin_src python
 from pathlib import Path
@@ -118,7 +118,7 @@ from chemparseplot.parse.orca.neb import parse_orca_neb
 data = parse_orca_neb("job", Path("calc"), backend="legacy")
 #+end_src
 
-*** "RMSD coordinates required for landscape plot"
+*** "Root mean square deviation (RMSD) coordinates required for landscape plot"
 
 A text table supplies the path and its energies. A two-dimensional
 landscape also needs geometries. Use a band property file with
@@ -130,7 +130,7 @@ coordinates and ASE installed, or plot the one-dimensional profile.
 Energy data may have numerical issues. Check for:
 - Duplicate energy values
 - NaN or Inf values
-- Very small energy differences
+- Near-zero energy differences
 
 Fix by filtering or smoothing data.
 
@@ -151,12 +151,12 @@ The =-j 4= flag uses 4 parallel workers.
 Surface fitting is computationally expensive. Options:
 - Use fewer points (downsample)
 - Opt-in =auto_thin= / =SurfaceFitConfig= (default off) to cap fit size
-- Use simpler interpolation method (RBF instead of GP)
+- Use simpler interpolation method (radial basis function (RBF) instead of GP)
 - Use Nystrom approximation for large datasets
 
 *** How do I thin dense minimization movies without changing defaults?
 
-Use =SurfaceFitConfig= (TOML key names match rgpycrumbs plot config):
+Use =SurfaceFitConfig= (Tom's Obvious, Minimal Language (TOML) key names match rgpycrumbs plot config):
 
 #+begin_src python
 from chemparseplot.plot.neb import SurfaceFitConfig
@@ -203,9 +203,9 @@ Create an issue on GitHub with:
 - Example input/output
 - Priority (nice-to-have vs critical)
 
-** See Also
+** See also
 
 - [[file:../reference/glossary.org][Glossary]] - Definitions of terms
-- [[file:install.org][Installation Guide]] - Detailed installation
+- [[file:install.org][Installation guide]] - Detailed installation
 - [[file:troubleshooting.org][Troubleshooting]] - Common problems and solutions
 - [[file:../tutorials/index.org][Tutorials]] - Learn how to use chemparseplot

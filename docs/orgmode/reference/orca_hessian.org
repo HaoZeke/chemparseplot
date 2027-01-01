@@ -1,7 +1,7 @@
-#+TITLE: ORCA molecular Hessians
+#+TITLE: Hessian parsing for ORCA
 #+OPTIONS: toc:nil num:nil
 
-An ORCA molecular frequency calculation writes a formatted =.hess= file containing the geometry, isotope masses, Hessian and normal modes.
+A molecular frequency calculation in the quantum chemistry program (ORCA) writes a formatted =.hess= file containing the geometry, isotope masses, Hessian and normal modes.
 Use =read_orca_hessian= to retain their common atom and mode ordering.
 
 #+begin_src python
@@ -21,10 +21,10 @@ The sign of its eigenvector is arbitrary.
 |-------+-------------------+------------------|
 | =symbols= | N | Element symbols in file order |
 | =masses_amu= | N | Atomic mass units |
-| =positions_bohr= | N × 3 | Bohr |
-| =hessian_hartree_per_bohr2= | 3N × 3N | Hartree per bohr squared |
+| =positions_bohr= | N x 3 | Bohr |
+| =hessian_hartree_per_bohr2= | 3N x 3N | Hartree per bohr squared |
 | =frequencies_cm1= | 3N | Signed wavenumbers in inverse centimetres |
-| =cartesian_modes= | 3N × N × 3 | One Cartesian displacement per mode and atom |
+| =cartesian_modes= | 3N x N x 3 | One Cartesian displacement per mode and atom |
 
 The parser reads the =$atoms=, =$hessian=, =$vibrational_frequencies= and =$normal_modes= sections.
 It checks matrix dimensions and coverage and preserves the rigid-body modes recorded by ORCA.
