@@ -6,7 +6,7 @@ The easiest way to install `chemparseplot` is via `pip`:
 pip install chemparseplot
 ```
 
-This will automatically install [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs)
+This command installs [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs)
 as a dependency, which provides the computational modules used by `chemparseplot`
 (surface fitting, interpolation, data types, etc.).
 
@@ -24,7 +24,7 @@ pip install "chemparseplot[all]"
 ```
 
 The `neb` extra installs [readcon-core](https://github.com/lode-org/readcon-core)
-(PyPI: `readcon`) for CON and convel files.
+(PyPI: `readcon`) for configuration (CON) and convel files.
 
 Structure strips use **xyzrender** via the Python API
 (`ensure_import("xyzrender")` when `RGPYCRUMBS_AUTO_DEPS=1`); there is no
@@ -33,9 +33,9 @@ Structure strips use **xyzrender** via the Python API
 Lennard-Jones clusters use **solvis**.
 Install it with `pip install "chemparseplot[solvis]"`.
 The test extra installs that stack too, including pyvista and vtk.
-The VTK wheel draws through GLX.
+The Visualization Toolkit (VTK) wheel draws through the OpenGL Extension to the X Window System (GLX).
 When the process has no display, a cluster render starts Xvfb.
-Without a display, EGL, or OSMesa, the screenshot segfaults.
+Without a display, Embedded-System Graphics Library (EGL), or OSMesa, the screenshot segfaults.
 Structure captions use Atkinson Hyperlegible when that font is installed.
 Without it they fall back to the matplotlib sans-serif face.
 
@@ -51,14 +51,12 @@ cd chemparseplot
 uv sync --all-extras
 ```
 
-## Auxiliary Software
+## Auxiliary software
 
-Since `chemparseplot` is meant to facilitate working with the results of
-computational chemistry / atomic physics codes, some links to commonly used
-tools are enumerated below. Note that technically it is the **outputs** of these
-codes which is required, not the codes themselves.
+`chemparseplot` parses results from computational chemistry and atomic physics codes.
+Because the library reads the **outputs** directly, the engines below remain optional at install time:
 
-- `ORCA` can be obtained (freely) after [registering on their forum](https://orcaforum.kofo.mpg.de/app.php/portal)
+- `ORCA` code outputs can be generated freely after [registering on their forum](https://orcaforum.kofo.mpg.de/app.php/portal)
 - `ASE`, the [atomic simulation environment](https://wiki.fysik.dtu.dk/ase/), is also on PyPI and can be installed via `pip`
 - `eON` is [freely available](https://eondocs.org/) and on `conda-forge`.
 
@@ -67,6 +65,6 @@ codes which is required, not the codes themselves.
 
 Structure strips use the **xyzrender Python API** via
 `rgpycrumbs.ensure_import` when `RGPYCRUMBS_AUTO_DEPS=1` (no PATH binary).
-Feature extras (`plot`, `neb`, …) remain transitional; prefer bare install +
+Feature extras (`plot`, `neb`, and others) remain transitional; prefer bare install +
 suite pins / AUTO_DEPS for new work. ConFrame series helpers live in
 `chemparseplot.parse.eon.frame_series` (v1.9.14+).

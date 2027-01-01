@@ -2,13 +2,13 @@
 #+OPTIONS: toc:nil num:nil ^:nil
 
 A spectral instanton calculation evaluates energies and forces at the nodes of a half orbit.
-The functions on this page read those evaluations, keep them in one CON file together with the settings they belong to, and plot them.
+The functions on this page read those evaluations, keep them in one =.con= file together with the settings they belong to, and plot them.
 They need the =neb= extra, which installs =readcon=.
 
 * Read a batch of evaluations
 
 =read_oracle_batch(directory)= reads the pairs =geom-<i>.con= and =result-<i>.txt= that the Slurm host of =spectral-instanton= writes.
-A result file holds the energy in eV, then one row with the force in eV/Å for each atom.
+A result file stores the energy in eV, then one row with the force in eV/Å for each atom.
 
 #+begin_src python
 from chemparseplot.parse.spectral_instanton import read_oracle_batch
@@ -18,23 +18,23 @@ batch = read_oracle_batch("batch-00012")
 
 | Field | Shape for M nodes and N atoms | Unit or meaning |
 |-------+-------------------------------+-----------------|
-| =positions= | M × N × 3 | Å |
+| =positions= | M x N x 3 | Å |
 | =energy= | M | eV |
-| =forces= | M × N × 3 | eV/Å |
+| =forces= | M x N x 3 | eV/Å |
 | =masses= | N | amu |
 | =mobile= | N | =False= for a fixed atom |
 | =cell= | 3 | Cell lengths in Å |
 | =angles= | 3 | Cell angles in degrees |
-| =atom_ids= | N | Atom identifiers of the CON files |
+| =atom_ids= | N | Atom identifiers of the =.con= files |
 | =symbols= | N | Element symbols |
-| =lattice_vectors= | 3 × 3 or =None= | Cell vectors in Å as rows, if the CON files store them |
+| =lattice_vectors= | =(3, 3)= or =None= | Cell vectors in Å as rows, if the =.con= files store them |
 
-Lengths and masses follow the units that each CON frame declares.
+Lengths and masses follow the units that each =.con= frame declares.
 The reader raises a =ValueError= and names the node when an index is missing or repeated, when atoms, masses, fixed flags or the cell change between nodes, or when a number is not finite.
 
 * Keep an orbit in one file
 
-The files of a batch do not say at which imaginary time a node lies, at which temperature it was evaluated, or whether the solver had converged.
+A batch directory records only energies and forces, omitting imaginary time, temperature, and convergence status.
 An =OrbitRecord= adds those settings, and =write_orbit= stores everything in one file.
 
 #+begin_src python
@@ -67,28 +67,28 @@ again = read_orbit("orbit.con")
 The grid covers half a period: node 0 is the turning point at 0, and the last node is the turning point at 1/2.
 The times need not be equally spaced.
 
-A trial that stopped early holds some of the nodes.
+When a trial stops before completing the orbit grid, the batch stores only a subset of those nodes.
 Write it with =converged=False=.
 =read_orbit(path).missing= then lists the nodes that have no evaluation.
 A record that claims convergence and lacks a node is refused.
 
 * The file format, version 1
 
-An orbit file is a CON file with one frame for each evaluated node, in the order of the imaginary times.
+An orbit file is a =.con= file with one frame for each evaluated node, in the order of the imaginary times.
 Each frame contains the energy, a force section, atom identifiers, masses, fixed flags and the units of all numbers.
-Any CON reader can open it.
-A CON writer groups the atoms by element, so compare atoms by identifier.
+Any =.con= reader can open it.
+A =.con= writer groups the atoms by element, so compare atoms by identifier.
 
 These metadata keys are in every frame:
 
 | Key | Type | Meaning |
 |-----+------+---------|
 | =frame_index= | integer | Node number on the orbit grid, from 0 |
-| =tau_over_beta= | number | Imaginary time as a fraction of the full period, 0 to 1/2 |
+| =tau_over_beta= | number | Imaginary time divided by the full period, from 0 to 1/2 |
 | =temperature_K= | number | Temperature in kelvin, equal in all frames |
 
-The cell lengths and angles of a CON file describe a cell whose first vector lies along x.
-A cell in another orientation also needs the CON key =lattice_vectors= in every frame.
+The cell lengths and angles of a =.con= file describe a cell whose first vector lies along x.
+A cell in another orientation also needs the =.con= key =lattice_vectors= in every frame.
 
 The first frame also contains the object =spectral_orbit=:
 
@@ -107,15 +107,13 @@ The first frame also contains the object =spectral_orbit=:
 
 =basis= states how the solver normalizes the coefficients c_{k} of a coordinate:
 
-- =cosine= means x(τ) = Σ c_{k} cos(2πkτ/β), with k from 0 to =cosines= − 1.
+- =cosine= means x(τ) = Σ c_{k} cos(2πkτ/β), with k from 0 to =cosines= - 1.
 - =orthonormal-cosine= multiplies every cosine with k > 0 by √2. Its coefficients are smaller by the same factor.
 
-The file does not contain the coefficients.
-On an equally spaced grid with at least 2 × =cosines= + 1 nodes, the positions determine them.
-The orbit grid and the fluctuation grid answer different questions and usually have different sizes, so the file counts them separately.
+The stored positions determine the cosine coefficients whenever the equally spaced grid has at least =2 * cosines + 1= nodes.
+The file stores separate counts for the orbit and fluctuation grids; the two grids serve distinct steps and differ in size.
 
-=read_orbit= refuses another version, a missing key and contradictory settings.
-It ignores keys that this table does not list.
+=read_orbit= refuses another version, a missing key and contradictory settings, while ignoring extra keys outside this table.
 
 * Plot the energy along an orbit
 
@@ -127,13 +125,13 @@ fig, ax = plt.subplots()
 plot_orbit_energy(ax, again.phase, again.batch.energy, again.reference, marker="o")
 #+end_src
 
-The curve shows the energy above the reference in the unit of the energy, which the axis label names.
-The function refuses imaginary times that do not increase or lie outside one period, and quantities that are not energies.
+The curve plots the energy above the reference in the energy unit shown on the vertical label.
+The function requires strictly increasing imaginary times within one period and dimensional energy quantities, rejecting other inputs.
 
 * Make a journal figure of the path
 
 =plot_orbit_figure(record, transfer)= draws an orbit in which one atom moves from a donor to an acceptor.
-=transfer= holds the CON identifiers of the moving atom, the donor and the acceptor.
+=transfer= specifies the =.con= identifiers of the moving atom, the donor and the acceptor.
 
 #+begin_src python
 from chemparseplot.plot.journal import save_figure
@@ -145,21 +143,21 @@ save_figure(fig, "orbit.pdf")
 
 | Panel | Function | Content |
 |-------+----------+---------|
-| (a) | =plot_orbit_path= | The atoms at nodes equally spaced in imaginary time, from faint at τ = 0 to full colour at β/2 |
-| (b) | =plot_orbit_distances= | The distances from the donor to the moving atom and from the moving atom to the acceptor |
-| (c) | =plot_orbit_energy= | The energy above the reference, which =reference_label= names |
+| a | =plot_orbit_path= | The atoms at nodes equally spaced in imaginary time, from faint at τ = 0 to full colour at β/2 |
+| b | =plot_orbit_distances= | The distances from the donor to the moving atom and from the moving atom to the acceptor |
+| c | =plot_orbit_energy= | The energy above the reference, which =reference_label= names |
 
 A bent path is drawn in its own plane.
-Where atoms would hide one another there, the picture is turned about the line from donor to acceptor, by no more than 20°.
-A straight path is turned about its axis until the atoms overlap least.
+Where atoms overlap from that viewpoint, the picture rotates about the line from donor to acceptor by at most 20°.
+A straight path rotates about the bond line until overlap is minimal.
 Atoms on the two sides of a periodic boundary are brought together first.
-The moving atom is magenta, which stands for no element.
-=images= sets how many nodes panel (a) shows, and =atoms= limits it to the listed atoms.
+The moving atom is magenta, a colour unused by any element.
+=images= sets how many nodes panel a shows, and =atoms= limits it to the listed atoms.
 
-The figure has the width and lettering of =journal=, which is =acs= by default.
-With ~columns="single"~ the panels stand one below the other.
-Panel (c) is in meV when the energies are in eV and stay within 1 eV of the reference.
-Each function also draws on axes of your own.
+Each path panel inherits the figure width and lettering of =journal=, which defaults to =acs=.
+With ~columns="single"~ the panels stack vertically.
+Panel c uses meV when the energies are in eV and stay within 1 eV of the reference.
+Each function also draws onto an existing Matplotlib panel.
 
 * Plot rates against temperature
 

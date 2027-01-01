@@ -25,7 +25,7 @@ Given just the atomic positions, can we recover all 32 rings?
 simulation output into Python. Keep units on the data, plot the measured
 points, then decide which interpolation the calculation supports.
 
-The [[https://chemparseplot.rgoswami.me/quickstart.html][quickstart]] takes a 33 point ORCA scan to a PDF. The lowest sampled
+For an electronic structure example, the [[https://chemparseplot.rgoswami.me/quickstart.html][quickstart]] takes a 33 point ORCA scan to a PDF. The lowest sampled
 energy is at 0.671 Å. The spacing between samples limits how precisely
 we can locate the minimum.
 
@@ -60,7 +60,7 @@ structure strips are in ~neb~.
 pip install chemparseplot
 #+end_src
 
-Suite config (shared with rgpycrumbs — *no* =~/.config/chemparseplot=):
+Suite config (shared with rgpycrumbs; *no* =~/.config/chemparseplot=):
 
 #+begin_src toml
 # ~/.config/rgpkgs/config.toml  or  ./rgpkgs.toml
@@ -88,7 +88,7 @@ maps the imports in the archived saddle searches to the current rgpycrumbs
 routines. The [[https://chemparseplot.rgoswami.me/tutorials/neb-corpus.html][five-site example]]
 starts with a band and produces an interactive energy map.
 
-** Ecosystem Overview
+** Ecosystem overview
 :PROPERTIES:
 :CUSTOM_ID: ecosystem-overview
 :END:
@@ -96,7 +96,7 @@ starts with a band and produces an interactive energy map.
 
 - Hub / CLI: [[https://github.com/HaoZeke/rgpycrumbs][~rgpycrumbs~]]
 - Inputs: [[https://github.com/HaoZeke/pychum][~pychum~]]
-- CON/convel I/O: [[https://github.com/lode-org/readcon-core][~readcon-core~]] (PyPI: [[https://pypi.org/project/readcon/][~readcon~]])
+- Configuration (CON)/convel I/O: [[https://github.com/lode-org/readcon-core][~readcon-core~]] (PyPI: [[https://pypi.org/project/readcon/][~readcon~]])
 - Engine: [[https://eondocs.org][eOn]]
 
 [[file:branding/logo/ecosystem.png]]
@@ -113,7 +113,7 @@ starts with a band and produces an interactive energy map.
 - *Metadata-native eOn* ~.con~ frames ([[https://github.com/lode-org/readcon-core][readcon-core]]; prefer JSON metadata energies over ~.dat~ tables) and typed parser results for NEB and single-ended tools.
 - *Unit-aware NEB/optimization plot helpers* (~convert_neb_values~, shared strip rendering) used by ~rgpycrumbs~ CLIs.
 
-*** Supported Engines
+*** Supported engines
 :PROPERTIES:
 :CUSTOM_ID: supported-engines
 :END:
@@ -159,7 +159,7 @@ See [[https://github.com/HaoZeke/chemparseplot/blob/main/CONTRIBUTING.md][CONTRI
 
 For bug reports or questions, open an issue on [[https://github.com/HaoZeke/chemparseplot/issues][GitHub]].
 
-** Release Process
+** Release process
 :PROPERTIES:
 :CUSTOM_ID: release-process
 :END:
@@ -218,7 +218,7 @@ git push origin main --tags
 :CUSTOM_ID: license
 :END:
 ~chemparseplot~ is released under the Massachusetts Institute of Technology (MIT) License.
-This is an academic resource, so *please cite* it as much as possible via:
+This library is an academic resource, so *please cite* it as much as possible via:
 - The [[https://doi.org/10.5281/zenodo.18529752][Zenodo digital object identifier (DOI)]] for general use.
 - The ~wailord~ paper for ORCA usage.
 

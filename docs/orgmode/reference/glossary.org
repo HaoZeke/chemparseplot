@@ -3,188 +3,188 @@
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
 
-* Glossary of Computational Chemistry Terms
+* Glossary of computational chemistry terms
 
-This glossary defines technical terms used throughout chemparseplot documentation.
+This glossary defines technical terms used across the chemparseplot documentation.
 
 ** A
 
 *** ASE
-Atomic Simulation Environment. Python library for atomistic simulations. Used for structure handling and RMSD calculations.
+Atomic Simulation Environment. A library in Python for atomistic simulations, used for handling structures and computing root mean square deviation (RMSD).
 
-See: [[https://wiki.fysik.dtu.dk/ase/][ASE Documentation]]
+See: [[https://wiki.fysik.dtu.dk/ase/][ASE documentation]]
 
 *** Auto-install
-Feature that automatically installs optional dependencies when first needed. Enabled via =RGPYCRUMBS_AUTO_DEPS=1= environment variable.
+A feature that installs optional dependencies automatically on first use. Enable it via the =RGPYCRUMBS_AUTO_DEPS=1= variable.
 
 ** B
 
 *** Barrier
-Energy difference between reactant/product and saddle point. Forward barrier = E_saddle - E_reactant. Reverse barrier = E_saddle - E_product.
+The difference in energy between a reactant or product and the saddle point. The forward barrier equals E_saddle minus E_reactant; the reverse barrier subtracts E_product from E_saddle.
 
 ** C
 
 *** CI-NEB
-Climbing Image Nudged Elastic Band. NEB variant where highest energy image climbs to saddle point.
+Climbing-image nudged elastic band (NEB). In this variant, the image with the highest energy climbs to the saddle point.
 
 *** Convergence
-State where optimization algorithm has found stationary point. Typically defined by force threshold (e.g., 0.01 eV/Angstrom).
+The state in which an optimizer reaches a stationary point, defined by a threshold on the force (for example, 0.01 eV/Å).
 
 ** E
 
-*** Energy Profile
-Plot of energy vs reaction coordinate (image index or RMSD). Shows energy changes along reaction path.
+*** Energy profile
+A plot of energy against a coordinate along the reaction (an image index or RMSD), showing how energy changes along the path.
 
 *** eOn
-Python framework for automated saddle point searches using NEB and dimer methods.
+A framework in Python for automated searches for saddle points using NEB and dimer methods.
 
-See: [[https://eon.zih.tu-dresden.de/][eOn Website]]
+See: [[https://eon.zih.tu-dresden.de/][eOn website]]
 
 ** G
 
 *** GBW
-Gaussian Basis Wavefunction. ORCA binary file format containing wavefunction data.
+Gaussian basis wavefunction (GBW). A binary format from the quantum chemistry program (ORCA) that stores wavefunction data.
 
 *** Gradient
-First derivative of energy with respect to coordinates. Points in direction of steepest ascent.
+The first derivative of energy with respect to coordinates, pointing along the direction of steepest ascent.
 
 *** GPRD
-Gaussian Process Regression Dimer. Saddle search method using GP surrogate models.
+Gaussian-process regression dimer (GPRD). A method for saddle searches that builds a Gaussian-process surrogate model.
 
 ** H
 
 *** HDF5
-Hierarchical Data Format version 5. File format for storing large numerical datasets. Used by ChemGP for output.
+Hierarchical Data Format version 5. A format for storing large numerical datasets, used by ChemGP for its output.
 
 *** Hartree
-Atomic unit of energy. 1 Hartree = 27.211386245988 eV. Symbol: E_h.
+The atomic unit of energy. One Hartree equals 27.211386245988 eV (symbol: E_h).
 
 ** I
 
 *** Image
-In NEB context, a replica of the system at a point along reaction path. Typical calculations use 5-20 images.
+In an NEB calculation, a replica of the system placed at a point along the path. Typical runs use 5 to 20 images.
 
 *** Interpolation
-Estimation of values between known data points. Used for smoothing energy profiles.
+Estimating values between known points, used to draw smooth curves across discrete energy profiles.
 
 ** J
 
 *** JAX
-High-performance numerical computing library. Used for Gaussian Process surface fitting in rgpycrumbs.
+A library for high-performance numerical computing (JAX), used for fitting Gaussian-process surfaces in rgpycrumbs.
 
-See: [[https://jax.readthedocs.io/][JAX Documentation]]
+See: [[https://jax.readthedocs.io/][JAX documentation]]
 
 ** L
 
 *** Landscape
-2D plot of energy surface in RMSD coordinates (RMSD from reactant vs RMSD from product).
+A 2D plot of an energy surface in RMSD coordinates, comparing RMSD from the reactant against RMSD from the product.
 
 *** Energy representation
-MethodsX 2D landscape: a metric plane (RMSD =(r, p)=, rotated =(s, d)=,
-or landfold =(s1, s2)=) plus potential energy and optional synthetic
-gradients from =F_parallel=. Fitted by =plot.representation.plot_energy=.
-Not occupancy invert.
+An energy representation pairs potential energies and optional synthetic
+gradients from =F_parallel= with a 2D metric plane (RMSD =(r, p)=, rotated =(s, d)=,
+or landfold =(s1, s2)=). =plot.representation.plot_energy= fits this
+surface rather than inverting occupancy.
 
-*** landfold.fes.v1
-Versioned landfold free-energy result: bin centres =x= / =y=, arrays
+*** Landfold schema (=landfold.fes.v1=)
+A versioned landfold free-energy result: bin centres =x= and =y=, arrays
 =free_energy= and =density= shaped =(ny, nx)=, plus =kt=.
-=parse.landfold= loads the dict or the =landfold fes --csv= grid;
+=parse.landfold= loads the dictionary or the =landfold fes --csv= grid;
 =plot.landfold.plot_fes= fits the NEB GP landscape
 (=plot_landscape_surface=, default =grad_imq=).
 
-*** Lazy Import
-Pattern that defers module import until first use. Reduces startup time and optional dependencies.
+*** Lazy import
+A pattern that defers importing a module until first use, reducing startup cost and avoiding optional dependencies.
 
 ** N
 
 *** NEB
-Nudged Elastic Band. Method for finding minimum energy path between reactant and product.
+Nudged elastic band (NEB). A method for finding the path of minimum energy between a reactant and a product.
 
 *** Nudged
-Projection of spring forces along path and true forces perpendicular to path. Prevents corner-cutting.
+Projecting spring forces along the path and true forces perpendicular to the path, which prevents corner-cutting.
 
 *** Nystrom
-Approximation method for Gaussian Processes using inducing points. Reduces O(n^3) to O(m^2 n) where m << n.
+An approximation for Gaussian processes using inducing points, reducing O(n^3) cost to O(m^2 n) where m << n.
 
 ** O
 
 *** OPI
-ORCA Python Interface. Official Python library for parsing ORCA 6.1+ output.
+ORCA Python Interface (OPI). The official library in Python for parsing ORCA 6.1+ output.
 
 See: [[https://github.com/faccts/opi][OPI GitHub]]
 
 *** ORCA
-Quantum chemistry software package. Supports DFT, wavefunction methods, NEB calculations.
+A software package for quantum chemistry (ORCA) supporting density functional theory (DFT), wavefunction methods, and NEB calculations.
 
-See: [[https://www.faccts.de/orca/][ORCA Website]]
+See: [[https://www.faccts.de/orca/][ORCA website]]
 
 ** P
 
 *** PES
-Potential Energy Surface. Energy as function of nuclear coordinates.
+Potential energy surface (PES). Energy expressed as a function of nuclear coordinates.
 
 *** PEP 723
-Python Enhancement Proposal for inline script metadata. Allows specifying dependencies in script comments.
+Python Enhancement Proposal (PEP) 723 for inline metadata in scripts, letting scripts declare dependencies in comments.
 
 *** Profile
-1D plot showing energy or other property along reaction coordinate.
+A 1D plot showing energy or another property along a coordinate for the reaction.
 
 ** R
 
 *** RBF
-Radial Basis Function. Interpolation method using radially symmetric basis functions.
+Radial basis function (RBF). An interpolation method built from radially symmetric basis functions.
 
 *** RMSD
-Root Mean Square Deviation. Measure of structural difference. RMSD = sqrt(sum((r1-r2)^2)/N).
+Root mean square deviation (RMSD). A measure of structural difference: RMSD = sqrt(sum((r1-r2)^2)/N).
 
-*** Reaction Coordinate
-Parameter that describes progress along reaction path. Can be image index, RMSD, or interpolated arc length.
+*** Reaction coordinate
+A parameter describing progress along a reaction, such as image index, RMSD, or interpolated arc length.
 
 *** Reactant
-Starting structure of chemical reaction. Local minimum on PES.
+The starting structure of a chemical reaction, located at a local minimum on the PES.
 
 *** RFF
-Random Fourier Features. Approximation method for kernel methods using random feature maps.
+Random Fourier features (RFF). An approximation for kernel methods based on random feature maps.
 
 ** S
 
-*** Saddle Point
-First-order saddle point on PES. Maximum along reaction coordinate, minimum in all other directions. Also called transition state.
+*** Saddle point
+A first-order stationary point on the PES that is a maximum along the path and a minimum in all other directions, also called a transition state.
 
 *** SCF
-Self-Consistent Field. Iterative method for solving Hartree-Fock or Kohn-Sham equations.
+Self-consistent field (SCF). An iterative method for solving the Hartree-Fock or Kohn-Sham equations.
 
 *** Spring
-In NEB, fictitious springs between images that maintain equal spacing.
+In NEB, a fictitious spring between adjacent images that maintains even spacing along the band.
 
 ** T
 
-*** Transition State
-See Saddle Point.
+*** Transition state
+See saddle point.
 
 *** TS
-Abbreviation for Transition State.
+Abbreviation for a transition state.
 
 ** U
 
-*** Unit Registry
-Pint object that handles unit conversions. chemparseplot uses =ureg= for unit-aware quantities.
+*** Unit registry
+A Pint object that handles conversions between units. chemparseplot uses =ureg= for quantities with units.
 
-** See Also
+** See also
 
 - [[file:../tutorials/index.org][Tutorials]] - Learn how to use these concepts
-- [[file:../howto/index.org][How-to Guides]] - Solve problems with these concepts
+- [[file:../howto/index.org][How-to guides]] - Solve problems with these concepts
 - [[file:../explanation/index.org][Explanation]] - Understand these concepts in depth
 
-* auto_thin
+* Fit thinning (=auto_thin=)
 
-Optional surface-fit switch (default false). When true,
-=plot_landscape_surface= evenly subsamples dense observation clouds for the
-GP *fit* only (endpoints kept). Prefer =SurfaceFitConfig= or a mapping with
-the same keys as rgpycrumbs plot TOML.
+An optional switch for surface fitting (default false). When enabled,
+=plot_landscape_surface= subsamples dense clouds evenly for the
+GP *fit* only while keeping endpoints. Prefer =SurfaceFitConfig= or a mapping with
+the same keys as the =.toml= plot config of rgpycrumbs.
 
 * SurfaceFitConfig
 
-Frozen dataclass (=chemparseplot.plot.neb=) holding =auto_thin= and
-=max_surface_points=. Construct with kwargs or =from_mapping=; pass as
+A frozen dataclass (=chemparseplot.plot.neb=) storing =auto_thin= and
+=max_surface_points=. Construct it with keyword arguments or =from_mapping=; pass it as
 =surface_fit= to landscape APIs (v1.9.10+).

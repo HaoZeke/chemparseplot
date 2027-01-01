@@ -1,4 +1,4 @@
-# Architecture and Design
+# Architecture and design
 
 This document explains the design decisions and architecture of `chemparseplot`.
 
@@ -6,9 +6,9 @@ This document explains the design decisions and architecture of `chemparseplot`.
 
 `chemparseplot` is a parsing and plotting library for computational chemistry outputs. It sits between raw quantum chemistry code outputs and publication-quality visualizations.
 
-## Design Philosophy
+## Design philosophy
 
-### 1. Unit-Aware Throughout
+### 1. Unit-aware throughout
 
 All physical quantities use [`pint`](https://pint.readthedocs.io/) for automatic unit conversion and dimensional analysis:
 
@@ -24,7 +24,7 @@ print(energy.to("kcal/mol"))  # Automatic conversion
 - Automatic conversion between common units (hartree, eV, kcal/mol)
 - Clear error messages when incompatible units are combined
 
-### 2. Computation Delegation
+### 2. Computation delegation
 
 Heavy computational tasks are delegated to [`rgpycrumbs`](https://github.com/HaoZeke/rgpycrumbs):
 
@@ -40,10 +40,10 @@ model = get_surface_model("tps")(x_data, energy_data)
 
 **Why delegation?**
 - Single responsibility: chemparseplot focuses on I/O and visualization
-- Avoids dependency bloat: JAX, SciPy live in rgpycrumbs
+- Avoids dependency bloat: `jax` and SciPy live in rgpycrumbs
 - Reusability: rgpycrumbs can be used independently
 
-### 3. Parser-Plotter Separation
+### 3. Parser-plotter separation
 
 The library is organized into two main subpackages:
 
@@ -61,10 +61,10 @@ chemparseplot/
 
 **Why separation?**
 - Parsers can be used without plotting (e.g., data analysis pipelines)
-- Plotters can accept data from multiple sources (not just parsers)
+- Plotters accept data from parsers and from user arrays alike
 - Easier testing: parsers and plotters have different test requirements
 
-## Data Flow
+## Data flow
 
 ```
 ┌─────────────┐     ┌──────────────┐     ┌─────────────┐
@@ -80,20 +80,20 @@ chemparseplot/
 ```
 
 1. **Input**: Raw text output from quantum chemistry codes
-2. **Parsing**: Regular expressions and structured extraction → `Q_` quantities with units
+2. **Parsing**: Regular expressions and structured extraction produce `Q_` quantities with units
 3. **Optional computation**: Surface fitting, interpolation via rgpycrumbs
 4. **Plotting**: matplotlib/plotnine with scientific color maps (Crameri)
 
-## Supported Engines
+## Supported engines
 
 | Engine | Version | Parsers | Plotters |
 |--------|---------|---------|----------|
-| ORCA | 5.x | ✓ geomscan, NEB | ✓ |
+| Quantum chemistry program (ORCA) | 5.x | ✓ geomscan, nudged elastic band (NEB) | ✓ |
 | eOn | 2.x | ✓ saddle, NEB | ✓ |
 | Sella | 2.x | ✓ saddle | - |
 | ChemGP | - | ✓ HDF5 | ✓ |
 
-## Package Structure
+## Package structure
 
 ```
 chemparseplot/
@@ -134,7 +134,7 @@ chemparseplot/
     └── chemgp.py
 ```
 
-## Key Dependencies
+## Key dependencies
 
 | Package | Purpose | Required |
 |---------|---------|----------|
@@ -143,21 +143,21 @@ chemparseplot/
 | matplotlib | Plotting backend | optional (`[plot]`) |
 | polars | DataFrames for NEB / trajectory tables | optional (`[neb]`) |
 | ase | Atoms object handling | optional (`[neb]`) |
-| readcon (>=0.7) | CON/convel I/O and metadata-native energies | optional (`[neb]`) |
-| rgpycrumbs | Interpolation, surfaces, RMSD alignment | optional (compute delegation; install alongside or via tests/pixi) |
+| readcon (>=0.7) | Configuration (CON)/convel I/O and metadata-native energies | optional (`[neb]`) |
+| rgpycrumbs | Interpolation, surfaces, root-mean-square deviation (RMSD) alignment | optional (compute delegation; install alongside or via tests/pixi) |
 | h5py | ChemGP / trajectory HDF5 | optional (`[neb]`) |
-| parsimonious | Grammar/AST text parsers (XYZ, ORCA energy/coords) | optional (`[grammar]`) |
+| parsimonious | Grammar/abstract syntax tree (AST) text parsers (Cartesian coordinate (XYZ), ORCA energy/coords) | optional (`[grammar]`) |
 
 
 
 ## ORCA backends (OPI proxy)
 
-ORCA NEB and other structured products are exposed through **stable public
-functions** under `chemparseplot.parse.orca` (for example `parse_orca_neb`).
+Quantum chemistry program (ORCA) NEB and other structured products are exposed through **stable public
+functions** under `chemparseplot.parse.orca` (for example `parse_orca_neb`), backed by the ORCA Python Interface (OPI).
 
 | Backend | When | Consumer-facing? |
 |---------|------|------------------|
-| **OPI** (`opi` package / `chemparseplot[opi]`) | ORCA 6.1+ structured output | **No** — internal only |
+| **OPI** (`opi` package / `chemparseplot[opi]`) | ORCA 6.1+ structured output | **No**, internal only |
 | **legacy** (`.interp` / text) | Older ORCA or OPI missing | Via same public API (`backend="legacy"` or auto) |
 
 Applications and **wailord** (batch shell) must call chemparseplot APIs, not
@@ -185,7 +185,7 @@ chemparseplot uses semantic versioning via `hatch-vcs`:
 
 Version is derived from git tags automatically.
 
-## Related Projects
+## Related projects
 
 - **[rgpycrumbs](https://github.com/HaoZeke/rgpycrumbs)**: Core computational library
 - **[pychum](https://github.com/HaoZeke/pychum)**: Input file generation

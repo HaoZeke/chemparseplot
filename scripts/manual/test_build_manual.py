@@ -1,6 +1,6 @@
-"""Tests for build_llms.py, run on a small repository built in a temp dir.
+"""Tests for build_manual.py, run on a small repository built in a temp dir.
 
-python -m unittest discover -s scripts/llms -p "test_*.py"
+python -m unittest discover -s scripts/manual -p "test_*.py"
 """
 
 import contextlib
@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build_llms
+import build_manual
 
 CONFIG = """
 [project]
@@ -115,7 +115,7 @@ FILES = {
 
 
 class Repo:
-    """A throwaway repository holding FILES and llms.toml."""
+    """A throwaway repository holding FILES and manual.toml."""
 
     def __init__(self, files=FILES, config=CONFIG):
         self.tmp = tempfile.TemporaryDirectory()
@@ -124,13 +124,13 @@ class Repo:
             path = self.root / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(textwrap.dedent(text).lstrip(), encoding="utf-8")
-        self.config = self.root / "llms.toml"
+        self.config = self.root / "manual.toml"
         self.config.write_text(config, encoding="utf-8")
 
     def run(self, *args):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            status = build_llms.main(
+            status = build_manual.main(
                 ["--root", str(self.root), "--config", str(self.config), *args]
             )
         return status, err.getvalue()
@@ -331,7 +331,7 @@ class SiteMapTest(unittest.TestCase):
         }
         for rest, name in cases.items():
             with self.subTest(rest=rest):
-                self.assertEqual(build_llms.page_name(rest), name)
+                self.assertEqual(build_manual.page_name(rest), name)
 
 
 class ReferenceExportTest(unittest.TestCase):
@@ -339,7 +339,7 @@ class ReferenceExportTest(unittest.TestCase):
         self.repo = Repo()
         self.addCleanup(self.repo.close)
         root = self.repo.root
-        self.ctx = build_llms.Context(
+        self.ctx = build_manual.Context(
             root=root,
             docs_root=root / "docs",
             source=root / "docs/guide.org",
@@ -357,7 +357,7 @@ class ReferenceExportTest(unittest.TestCase):
 
 .. ookcite-bib:: paths
    :collapsed: true"""
-        lines = build_llms.rst_to_md(text.splitlines(), self.ctx)
+        lines = build_manual.rst_to_md(text.splitlines(), self.ctx)
         self.assertIn("[Software citation](https://source.example/CITATION.cff)", lines)
         self.assertIn("[Search Reaction paths](https://docs.example/guide)", lines)
         self.assertIn(
@@ -373,14 +373,14 @@ class ReferenceExportTest(unittest.TestCase):
      - Downloads
    * - One | Two
      - **42**"""
-        lines = build_llms.rst_to_md(text.splitlines(), self.ctx)
+        lines = build_manual.rst_to_md(text.splitlines(), self.ctx)
         self.assertIn("**Counts**", lines)
         self.assertIn("| Package | Downloads |", lines)
         self.assertIn("|---|---|", lines)
         self.assertIn(r"| One \| Two | **42** |", lines)
 
     def test_myst_uses_the_same_collection(self):
-        lines = build_llms.myst_to_md(
+        lines = build_manual.myst_to_md(
             ["```{ookcite-collection} paths", ":title: Reaction paths", "```"], self.ctx
         )
         self.assertIn("[Search Reaction paths](https://docs.example/guide)", lines)

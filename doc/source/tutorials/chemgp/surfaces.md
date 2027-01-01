@@ -10,12 +10,13 @@ kernelspec:
   display_name: Python 3 (ipykernel)
   language: python
   name: python3
+
 ---
 
-# ChemGP 2D Plots (Surfaces, GP Progression, NLL, Variance, Trust, Sensitivity)
+# ChemGP surface plots
 
 This tutorial produces six matplotlib-based figures from ChemGP HDF5 data:
-a PES contour, GP surrogate progression, NLL landscape, variance overlay,
+a potential energy surface (PES) contour, GP surrogate progression, negative log-likelihood (NLL) landscape, variance overlay,
 trust region illustration, and hyperparameter sensitivity grid.
 
 ```{code-cell} ipython3
@@ -39,9 +40,9 @@ from chemparseplot.plot.chemgp import (
 
 Two HDF5 fixtures provide the grids and metadata:
 
-- `sample_surface.h5`: 40x40 double-well PES, GP progression grids, NEB path,
+- `sample_surface.h5`: 40-by-40 double-well PES, GP progression grids, nudged elastic band (NEB) path,
   stationary points, training points, variance grid
-- `sample_nll.h5`: 25x25 NLL grid with gradient norm overlay and MAP optimum
+- `sample_nll.h5`: 25-by-25 NLL grid with gradient norm overlay and maximum a posteriori (MAP) optimum
 
 ```{code-cell} ipython3
 DATA = Path("data")
@@ -198,7 +199,7 @@ fig
 
 ## Hyperparameter sensitivity
 
-`plot_hyperparameter_sensitivity` draws a 3x3 grid. Columns are lengthscale
+`plot_hyperparameter_sensitivity` draws a 3-by-3 grid. Columns are lengthscale
 values, rows are signal variance values. Each panel shows the GP mean,
 confidence band, and true surface along a 1D slice.
 
@@ -222,6 +223,6 @@ fig
 
 ## Next steps
 
-- [1D plots tutorial](convergence.md) covers convergence curves, RFF quality, energy profiles, and FPS scatter
+- [1D plots tutorial](convergence.md) covers convergence curves, random Fourier features (RFF) quality, energy profiles, and farthest point sampling (FPS) scatter
 - [rgpycrumbs plt-gp CLI](https://rgpycrumbs.rgoswami.me/tools/chemgp/plt_gp.html) for batch generation from the command line
 - [HDF5 schema reference](https://rgpycrumbs.rgoswami.me/tools/chemgp/hdf5_schema.html) for the expected data layout

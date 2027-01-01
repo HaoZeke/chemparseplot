@@ -1,4 +1,4 @@
-#+TITLE: Contributing Guidelines
+#+TITLE: Contributing guidelines
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:t num:nil
@@ -7,16 +7,16 @@
 
 Thank you for contributing to chemparseplot!
 
-** Getting Started
+** Getting started
 
-*** 1. Fork and Clone
+*** 1. Fork and clone
 
 #+begin_src bash
 git clone https://github.com/your-username/chemparseplot
 cd chemparseplot
 #+end_src
 
-*** 2. Set Up Development Environment
+*** 2. Set up development environment
 
 #+begin_src bash
 # Using uv (recommended)
@@ -28,7 +28,7 @@ source .venv/bin/activate
 pip install -e ".[all,test]"
 #+end_src
 
-*** 3. Run Tests
+*** 3. Run tests
 
 #+begin_src bash
 # Run all tests
@@ -39,7 +39,7 @@ uv run pytest -m pure
 uv run pytest -m neb
 #+end_src
 
-** Code Style
+** Code style
 
 *** Formatting
 
@@ -50,7 +50,7 @@ uv run ruff format .
 uv run ruff check .
 #+end_src
 
-*** Type Hints
+*** Type hints
 
 All public functions must have type hints:
 
@@ -94,7 +94,7 @@ def plot_energy_profile(
     ...
 #+end_src
 
-** Pull Request Process
+** Pull request process
 
 *** 1. Start from develop in your fork
 
@@ -102,13 +102,11 @@ def plot_energy_profile(
 git switch develop
 #+end_src
 
-*** 2. Make Changes
+*** 2. Make changes
 
-- Write tests for new features
-- Update documentation
-- Follow code style guidelines
+Write tests for new features, update the documentation, and follow the repository code style guidelines.
 
-*** 3. Run CI Checks Locally
+*** 3. Run CI checks locally
 
 #+begin_src bash
 # Run tests
@@ -133,15 +131,11 @@ uv run --locked --extra plot --extra neb --extra compute --extra rings \
 
 *** 4. Submit PR
 
-1. Push to your fork
-2. Open a pull request against =develop=
-3. Fill out PR template
-4. Wait for CI checks
-5. Address reviewer comments
+Push the topic branch to your fork, open a pull request against =develop=, fill out the pull request template, wait for CI checks, and address reviewer comments.
 
-** Adding New Parsers
+** Adding new parsers
 
-*** Directory Structure
+*** Directory structure
 
 #+begin_src text
 chemparseplot/parse/<code>/
@@ -150,9 +144,10 @@ chemparseplot/parse/<code>/
 `-- test_<method>.py # Tests
 #+end_src
 
-*** Parser Requirements
+*** Parser requirements
 
-1. Return compatible data format:
+Return a compatible data dictionary:
+
 #+begin_src python
 {
     "energies": np.array([...]),
@@ -163,7 +158,8 @@ chemparseplot/parse/<code>/
 }
 #+end_src
 
-2. Use lazy imports for optional dependencies:
+Load optional dependencies lazily:
+
 #+begin_src python
 from rgpycrumbs.api import ensure_import
 
@@ -171,13 +167,11 @@ def fit_backend():
     return ensure_import("jax")
 #+end_src
 
-3. Add tests with mock data
+Add tests with mock data and update the matching documentation pages.
 
-4. Update documentation
+** Adding new plot types
 
-** Adding New Plot Types
-
-*** Directory Structure
+*** Directory structure
 
 #+begin_src text
 chemparseplot/plot/
@@ -185,27 +179,24 @@ chemparseplot/plot/
 `-- test_<plot_type>.py # Tests
 #+end_src
 
-*** Plot Requirements
+*** Plot requirements
 
-1. Accept standard data format
-2. Use theme system:
+Accept the standard data format and apply the theme system:
+
 #+begin_src python
 from chemparseplot.plot.theme import get_theme
 theme = get_theme("ruhi")
 #+end_src
 
-3. Support customization (width, height, dpi)
-4. Add to documentation
+Support width, height, and dpi customization, and add documentation for the new plot type.
 
-** Testing Requirements
+** Testing requirements
 
-*** Test Categories
+*** Test categories
 
-- =@pytest.mark pure= - Pure Python tests (no optional deps)
-- =@pytest.mark neb= - NEB-related tests
-- =@pytest.mark plot= - Plotting tests
+Mark pure Python tests with =@pytest.mark pure= (no optional dependencies), nudged elastic band tests with =@pytest.mark neb=, and plotting tests with =@pytest.mark plot=.
 
-*** Test Coverage
+*** Test coverage
 
 Target: 80%+ coverage for new code
 
@@ -213,53 +204,33 @@ Target: 80%+ coverage for new code
 uv run pytest --cov=chemparseplot
 #+end_src
 
-** Documentation Requirements
+** Documentation requirements
 
-*** New Features Must Have
+*** New features must have
 
-1. Tutorial (if user-facing)
-2. API reference
-3. How-to guide (if applicable)
-4. FAQ entry (if addresses common issue)
+User-facing features require a tutorial, API reference, a how-to guide when applicable, and an FAQ entry when addressing a common issue.
 
-*** Documentation Style
+*** Documentation style
 
-- Org-mode format
-- ASCII-only (no Unicode)
-- Working code examples
-- Cross-references with =[[file:...][...]]=
+Write documentation in Org-mode using American Standard Code for Information Interchange (ASCII) punctuation, working code examples, and =[[file:...][...]]= cross-references.
 
-** Reporting Bugs
+** Reporting bugs
 
-Create issue on GitHub with:
-- chemparseplot version
-- Python version
-- ORCA/eOn version
-- Minimal reproducible example
-- Full error message
-- Expected vs actual behavior
+Open a GitHub issue with the chemparseplot version, Python version, quantum chemistry program (ORCA) or eOn version, a minimal reproducible example, the full error message, and the expected versus actual behavior.
 
-** Requesting Features
+** Requesting features
 
-Create issue on GitHub with:
-- Feature description
-- Use case
-- Example input/output
-- Priority (nice-to-have vs critical)
+Open a GitHub issue describing the feature, use case, example input and output, and priority (nice-to-have versus critical).
 
-** Code of Conduct
+** Code of conduct
 
 Please be respectful and inclusive in all interactions.
 See [[https://github.com/HaoZeke/chemparseplot/blob/main/CODE_OF_CONDUCT.md][Code of Conduct]].
 
 ** Questions?
 
-- [[file:../howto/faq.org][FAQ]] - Common questions
-- [[file:../howto/troubleshooting.org][Troubleshooting]] - Common problems
-- [[https://github.com/HaoZeke/chemparseplot/discussions][GitHub Discussions]] - General questions
+Use the [[file:../howto/faq.org][FAQ]] for common questions, [[file:../howto/troubleshooting.org][Troubleshooting]] for common problems, and [[https://github.com/HaoZeke/chemparseplot/discussions][GitHub Discussions]] for general questions.
 
-** See Also
+** See also
 
-- [[file:best_practices.org][Best Practices]]
-- [[file:../howto/index.org][How-to Guides]]
-- [[file:../reference/index.org][Reference]]
+See [[file:best_practices.org][Coding practices]], [[file:../howto/index.org][How-to guides]], and [[file:../reference/index.org][Reference]].

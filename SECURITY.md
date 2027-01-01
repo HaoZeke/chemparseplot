@@ -1,4 +1,4 @@
-# Security Policy
+# Security policy
 
 ## Supported versions
 
@@ -8,14 +8,10 @@ Please upgrade to the newest release before you report a problem that
 
 ## Reporting a vulnerability
 
-Please do not open a public GitHub issue for a vulnerability that is not fixed.
-Write to the maintainer, Rohit Goswami, at `rgoswami@ieee.org` and include:
+Report an unfixed vulnerability privately instead of opening a public GitHub issue.
+Write to the maintainer, Rohit Goswami, at `rgoswami@ieee.org` with the affected version, tag, or commit, the steps or minimal example that reproduce the problem, the observed effect, and any proposed fix.
 
-- the affected version, tag or commit;
-- the steps that reproduce the problem, or a minimal example;
-- the effect you observed and, if you have one, a proposed fix.
-
-A report is answered within two working days and gets a first assessment within
+Each email report describing the problem and its reproduction steps is answered within two working days and receives a first assessment within
 five working days.
 
 ## Scope

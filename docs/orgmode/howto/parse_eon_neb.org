@@ -23,7 +23,7 @@ relaxes.
 
 Use =chemparseplot[plot,neb,compute]=. The [[file:../tutorials/neb-corpus.org][five-site tutorial]]
 produces =cluster/readcon.db=. A job corpus can also contain other
-trajectories. The history reader selects the stamped NEB frames and
+trajectories. The history reader selects the tagged NEB frames and
 orders them by band and bead number.
 
 #+begin_src python
@@ -49,7 +49,7 @@ length in Å, relative energy in eV, parallel force in eV/Å and the
 lowest eigenvalue when recorded. Missing interior force values
 remain NaN. A missing energy raises an error.
 
-Use the same reader for stamped CON frames or the sequence returned
+Use the same reader for tagged =.con= frames or the sequence returned
 by =neb.path_frames()= in pyeonclient. If two runs share band numbers,
 pass the trajectory IDs for one run in =trajectory_ids=.
 
@@ -64,7 +64,7 @@ print(df.height, df["step"].n_unique())
 390 26
 #+end_example
 
-The energy zero is the final reactant. Keep atom IDs fixed for
+The energy zero is the final reactant, and the columns record root mean square deviation (RMSD) distances to both endpoints. Keep atom IDs fixed for
 this rearrangement. Permuting the sites would make the two
 endpoints almost indistinguishable. The [[file:create_neb_figures.org][figure guide]] shows how
 to overlay the last band on the fitted surface.
@@ -74,7 +74,7 @@ to overlay the last band on the fitted surface.
 The example stores one trajectory per band. Use =last.trajectory=
 to select the frames by their corpus key. The iterator opens the
 database read-only and decodes selected frames in index order.
-For a trajectory containing several bands, =last.frames= selects
+For a trajectory containing multiple bands, =last.frames= selects
 just the frames for that band.
 
 #+begin_src python
@@ -92,9 +92,7 @@ scale. Use =last.relative= for a profile.
 
 ** Plot a sequence in memory
 
-When frames already exist as =readcon.ConFrame= (for example
-=neb.path_frames()= from pyeonclient, or a multi-frame CON read with
-=readcon=), build plot series without re-reading job directories:
+You can build plot series directly from =readcon.ConFrame= objects without re-reading job directories, whether they come from =neb.path_frames()= in pyeonclient or from a multi-frame =.con= file read with =readcon=:
 
 #+begin_src python
 from chemparseplot.parse.eon.frame_series import (
@@ -118,15 +116,15 @@ from rgpycrumbs.eon import plot
 plot(frames, kind="neb", plot_type="profile", output_file="1d.pdf")
 #+end_src
 
-* Legacy paired CON and DAT files
+* Legacy paired =.con= and =.dat= files
 
-When the CON frames lack the NEB stamps, use the paired DAT tables
+When the =.con= frames lack NEB metadata tags, use the paired =.dat= tables
 to supply the profile. Keep each trajectory with the table for the
 same step.
 
 ** Store the numbered bands in readcon-db
 
-Use the [[https://github.com/HaoZeke/rgpycrumbs/tree/c560e53a1b591058969cfce05354862e1c4ddb6f/docs/orgmode/tutorials/data/diels_alder][Diels–Alder input files]] from the root of the rgpycrumbs
+Use the [[https://github.com/HaoZeke/rgpycrumbs/tree/c560e53a1b591058969cfce05354862e1c4ddb6f/docs/orgmode/tutorials/data/diels_alder][Diels-Alder input files]] from the root of the rgpycrumbs
 checkout. If you ran the [[file:create_neb_figures.org][figure example]], open its corpus with
 =read_neb_history= directly. To make a separate copy, choose a new
 directory. The reader matches the step numbers in the filenames
@@ -159,13 +157,13 @@ Band 14, image 14, 3.720 Å, 0.788 eV
 #+end_example
 
 The table gives 0.787659 eV relative to the energy reference
-of −93.790115 eV in =results.dat=. The absolute energy is their
+of -93.790115 eV in =results.dat=. The absolute energy is their
 sum. Only the reference is needed from =results.dat=. The reader
 also accepts =energy_reference= in eV if you have it separately.
 The final =neb.con= is a separate record. For an eOn job with
-stamped frames, read its corpus directly.
+tagged frames, read its corpus directly.
 
-** Load Structures and Compute RMSD
+** Load structures and compute RMSD
 
 #+begin_src python
 from pathlib import Path
@@ -203,14 +201,14 @@ if bundle.saddle_point is not None:
     )
 #+end_src
 
-Landscape-style RMSD coordinates require IRA. If =ira_mod= is unavailable,
+Landscape-style RMSD coordinates require Iterative Rotations and Assignments (IRA). If =ira_mod= is unavailable,
 =load_structures_and_calculate_additional_rmsd()= and other landscape helpers
-now raise =ImportError= instead of silently switching to order-dependent
+raise =ImportError= rather than switching to order-dependent
 alignment.
 
-** Aggregate Landscape Data from Multiple Steps
+** Aggregate landscape data from multiple steps
 
-eOn NEB runs produce one DAT/CON pair per optimization step. Aggregate them into a single Polars DataFrame:
+eOn NEB runs produce one =.dat= and =.con= pair per optimization step. Aggregate them into a single Polars DataFrame:
 
 #+begin_src python
 from pathlib import Path
@@ -232,7 +230,7 @@ print(df.columns)  # ['r', 'p', 'grad_r', 'grad_p', 'z', 'step']
 print(df.shape)
 #+end_src
 
-** Use Parquet Caching
+** Use parquet caching
 
 Landscape aggregation is expensive (RMSD calculation per image). Cache the result:
 
@@ -250,7 +248,7 @@ df = aggregate_neb_landscape_data(
 
 On subsequent runs, the function loads from =landscape_cache.parquet= and validates the schema (checks for =p= and =grad_r= columns).
 
-** Augment with External NEB Paths
+** Augment with external NEB paths
 
 Add data from other NEB runs to improve landscape surface fits:
 
@@ -275,7 +273,7 @@ df = aggregate_neb_landscape_data(
 
 Augmented paths get ~step=-1~ in the DataFrame, distinguishing them from the primary path.
 
-** Compute 1D Profile RMSD
+** Compute one-dimensional profile distances
 
 For simple energy profiles (no landscape), compute RMSD from reactant only:
 
@@ -292,9 +290,9 @@ df_profile = compute_profile_rmsd(
 # df_profile has column: 'r' (RMSD from first frame)
 #+end_src
 
-** Estimate RBF Smoothing
+** Estimate radial basis function (RBF) smoothing
 
-Before fitting a landscape surface, estimate a smoothing parameter:
+Before fitting a landscape surface with a radial basis function (RBF), estimate a smoothing parameter:
 
 #+begin_src python
 from chemparseplot.parse.eon.neb import estimate_rbf_smoothing
@@ -305,22 +303,22 @@ print(f"Estimated smoothing: {smoothing:.4f}")
 
 This calculates the median inter-image distance in (r, p) space for each step.
 
-* Data Format
+* Data format
 
 The aggregated DataFrame uses this schema:
 
 | Column | Type | Description |
 |--------+------+-------------|
-| =r= | =Float64= | RMSD from reactant (Angstrom) |
-| =p= | =Float64= | RMSD from product (Angstrom) |
+| =r= | =Float64= | RMSD from reactant (Å) |
+| =p= | =Float64= | RMSD from product (Å) |
 | =grad_r= | =Float64= | Synthetic gradient in R direction |
 | =grad_p= | =Float64= | Synthetic gradient in P direction |
 | =z= | =Float64= | Energy or eigenvalue |
 | =step= | =Int64= | Optimization step index (-1 for augmented) |
 
-* See Also
+* See also
 
-- [[file:../tutorials/orca_neb.org][Tutorial: ORCA NEB Parsing and Plotting]]
-- [[file:../reference/eon_neb_api.org][eOn NEB API Reference]]
-- [[file:create_neb_figures.org][How-to: Create Publication NEB Figures]]
-- [[file:parse_orca_neb.org][How-to: Parse ORCA NEB Calculations]]
+- [[file:../tutorials/orca_neb.org][Tutorial: quantum chemistry program (ORCA) NEB parsing and plotting]]
+- [[file:../reference/eon_neb_api.org][eOn NEB API reference]]
+- [[file:create_neb_figures.org][How-to: create publication NEB figures]]
+- [[file:parse_orca_neb.org][How-to: parse ORCA NEB calculations]]

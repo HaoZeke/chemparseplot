@@ -7,10 +7,16 @@
 
 Publication figures cover a cluster, a water cell, or a reaction path.
 The heavy plotting entry points stay under =chemparseplot.plot=.
-This module is one of them.
-It is not re-exported from =chemparseplot.api=.
+Import this module directly from =chemparseplot.plot.render= rather than =chemparseplot.api=.
 
-** =render_structure(structure, *, kind="snapshot", energies=None, highlight=None, output=None, canvas=None, element_colors=None, theme=None)=
+** =render_structure=
+
+#+begin_example
+render_structure(
+    structure, *, kind="snapshot", energies=None, highlight=None,
+    output=None, canvas=None, element_colors=None, theme=None,
+)
+#+end_example
 
 Draw one structure, or a strip of a path, and return a ``uint8`` image.
 The four channels are red green blue alpha (RGBA).
@@ -21,7 +27,7 @@ The four channels are red green blue alpha (RGBA).
 | =kind= | =cluster=, =cell=, =instanton=, =neb=, or =snapshot=. |
 | =energies= | One energy per frame. The highest frame is the summit. |
 | =highlight= | Zero-based indices painted in Ruhi coral. |
-| =output= | Optional PNG path. The file stores the print resolution used for the caption. |
+| =output= | Optional Portable Network Graphics (PNG) path. The file stores the print resolution used for the caption. |
 | =canvas= | Width at 300 dpi, shared equally across panels. |
 | =element_colors= | Symbol to hex, =ELEMENT_COLORS= by default. |
 | =theme= | Caption face, ground, and ink. The default is ruhi. |
@@ -65,7 +71,7 @@ The g in an image label stays inside that row.
 The caption face is =caption_font= on the theme.
 The default is Atkinson Hyperlegible, the ruhi face.
 For Nature, which prefers Helvetica or Arial, set =caption_font= to Liberation Sans, which has the Arial metrics.
-A missing caption font logs a warning that names the face.
+A missing caption font logs a warning naming the face.
 The caption then uses the matplotlib sans-serif face.
 
 *** Colours
@@ -82,7 +88,7 @@ The map covers the 109 elements of the Jmol table in ASE, hydrogen to meitnerium
 Nitrogen shares sky with the dash.
 An atom is a disc outlined in ink and the dash is a broken line, so their shapes tell them apart.
 Keeping sky for the dash alone would give nitrogen carbon's teal.
-An element outside the map raises a =KeyError= that names it.
+An element outside the map raises a =KeyError= naming the missing symbol.
 A map passed as =element_colors= must name every element in the figure.
 A cluster is teal, with the highlight in coral.
 
@@ -95,7 +101,7 @@ That sphere shows as a ring around the atom.
 The ring is 0.25 pt, the lower end of that range.
 The xyzrender outline width comes from the paton preset.
 That width scales with the drawing, so a narrow strip panel can print it under 0.25 pt.
-The paton depth fog is off, because it lightens far outlines below 3:1.
+The paton depth fog stays off; enabling it lightens distant outlines below 3:1.
 
 *** Which renderer
 
@@ -117,7 +123,7 @@ solvis turns depth peeling and shadows on by default.
 Both are off here.
 Depth peeling orders translucent layers, and these spheres are opaque.
 On the LJ38 figure it changes no pixel.
-With shadows on, the Visualization Toolkit (VTK) 9.7.1 cannot compile the shader of the unlit outline.
+With shadows on, the Visualization Toolkit (VTK) 9.7.1 fails to compile the shader of the unlit outline.
 The outline then takes a dark tint of the atom colour instead of the ink.
 Shadows also darken about half of the cluster pixels on that figure.
 They pull the fill colours away from coral and teal too.
@@ -175,8 +181,7 @@ These rules are the same for every system.
   The pair is unwrapped by the minimum image.
   The molecule is wrapped back into the cell.
   A periodic-image acceptor is drawn as a ghost oxygen.
-  The ghost is not the atom stored in the cell.
-  A ghost is not part of the highlight.
+  Each ghost is a translated periodic copy rather than a stored cell atom, and stays outside the highlight.
   Two stored sites are one atom when the gap is under 0.4 Å.
   That gap is the shortest distance drawn as a bond.
 - Lennard-Jones coordinates are in units of sigma.
@@ -221,8 +226,7 @@ Use =chemparseplot.plot.kinetics.render_path_ensemble= for an overlay in a
 rate figure. Supply the equilibrium structure as an ASE =Atoms= object and
 supply replicas in path order, with identical atom ordering. The opaque
 structure identifies the reactant. Each translucent structure shows one
-replica. Coordinates stay in the shared Cartesian frame of the input; a
-separate rigid fit of each replica would change the displayed trajectory. A
+replica. Input coordinates stay in their shared Cartesian frame; fitting each replica rigidly would alter the displayed trajectory. A
 single replica and a reference suffice for a two-structure overlay.
 
 #+begin_src python

@@ -1,4 +1,4 @@
-#+TITLE: How-to: Make Journal Figures
+#+TITLE: Make journal figures
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil ^:nil
@@ -180,7 +180,7 @@ Outside that range they switch to powers of ten, and no offset is ever used.
 * Save
 
 =save_figure(fig, "figure.pdf")= writes the page at the figure's exact size, with TrueType fonts embedded.
-There is no tight bounding box, so the width stays the column width.
+Omitting a tight bounding box keeps the width at the column width.
 PDF and SVG files carry no creation date, and SVG ids come from a fixed salt.
 A script therefore writes the same bytes on every run.
 Raster files are written at the journal's resolution.
@@ -222,9 +222,9 @@ colormap_report("ruhi_seq").lightness_monotonic("deutan")
 
 [[file:../explanation/figure_style.org][Figure Style]] explains these numbers and why lines use teal, sky and magenta.
 
-* See Also
+* See also
 
-- [[file:../tutorials/journal_figure.org][Tutorial: A Journal Figure from a Nudged Elastic Band]]
-- [[file:create_neb_figures.org][How-to: Create Publication NEB Figures]]
-- [[file:../explanation/figure_style.org][Figure Style]]
-- [[file:../reference/plotting_api.org][Plotting API Reference]]
+- [[file:../tutorials/journal_figure.org][Tutorial: a journal figure from a nudged elastic band]]
+- [[file:create_neb_figures.org][How-to: create publication NEB figures]]
+- [[file:../explanation/figure_style.org][Figure style]]
+- [[file:../reference/plotting_api.org][Plotting API reference]]

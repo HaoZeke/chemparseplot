@@ -1,4 +1,4 @@
-#+TITLE: Lazy Import Pattern
+#+TITLE: Lazy import pattern
 #+AUTHOR: [[https://rgoswami.me][Rohit Goswami]]
 #+EMAIL: rgoswami@ieee.org
 #+OPTIONS: toc:nil num:nil
@@ -6,7 +6,7 @@
 * What has to be installed to read a band?
 
 A collaborator sends you =job.interp=. The file contains columns of
-numbers. To read them you need neither a local ORCA installation nor a
+numbers. To read them you need neither a local quantum chemistry program (ORCA) installation nor a
 renderer. Select the text reader directly.
 
 #+begin_src python
@@ -17,9 +17,9 @@ band = parse_orca_neb("job", Path("calculation"), backend="legacy")
 print(band.energies)
 #+end_src
 
-The [[file:../tutorials/orca_neb.org][seven-image example]] supplies a table you can paste into a notebook.
+For that text reader, the [[file:../tutorials/orca_neb.org][seven-image example]] supplies a pasteable notebook table.
 The parser preserves the units in the low-level result and converts the
-public band to eV and angstrom. Plotting is a separate import.
+public band to eV and ångström. Plotting is a separate import.
 
 ** Reading a property table
 
@@ -33,7 +33,7 @@ from chemparseplot.parse.orca.neb import opi_available
 print(opi_available())
 #+end_src
 
-This checks for a package. A successful import alone tells you nothing
+This helper checks for an installed package. A successful import alone reveals nothing
 about the version of ORCA that wrote the property file. Choose an
 interface compatible with your calculation. The [[file:../howto/parse_orca_neb.org][ORCA guide]] shows both
 ways of reading the same job.
@@ -41,11 +41,11 @@ ways of reading the same job.
 ** Alignment and surfaces
 
 Two structures may have the same chemical composition and different
-atom orders. An RMSD computed between the wrong pairs of atoms can
-still look quite plausible. The eOn landscape code requires IRA to
+atom orders. A root mean square deviation (RMSD) computed between the wrong pairs of atoms can
+still look plausible. The eOn landscape code requires Iterative Rotations and Assignments (IRA) to
 establish that correspondence. Supply the compiled module in the
 active environment. The public helper in rgpycrumbs reports an
-import error if it cannot find it.
+import error when the module is absent.
 
 #+begin_src python
 from rgpycrumbs.api import ensure_import
@@ -54,24 +54,24 @@ ira_mod = ensure_import("ira_mod")
 alignment = ira_mod.IRA()
 #+end_src
 
-For Gaussian process fits the surface model can require JAX.
+For Gaussian process fits the surface model can require the numerical array library (JAX).
 Install the numerical dependencies in the environment that runs the
 fit. =RGPKGS_AUTO_DEPS= controls optional Python package installation
-by rgpycrumbs. It does not build IRA or select the ORCA backend.
+by rgpycrumbs while leaving IRA compilation and ORCA backend selection separate.
 
 ** Structure strips
 
 The default strip uses xyzrender when available and the sphere renderer
 otherwise. Set ~renderer="spheres"~ to use the same orthographic view on
 a workstation and on a headless compute node. An explicit request for
-an optional renderer requires that package. This makes a misspelt or
+an optional renderer requires that package. That check makes a misspelt or
 missing backend visible when reproducing a figure.
 
 ** Distances and angles
 
 [[https://rgsafemath.rgoswami.me/][rgsafemath]] computes the norms, angles and dot products. It is a core
-dependency with a compiled module. On a platform where that module does
-not load, NumPy versions of the same functions take over, and the
+dependency with a compiled module. On a platform where that module fails to
+load, NumPy versions of the same functions take over, and the
 parsers and plots keep working. Both sets meet the rounding bounds in
 =tests/test_numerics_fallback.py=. =BACKEND= names the set in use.
 
@@ -89,5 +89,5 @@ A new module of this package imports these functions from
 * Related
 
 - [[file:orca_neb_design.org][ORCA energies and projected work]]
-- [[file:neb_parsing_design.org][NEB parsing design]]
+- [[file:neb_parsing_design.org][Nudged elastic band (NEB) parsing design]]
 - [[file:architecture.org][Architecture overview]]
