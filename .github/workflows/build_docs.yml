@@ -55,3 +55,12 @@ jobs:
           test -s public-manual/robots.txt
           test -s public-manual/sitemap.xml
           test -s public-manual/llms-full.txt
+
+      - name: Upload the public manual
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: public-manual
+          path: public-manual
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
