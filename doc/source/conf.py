@@ -71,7 +71,12 @@ autodoc2_packages = [
 
 # Mermaid
 mermaid_version = "11.4.0"
-mermaid_init_js = "mermaid.initialize({startOnLoad:true, theme:'neutral'});"
+# The extension imports the module only for its own start line and draws by itself.
+mermaid_init_js = (
+    'import mermaid from "https://cdn.jsdelivr.net/npm/'
+    f'mermaid@{mermaid_version}/dist/mermaid.esm.min.mjs";'
+    "mermaid.initialize({startOnLoad:false, theme:'neutral'});"
+)
 
 copybutton_prompt_text = r">>> |\.\.\. |\$ |In \[\d*\]: | {2,5}\.\.\.: | {5,8}: "
 copybutton_prompt_is_regexp = True
