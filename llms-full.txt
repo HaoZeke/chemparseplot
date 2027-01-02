@@ -871,7 +871,7 @@ Often it is of interest to scan for energies over a particular aspect of
 molecular geometry. Here we consider the example of scanning over the bond
 length of the H2 molecule.
 
-#### System construction
+### System construction
 
 For simplicity, we will just use `ase` for this:
 
@@ -889,7 +889,7 @@ metadata added by `ase`, hence the newline comment.
 
 +++
 
-##### ORCA input
+#### ORCA input
 
 To run `orca`, we can use an input file such as:
 
@@ -904,7 +904,7 @@ end
 *xyzfile 0 1 h2_base.xyz
 ```
 
-#### Execution
+### Execution
 
 Following standard ORCA execution steps, we run[^2]:
 
@@ -7724,7 +7724,7 @@ Documentation pages on `chemparseplot.rgoswami.me` use cookieless, privacy-respe
 This page and `doc/source/_static/stats.json` are regenerated automatically each week by `.github/workflows/update_stats.yml` using `TurtleTech-ehf/meerkat`.
 Last updated: **2026-12-28T15:00:25Z**.
 
-## Overview
+## Graph trials
 
 Source: https://chemparseplot.rgoswami.me/worklog/graphTrials
 
@@ -7737,6 +7737,7 @@ rng = np.random.default_rng(42)
 import matplotlib.pyplot as plt
 ```
 
+### Overview
 We plan to support two kinds of plots:
 - One-shot paths on multiple files / data sources
 - Interactive plots

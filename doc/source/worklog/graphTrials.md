@@ -13,6 +13,8 @@ kernelspec:
 
 ---
 
+# Graph trials
+
 ```{code-cell} ipython3
 from chemparseplot.plot.structs import EnergyPath, BasePlotter, TwoDimPlot, XYData
 from chemparseplot.plot.geomscan import plot_energy_paths
@@ -22,7 +24,7 @@ rng = np.random.default_rng(42)
 import matplotlib.pyplot as plt
 ```
 
-# Overview
+## Overview
 We plan to support two kinds of plots:
 - One-shot paths on multiple files / data sources
 - Interactive plots
@@ -31,7 +33,7 @@ The reason why is simple, often one wishes to plot a couple of paths and add or 
 
 +++
 
-# One-shot multi-plot
+## One-shot multi-plot
 
 ```{code-cell} ipython3
 path1 = EnergyPath('Path 1', np.linspace(0, 10, 30) * ureg.angstrom, rng.uniform(-1, 0, 30) * ureg.hartree)
@@ -42,7 +44,7 @@ path2 = EnergyPath('Path 2', np.linspace(1, 9, 25) * ureg.angstrom, rng.uniform(
 plot_energy_paths([path1, path2], {'distance': 'angstrom', 'energy': 'hartree'}, colormap_fraction=0.4);
 ```
 
-# Interactive plots
+## Interactive plots
 
 ```{code-cell} ipython3
 twodim_plot = TwoDimPlot()

@@ -83,7 +83,7 @@ gzip -9 -c scan_uhf > scanuhf.gz
 mv scanuhf.gz ../data/
 ```
 
-# Analysis with `chemparseplot`
+## Analysis with `chemparseplot`
 
 Now we can finally get to the good bit. Rather than painstakingly parsing "by
 eye" the `scan_uhf` file, we will simply use `chemparseplot`:
@@ -105,7 +105,7 @@ the same information.
 print(act_energy[0][0], act_energy[0][0].to('bohr'))
 ```
 
-## Plot the scan
+### Plot the scan
 
 The lowest sampled energy occurs at about 0.671 Å. The spacing between
 samples is 0.230 Å, so that grid point leaves a 0.230 Å bound on the

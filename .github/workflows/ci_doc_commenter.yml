@@ -3,7 +3,7 @@ name: Comment on pull request
 
 on:
   workflow_run:
-    workflows: ["Build and Deploy Documentation"]
+    workflows: ["Build Documentation"]
     types: [completed]
 
 permissions: {}
@@ -22,4 +22,4 @@ jobs:
         with:
           workflow_run_id: ${{ github.event.workflow_run.id }}
           head_sha: ${{ github.event.workflow_run.head_sha }}
-          artifact_name: documentation
+          artifact_name: public-manual
