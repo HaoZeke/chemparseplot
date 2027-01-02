@@ -183,3 +183,12 @@ article .mermaid svg .edgeLabel p {
     color: #122835 !important;
     background-color: #e4f2f1 !important;
 }
+
+/* A diagram is as high as its drawing, and at most 32rem. */
+article pre.mermaid {
+    height: auto;
+}
+article pre.mermaid > svg {
+    height: auto;
+    max-height: 32rem;
+}
