@@ -526,7 +526,7 @@ requires-dist = [
 provides-extras = ["all", "compute", "doc", "grammar", "lint", "neb", "opi", "plot", "release", "rings", "solvis", "test", "xyzrender"]
 
 [package.metadata.requires-dev]
-manual = [{ name = "sphinx-ookcite", git = "https://github.com/TurtleTech-ehf/ookcite-ssg.git?subdirectory=packages%2Fsphinx-ookcite&rev=fb640896f34a3fb706f62d2ba326952ecdb59b6d" }]
+manual = [{ name = "sphinx-ookcite", git = "https://github.com/TurtleTech-ehf/ookcite-ssg.git?subdirectory=packages%2Fsphinx-ookcite&rev=ca76815e73185b589c546e3d1a34867a8c875cb4" }]
 
 [[package]]
 name = "click"
@@ -3835,8 +3835,8 @@ wheels = [
 
 [[package]]
 name = "sphinx-ookcite"
-version = "0.2.1"
-source = { git = "https://github.com/TurtleTech-ehf/ookcite-ssg.git?subdirectory=packages%2Fsphinx-ookcite&rev=fb640896f34a3fb706f62d2ba326952ecdb59b6d#fb640896f34a3fb706f62d2ba326952ecdb59b6d" }
+version = "0.3.2"
+source = { git = "https://github.com/TurtleTech-ehf/ookcite-ssg.git?subdirectory=packages%2Fsphinx-ookcite&rev=ca76815e73185b589c546e3d1a34867a8c875cb4#ca76815e73185b589c546e3d1a34867a8c875cb4" }
 dependencies = [
     { name = "sphinx", version = "9.0.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "sphinx", version = "9.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
